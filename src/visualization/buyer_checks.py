@@ -6,11 +6,16 @@ any failure into a specific "not checked" reason instead of breaking the
 page.
 """
 
+import csv
+import gzip
+import json
 import re
+from pathlib import Path
 from datetime import date
 
 import streamlit as st
 
+from broadband import describe
 from common import run_in_threads
 from matching import land_context as lc
 
@@ -48,12 +53,38 @@ def _wildfire(lat, lon):
     return lc.wildfire_hazard(lat, lon, timeout=TIMEOUT)
 
 
+@st.cache_data(ttl=30 * 24 * 3600, show_spinner=False)
+def _block(lat, lon):
+    return lc.census_block(lat, lon, timeout=TIMEOUT)
+
+
+BROADBAND_DIR = Path(__file__).resolve().parents[2] / "data/processed/broadband"
+
+
+@st.cache_resource
+def broadband_tables():
+    """(blocks, tracts, as_of) from the FCC summary, or None if not built."""
+    manifest = BROADBAND_DIR / "manifest.json"
+    if not manifest.exists():
+        return None
+    tables = {}
+    for name in ("blocks", "tracts"):
+        with gzip.open(BROADBAND_DIR / f"{name}.csv.gz", "rt") as handle:
+            tables[name] = {
+                row["geoid"]: {k: float(v) for k, v in row.items()
+                               if k != "geoid"}
+                for row in csv.DictReader(handle)}
+    return (tables["blocks"], tables["tracts"],
+            json.loads(manifest.read_text()).get("as_of_date"))
+
+
 LOOKUPS = {
     "road": ("TxDOT road map", _road, True),
     "city": ("TxDOT city limits", _city, False),
     "electric": ("electric territory map", _electric, False),
     "habitat": ("USFWS critical habitat map", _habitat, True),
     "wildfire": ("USDA Forest Service wildfire map", _wildfire, False),
+    "block": ("Census block lookup", _block, False),
 }
 
 
@@ -66,7 +97,8 @@ def run_all(lat, lon, rings_key):
         args = (lat, lon, rings_key) if uses_rings else (lat, lon)
         return lambda: fn(*args)
 
-    results = run_in_threads({name: job(name) for name in LOOKUPS})
+    names = [n for n in LOOKUPS if n != "block" or broadband_tables()]
+    results = run_in_threads({name: job(name) for name in names})
     out = {}
     for name, result in results.items():
         if isinstance(result, Exception):
@@ -188,6 +220,20 @@ def city_tax_answer(checks, parcel, answer):
     return answer(q, status, headline, lines, sources=src)
 
 
+def internet_line(block):
+    """(status, text) for internet service at the tract's census block."""
+    tables = broadband_tables()
+    if not tables:
+        return ("good", "Internet: check the address on the FCC National "
+                        "Broadband Map (broadbandmap.fcc.gov). We don't pull "
+                        "this yet.")
+    if not isinstance(block, str):
+        return ("good", "Internet: the census block lookup didn't respond; "
+                        "check broadbandmap.fcc.gov.")
+    blocks, tracts, as_of = tables
+    return describe(blocks.get(block), tracts.get(block[:11]), as_of)
+
+
 def utilities_answer(checks, answer):
     q = "Power and internet?"
     electric = checks.get("electric")
@@ -223,9 +269,12 @@ def utilities_answer(checks, answer):
                          "provider.")
         lines.append("A line extension to a building site can cost thousands "
                      "of dollars; ask the provider for a quote.")
-    lines.append("Internet: check the address on the FCC National "
-                 "Broadband Map (broadbandmap.fcc.gov). We don't pull this "
-                 "yet.")
+    internet = internet_line(checks.get("block"))
+    lines.append(internet[1])
+    if internet[0] == "check" and status == "good":
+        status = "check"
+    if broadband_tables():
+        src.append(("FCC National Broadband Map", broadband_tables()[2]))
     return answer(q, status, headline, lines, sources=src)
 
 

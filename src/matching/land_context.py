@@ -252,3 +252,20 @@ def wildfire_hazard(lat, lon, timeout=20):
     except (TypeError, ValueError):
         return None
     return {"class": code, "label": WHP_CLASSES.get(code)}
+
+
+CENSUS_GEOGRAPHIES = ("https://geocoding.geo.census.gov/geocoder/geographies/"
+                      "coordinates")
+
+
+def census_block(lat, lon, timeout=20):
+    """2020 census block GEOID (15 digits) for a point, from the free
+    Census geocoder; None if the point isn't in a block."""
+    response = requests.get(CENSUS_GEOGRAPHIES, params={
+        "x": lon, "y": lat, "benchmark": "Public_AR_Current",
+        "vintage": "Census2020_Current", "format": "json"},
+        timeout=timeout, headers={"User-Agent": USER_AGENT})
+    response.raise_for_status()
+    blocks = (response.json().get("result", {}).get("geographies", {})
+              .get("Census Blocks") or [])
+    return blocks[0]["GEOID"] if blocks else None
