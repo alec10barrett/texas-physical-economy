@@ -18,7 +18,7 @@
       },
       "How many homesites could it hold?": {
         "status": "check",
-        "headline": "Up to 81 homesites on wells and septic."
+        "headline": "About 57–81 homesites on wells and septic."
       },
       "Will it take a septic system?": {
         "status": "check",
@@ -42,7 +42,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service available (two or more utilities mapped)."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -65,7 +65,7 @@
       ],
       "opportunities": [
         "Public water: Norwood WSC serves this area, so you may not need a well",
-        "Room for up to 81 homesites on wells and septic — about 7 along existing road frontage without new roads (rough count; see Lots & water systems)"
+        "Room for about 57–81 homesites on wells and septic — about 7 along existing road frontage without new roads (rough count; see Lots & water systems)"
       ]
     },
     "cost": {
@@ -160,11 +160,11 @@
       },
       "Is the water safe to drink?": {
         "status": "check",
-        "headline": "Plan on treatment for dissolved solids (salty taste)."
+        "headline": "Test for dissolved solids (salty taste): some nearby wells exceed the limit."
       },
       "Will the water last?": {
         "status": "check",
-        "headline": "Water levels are slipping: small typical change, but most wells declined."
+        "headline": "Water levels are falling here."
       },
       "City rules and property taxes?": {
         "status": "check",
@@ -172,7 +172,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: Austin Energy."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -191,7 +191,7 @@
       "risks": [
         "Homesites: Set by Austin's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water quality: Plan on treatment for dissolved solids (salty taste)."
+        "Water quality: Test for dissolved solids (salty taste): some nearby wells exceed the limit."
       ],
       "opportunities": [
         "Public water: City of Austin Water & Wastewater serves this area, so you may not need a well"
@@ -277,7 +277,7 @@
       },
       "How many homesites could it hold?": {
         "status": "good",
-        "headline": "Up to 2 homesites on wells and septic."
+        "headline": "About 1–2 homesites on wells and septic."
       },
       "Will it take a septic system?": {
         "status": "check",
@@ -301,7 +301,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service: Pedernales Electric Coop, Inc."
+        "headline": "Electric service: Pedernales Electric Cooperative, Inc."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -323,7 +323,7 @@
         "Septic: Yes, but probably an engineered system, not a basic one."
       ],
       "opportunities": [
-        "Room for up to 2 homesites on wells and septic (rough count; see Lots & water systems)"
+        "Room for about 1–2 homesites on wells and septic (rough count; see Lots & water systems)"
       ]
     },
     "cost": {
@@ -427,12 +427,12 @@
         "headline": "Over the Edwards Aquifer recharge zone: extra TCEQ rules for building and septic."
       },
       "Is the water safe to drink?": {
-        "status": "good",
-        "headline": "Nearby lab tests look normal."
+        "status": "check",
+        "headline": "Test for dissolved solids (salty taste): some nearby wells exceed the limit."
       },
       "Will the water last?": {
         "status": "unknown",
-        "headline": "No long-term monitored wells nearby."
+        "headline": "Too few monitored wells in the Trinity to call a trend."
       },
       "City rules and property taxes?": {
         "status": "check",
@@ -440,7 +440,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: Pedernales Electric Cooperative, Inc."
       },
       "Wildfire and protected species?": {
         "status": "check",
@@ -520,6 +520,7 @@
     "checklist": [
       "Order a title search that covers the minerals",
       "Call City of Georgetown about a water connection",
+      "Test the water for dissolved solids (salty taste)",
       "Ask whether you'll need an Edwards Aquifer protection plan",
       "Have a site evaluator test the soil for septic",
       "Ask the City of Georgetown what applies",
@@ -556,8 +557,8 @@
         "headline": "A significant share of the land is constrained."
       },
       "Is the water safe to drink?": {
-        "status": "good",
-        "headline": "Nearby lab tests look normal."
+        "status": "unknown",
+        "headline": "No lab samples from the Carrizo-Wilcox (the aquifer local wells tap) nearby."
       },
       "Will the water last?": {
         "status": "check",
@@ -569,7 +570,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: Seguin Electric System."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -696,8 +697,8 @@
         "headline": "Nearby lab tests look normal."
       },
       "Will the water last?": {
-        "status": "check",
-        "headline": "Water levels are slipping: small typical change, but most wells declined."
+        "status": "unknown",
+        "headline": "Too few monitored wells in the Hickory and Ellenburger-San Saba to call a trend."
       },
       "City rules and property taxes?": {
         "status": "good",
@@ -705,7 +706,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: Central Texas Electric Cooperative, Inc."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -723,8 +724,7 @@
       ],
       "risks": [
         "Access: No public road within about a mile — possibly landlocked.",
-        "Water supply: With a private well — no public water system serves this spot.",
-        "Water levels: Water levels are slipping: small typical change, but most wells declined."
+        "Water supply: With a private well — no public water system serves this spot."
       ],
       "opportunities": []
     },
@@ -812,7 +812,7 @@
       },
       "How many homesites could it hold?": {
         "status": "good",
-        "headline": "Up to 22 homesites on wells and septic."
+        "headline": "About 19–22 homesites on wells and septic."
       },
       "Will it take a septic system?": {
         "status": "good",
@@ -824,7 +824,7 @@
       },
       "Is the water safe to drink?": {
         "status": "problem",
-        "headline": "Plan on treatment for dissolved solids (salty taste) (and arsenic, nitrate)."
+        "headline": "Plan on treatment for dissolved solids (salty taste), arsenic and nitrate."
       },
       "Will the water last?": {
         "status": "good",
@@ -836,7 +836,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: Oncor Electric Delivery Company LLC."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -853,12 +853,12 @@
         "1 possible deal-killer — look closely before you buy."
       ],
       "risks": [
-        "Water quality: Plan on treatment for dissolved solids (salty taste) (and arsenic, nitrate).",
+        "Water quality: Plan on treatment for dissolved solids (salty taste), arsenic and nitrate.",
         "Water supply: With a private well — no public water system serves this spot.",
         "Land: Some land constraints to look into."
       ],
       "opportunities": [
-        "Room for up to 22 homesites on wells and septic — about 19 along existing road frontage without new roads (rough count; see Lots & water systems)"
+        "Room for about 19–22 homesites on wells and septic — about 19 along existing road frontage without new roads (rough count; see Lots & water systems)"
       ]
     },
     "cost": {
@@ -922,7 +922,7 @@
       "Order a title search that covers the minerals",
       "Get copies of the pipeline easements",
       "Ask a local well driller what they'd expect here",
-      "Test the water for arsenic, nitrate, dissolved solids (salty taste)",
+      "Test the water for dissolved solids (salty taste), arsenic and nitrate",
       "Have a site evaluator test the soil for septic",
       "Check the floodplain with the county",
       "If you plan to split it, ask the county about platting",
@@ -960,8 +960,8 @@
         "headline": "A significant share of the land is constrained."
       },
       "Is the water safe to drink?": {
-        "status": "problem",
-        "headline": "Plan on treatment for arsenic (and dissolved solids (salty taste))."
+        "status": "check",
+        "headline": "Limited data — test the water for arsenic and dissolved solids (salty taste)."
       },
       "Will the water last?": {
         "status": "good",
@@ -973,7 +973,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: CenterPoint Energy Houston Electric, LLC."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -987,12 +987,12 @@
     "verdict": {
       "rating": [
         "problem",
-        "2 possible deal-killers — look closely before you buy."
+        "1 possible deal-killer — look closely before you buy."
       ],
       "risks": [
         "Land: A significant share of the land is constrained.",
-        "Water quality: Plan on treatment for arsenic (and dissolved solids (salty taste)).",
-        "Homesites: Set by Galveston's zoning."
+        "Homesites: Set by Galveston's zoning.",
+        "Septic: Yes, but probably an engineered system, not a basic one."
       ],
       "opportunities": [
         "Public water: City of Galveston serves this area, so you may not need a well"
@@ -1064,7 +1064,7 @@
       "Order a title search that covers the minerals",
       "Call City of Galveston about a water connection",
       "Call Harris-Galveston Subsidence District",
-      "Test the water for arsenic, dissolved solids (salty taste)",
+      "Test the water for arsenic and dissolved solids (salty taste)",
       "Have a site evaluator test the soil for septic",
       "Check the floodplain with the county",
       "Ask the City of Galveston what applies",
@@ -1106,7 +1106,7 @@
       },
       "Will the water last?": {
         "status": "unknown",
-        "headline": "No long-term monitored wells nearby."
+        "headline": "Too few monitored wells in the Gulf Coast to call a trend."
       },
       "City rules and property taxes?": {
         "status": "check",
@@ -1114,7 +1114,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: CenterPoint Energy Houston Electric, LLC."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -1254,7 +1254,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: Pedernales Electric Cooperative, Inc."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -1371,7 +1371,7 @@
       },
       "Is the water safe to drink?": {
         "status": "problem",
-        "headline": "Plan on treatment for arsenic (and dissolved solids (salty taste), fluoride, nitrate)."
+        "headline": "Plan on treatment for arsenic, dissolved solids (salty taste), fluoride and nitrate."
       },
       "Will the water last?": {
         "status": "check",
@@ -1383,7 +1383,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service available (two or more utilities mapped)."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -1400,7 +1400,7 @@
         "1 possible deal-killer — look closely before you buy."
       ],
       "risks": [
-        "Water quality: Plan on treatment for arsenic (and dissolved solids (salty taste), fluoride, nitrate).",
+        "Water quality: Plan on treatment for arsenic, dissolved solids (salty taste), fluoride and nitrate.",
         "Homesites: Mesa UWCD's well rules aren't in our dataset, so confirm a new home well is allowed here.",
         "Water levels: Water levels are falling here."
       ],
@@ -1462,7 +1462,7 @@
       "Order a title search that covers the minerals",
       "Ask a local well driller what they'd expect here",
       "Call Mesa UWCD",
-      "Test the water for arsenic, nitrate, fluoride, dissolved solids (salty taste)",
+      "Test the water for arsenic, dissolved solids (salty taste), fluoride and nitrate",
       "Have a site evaluator test the soil for septic",
       "Ask the City of Lamesa what applies",
       "Get a boundary survey"
@@ -1511,7 +1511,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (several providers mapped)."
+        "headline": "Electric service: Kerrville Public Utility Board."
       },
       "Wildfire and protected species?": {
         "status": "check",
