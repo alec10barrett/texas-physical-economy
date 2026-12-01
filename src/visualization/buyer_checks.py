@@ -1,0 +1,277 @@
+"""Road access, city/ETJ and property tax, power and internet, wildfire and
+protected species: the checks land buyers ask about most.
+
+Lookups are cached for a week, run in parallel, time out quickly, and turn
+any failure into a specific "not checked" reason instead of breaking the
+page.
+"""
+
+import re
+from datetime import date
+
+import streamlit as st
+
+from common import run_in_threads
+from matching import land_context as lc
+
+TODAY = date.today().isoformat()
+TIMEOUT = 15
+
+
+def _rings(rings_key):
+    return ([[list(pt) for pt in ring] for ring in rings_key]
+            if rings_key else None)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def _road(lat, lon, rings_key):
+    return lc.road_access(lat, lon, _rings(rings_key), timeout=TIMEOUT)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def _city(lat, lon):
+    return lc.city_status(lat, lon, timeout=TIMEOUT)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def _electric(lat, lon):
+    return lc.electric_provider(lat, lon, timeout=TIMEOUT)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def _habitat(lat, lon, rings_key):
+    return lc.critical_habitat(lat, lon, _rings(rings_key), timeout=TIMEOUT)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def _wildfire(lat, lon):
+    return lc.wildfire_hazard(lat, lon, timeout=TIMEOUT)
+
+
+LOOKUPS = {
+    "road": ("TxDOT road map", _road, True),
+    "city": ("TxDOT city limits", _city, False),
+    "electric": ("electric territory map", _electric, False),
+    "habitat": ("USFWS critical habitat map", _habitat, True),
+    "wildfire": ("USDA Forest Service wildfire map", _wildfire, False),
+}
+
+
+def run_all(lat, lon, rings_key):
+    """{name: result or {"error": reason}} for every lookup, in parallel."""
+    lat, lon = round(lat, 5), round(lon, 5)
+
+    def job(name):
+        _, fn, uses_rings = LOOKUPS[name]
+        args = (lat, lon, rings_key) if uses_rings else (lat, lon)
+        return lambda: fn(*args)
+
+    results = run_in_threads({name: job(name) for name in LOOKUPS})
+    out = {}
+    for name, result in results.items():
+        if isinstance(result, Exception):
+            label = LOOKUPS[name][0]
+            text = str(result).lower()
+            kind = ("timed out" if "timed out" in text or "timeout" in text
+                    else "didn't respond")
+            out[name] = {"error": f"The {label} service {kind}; try again "
+                                  "in a minute."}
+        else:
+            out[name] = result
+    return out
+
+
+SOURCES = {
+    "road": ("TxDOT Roadways (updated monthly)", TODAY),
+    "city": ("TxDOT City Boundaries; ETJ estimated from population, "
+             "Tex. Loc. Gov't Code §42.021", TODAY),
+    "electric": ("HIFLD Electric Retail Service Territories (EIA-861)",
+                 TODAY),
+    "habitat": ("USFWS Final Critical Habitat", TODAY),
+    "wildfire": ("USDA Forest Service Wildfire Hazard Potential 2023",
+                 TODAY),
+    "parcel": ("TxGIO StratMap Land Parcels (appraisal roll)", TODAY),
+}
+
+
+def _err(result):
+    return isinstance(result, dict) and result.get("error")
+
+
+def access_answer(checks, has_outline, answer):
+    q = "Is there road access?"
+    road = checks.get("road")
+    src = [SOURCES["road"]]
+    if _err(road):
+        return answer(q, "unknown", "Road access not checked.",
+                      [road["error"]], sources=src)
+    caveat = ("A road on the map isn't the same as legal access: confirm a "
+              "recorded right to use it (dedicated public road or "
+              "easement) in the title commitment and survey.")
+    if road["fronts_road"]:
+        where = ("The tract" if has_outline else "This point")
+        return answer(q, "good",
+                      f"Fronts a public road: {', '.join(road['roads'])}.",
+                      [f"{where} touches a road in TxDOT's statewide road "
+                       "map (state, county and city roads).", caveat],
+                      sources=src)
+    if road["nearest_m"] is None:
+        return answer(q, "problem",
+                      "No public road within about a mile — possibly "
+                      "landlocked.",
+                      ["Landlocked tracts need a recorded access easement, "
+                       "which can be hard or costly to get.", caveat],
+                      sources=src)
+    feet = road["nearest_m"] * 3.281
+    return answer(
+        q, "problem" if feet > 300 else "check",
+        f"Doesn't touch a public road; nearest is {road['roads'][0]} about "
+        f"{feet:,.0f} ft away.",
+        ["Without frontage you need a recorded access easement across a "
+         "neighbor's land. Private roads aren't on this map.", caveat],
+        sources=src)
+
+
+ETJ_NOTE = ("Since Sept. 1, 2023, landowners in most ETJs can petition to "
+            "be released (Tex. Loc. Gov't Code §§42.101–42.105, SB 2038); "
+            "the law has been challenged in court, so ask the city.")
+
+
+def city_tax_answer(checks, parcel, answer):
+    q = "City rules and property taxes?"
+    city = checks.get("city")
+    lines, status = [], "good"
+    src = [SOURCES["city"]]
+    if _err(city):
+        lines.append(city["error"])
+        status = "unknown"
+        headline = "City limits not checked."
+    elif city.get("inside_city"):
+        headline = f"Inside the city limits of {city['inside_city']}."
+        lines.append("City zoning, building permits and subdivision rules "
+                     "apply, and city sewer may be required instead of "
+                     "septic. Ask the city's planning office.")
+        status = "check"
+    elif city.get("etj_city"):
+        headline = (f"Probably in {city['etj_city']}'s extraterritorial "
+                    "jurisdiction (ETJ).")
+        lines.append(
+            f"About {city['city_distance_mi']:,.1f} mi outside the city "
+            f"limits; a city this size can regulate subdivision up to "
+            f"{city['etj_reach_mi']:g} mi out. In an ETJ the city's platting "
+            "rules usually apply along with the county's. " + ETJ_NOTE)
+        status = "check"
+    else:
+        headline = "Outside city limits and probably outside any ETJ."
+        lines.append("County rules apply to platting, septic and floodplain; "
+                      "Texas counties generally don't zone.")
+    if parcel:
+        src.append(SOURCES["parcel"])
+        code = (parcel.get("land_use_code") or "").upper()
+        district = (parcel.get("appraisal_district") or "").title()
+        value = parcel.get("market_value")
+        tax_line = (f"Appraisal: {district or 'county appraisal district'}"
+                    + (f", market value ${value:,.0f}" if value else "")
+                    + (f" (tax year {parcel['tax_year']})"
+                       if parcel.get("tax_year") else "") + ".")
+        lines.append(tax_line)
+        if code.startswith("D1") or code == "D":
+            status = "check" if status == "good" else status
+            lines.append(
+                "Coded as agricultural/open-space land, so it's probably "
+                "taxed at ag value. If you change the use (for example, stop "
+                "the ag use or build homes), a rollback tax recaptures the "
+                "tax savings for the prior 3 years (Tex. Tax Code §23.55; "
+                "no interest since HB 3833, 2021). A sale alone doesn't "
+                "trigger it, but you must keep qualifying use and may need "
+                "to reapply.")
+    return answer(q, status, headline, lines, sources=src)
+
+
+def utilities_answer(checks, answer):
+    q = "Power and internet?"
+    electric = checks.get("electric")
+    lines, src = [], [SOURCES["electric"]]
+    if _err(electric):
+        lines.append(electric["error"])
+        status, headline = "unknown", "Electric provider not checked."
+    elif not electric:
+        status, headline = "check", "No electric provider mapped here."
+        lines.append("Ask neighbors or the county which utility serves the "
+                     "area, and what a new line extension costs.")
+    else:
+        def nice(name):
+            return re.sub(r"\b(Llc|Inc)\b", lambda m: {"Llc": "LLC",
+                                                         "Inc": "Inc."}[
+                m.group(1)], (name or "").title()).replace("Inc.,", "Inc.")
+        names = [nice(p["name"]) + (f", {p['phone']}" if p.get("phone")
+                                    else "") for p in electric]
+        status = "good"
+        if len(electric) == 1:
+            headline = f"Electric service: {nice(electric[0]['name'])}"
+            lines.append(f"Provider: {names[0]}.")
+        else:
+            headline = "Electric service available (several providers mapped)"
+            lines.append("Possible providers: " + "; ".join(names[:4])
+                         + ". The territory map uses whole-county shapes in "
+                           "places, so confirm which one serves the tract.")
+        headline = headline.rstrip(".") + "."
+        if any((p.get("type") or "").upper() == "INVESTOR OWNED"
+               for p in electric):
+            lines.append("In ERCOT's competitive areas the utility above "
+                         "owns the wires and you choose a retail electric "
+                         "provider.")
+        lines.append("A line extension to a building site can cost thousands "
+                     "of dollars; ask the provider for a quote.")
+    lines.append("Internet: check the address on the FCC National "
+                 "Broadband Map (broadbandmap.fcc.gov). We don't pull this "
+                 "yet.")
+    return answer(q, status, headline, lines, sources=src)
+
+
+def nature_answer(checks, edwards_present, answer):
+    q = "Wildfire and protected species?"
+    fire, habitat = checks.get("wildfire"), checks.get("habitat")
+    lines, status = [], "good"
+    src = [SOURCES["wildfire"], SOURCES["habitat"]]
+    if _err(fire):
+        lines.append(fire["error"])
+        status = "unknown"
+    elif fire:
+        label = fire["label"] or "unknown"
+        if fire["class"] in (4, 5):
+            status = "check"
+            lines.append(f"Wildfire hazard: {label}. Expect higher "
+                         "insurance cost; clear brush around buildings "
+                         "(Texas A&M Forest Service TxWRAP has local "
+                         "detail).")
+        else:
+            lines.append(f"Wildfire hazard: {label}.")
+    if _err(habitat):
+        lines.append(habitat["error"])
+        status = "unknown" if status == "good" else status
+    elif habitat:
+        if habitat["on_tract"]:
+            status = "problem"
+            lines.append("Designated critical habitat on the tract for: "
+                         + ", ".join(habitat["on_tract"]) + ". Projects "
+                         "with federal permits or funding need USFWS "
+                         "consultation.")
+        elif habitat["nearby"]:
+            status = "check" if status == "good" else status
+            lines.append(f"Critical habitat within {habitat['miles']:g} mi "
+                         "for: " + ", ".join(habitat["nearby"]) + ".")
+        else:
+            lines.append(f"No designated critical habitat within "
+                         f"{habitat['miles']:g} mi.")
+    if edwards_present:
+        lines.append("In this part of Central Texas, clearing oak–juniper "
+                     "woodland can affect golden-cheeked warbler habitat "
+                     "(endangered, no mapped critical habitat), and caves "
+                     "can hold protected karst invertebrates. A biologist's "
+                     "survey before clearing is common.")
+    headline = {"good": "No major wildfire or habitat flags.",
+                "check": "Some wildfire or habitat items to look into.",
+                "problem": "Protected habitat on the tract.",
+                "unknown": "Partly checked."}[status]
+    return answer(q, status, headline, lines, sources=src)

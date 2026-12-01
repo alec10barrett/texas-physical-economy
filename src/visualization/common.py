@@ -625,3 +625,28 @@ def selected_point_lat_lon(point):
     if len(values) == 2:
         return number(values[0]), number(values[1])
     return None, None
+
+
+def run_in_threads(jobs, max_workers=None):
+    """Run {name: zero-arg callable} in parallel and return {name: result or
+    the exception raised}. Each worker gets this session's Streamlit
+    context, so cached functions work without context warnings."""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from streamlit.runtime.scriptrunner import (add_script_run_ctx,
+                                                get_script_run_ctx)
+
+    ctx = get_script_run_ctx()
+
+    def call(fn):
+        if ctx is not None:
+            add_script_run_ctx(threading.current_thread(), ctx)
+        try:
+            return fn()
+        except Exception as exc:  # returned, not raised: callers decide
+            return exc
+
+    with ThreadPoolExecutor(max_workers=max_workers or len(jobs) or 1) as pool:
+        futures = {name: pool.submit(call, fn) for name, fn in jobs.items()}
+    return {name: future.result() for name, future in futures.items()}

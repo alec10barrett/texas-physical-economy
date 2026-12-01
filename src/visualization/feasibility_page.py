@@ -1,4 +1,4 @@
-"""Development feasibility tab (inside the Groundwater Site Check)."""
+"""Tract checks and development feasibility for the Land check page."""
 
 import html
 from datetime import date
@@ -7,11 +7,14 @@ import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
+import edwards
 import feasibility as fz
 import geo
 import water_context
-from common import CHART_CONFIG
+from common import CHART_CONFIG, run_in_threads
 from matching.floodplain import flood_zones
+from matching.oilgas import surface_constraints
+from matching.topography import terrain
 from matching.parcels import identify_parcel
 from matching.soils import CLASSES, plain_reason, septic_suitability
 
@@ -34,6 +37,21 @@ def soils_for(rings_key):
 def flood_for(rings_key):
     rings = [[list(pt) for pt in ring] for ring in rings_key]
     return flood_zones(rings, timeout=45)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner="Checking pipelines and "
+               "horizontal wells…")
+def constraints_for(rings_key):
+    rings = [[list(pt) for pt in ring] for ring in rings_key]
+    return surface_constraints(rings, timeout=30)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def terrain_for(rings_key):
+    """Runs with every tract check (in parallel with flood, pipelines and
+    soils). Failures raise and aren't cached, so a reload retries."""
+    rings = [[list(pt) for pt in ring] for ring in rings_key]
+    return terrain(rings, timeout=30, retries=2)
 
 
 def rings_key(parcel):
@@ -146,6 +164,70 @@ def render_flood(flood, acres, excluded):
                "points inside the tract outline. Flood maps change through "
                "map revisions and letters of map change; confirm with the "
                "floodplain administrator.")
+
+
+# County rules that exclude steep land (cited from the verified county data).
+COUNTY_SLOPE_HINTS = {
+    "Bastrop": (10, "Bastrop County excludes slopes over 10% from the rural "
+                    "lot-size average."),
+    "Parker": (15, "Parker County excludes land over 15% slope from a lot's "
+                   "septic (sanitation) area."),
+}
+
+
+def render_pipelines(constraints, easement_ft):
+    """Pipelines and horizontal wells; returns easement acres to remove."""
+    st.markdown("**Pipelines and mineral activity**")
+    if constraints is None:
+        st.caption("Needs a mapped tract outline.")
+        return 0.0
+    if constraints.get("error"):
+        st.warning("The Railroad Commission map service didn't respond; "
+                   "pipelines aren't accounted for. Try again shortly.")
+        return 0.0
+    crossing = constraints["crossing"]
+    near = [p for p in constraints["pipelines"] if p["feet_inside"] == 0]
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Pipelines crossing", f"{len(crossing)}",
+              help=f"{constraints['pipeline_feet_inside']:,.0f} ft inside "
+                   "the tract.")
+    c2.metric(f"Within {constraints['buffer_ft']} ft (not crossing)",
+              f"{len(near)}")
+    c3.metric("Horizontal wells under the tract",
+              f"{constraints['horizontal_under']}",
+              help=f"{constraints['horizontal_nearby']} horizontal well "
+                   f"paths within {constraints['nearby_mi']:g} mile.")
+    easement_acres = (constraints["pipeline_feet_inside"] * easement_ft
+                      / 43_560)
+    if crossing:
+        biggest = max((p.get("diameter_in") or 0) for p in crossing)
+        st.warning(
+            f"{len(crossing)} pipeline(s) cross the tract for about "
+            f"{constraints['pipeline_feet_inside']:,.0f} ft"
+            + (f", up to {biggest:g} in. in diameter" if biggest else "")
+            + f". At a {easement_ft} ft easement that sets aside about "
+            f"{easement_acres:,.1f} acres. Get the recorded easement widths "
+            "and the operators' crossing and setback requirements from the "
+            "title work.")
+        st.dataframe(
+            [{"Operator": p["operator"], "Commodity": p["commodity"],
+              "Diameter (in)": p["diameter_in"], "Status": p["status"],
+              "Feet inside tract": round(p["feet_inside"])}
+             for p in sorted(crossing, key=lambda p: -p["feet_inside"])],
+            hide_index=True, width="stretch")
+    if constraints["horizontal_under"]:
+        st.info(
+            f"{constraints['horizontal_under']} horizontal well path(s) run "
+            "beneath this tract, so the minerals under it are likely leased "
+            "and producing.")
+    st.caption(
+        "Mineral ownership isn't in any free statewide dataset; it lives in "
+        "county deed records. In Texas the mineral estate can be owned "
+        "separately from the surface and carries the right to reasonably "
+        "use the surface, so order a mineral title search and consider a "
+        "surface-use or mineral waiver agreement before platting. Pipelines "
+        "and well paths: Railroad Commission of Texas map service.")
+    return easement_acres
 
 
 def render_septic_rules(septic_rules, county, lots_private):
@@ -264,8 +346,19 @@ def utility_facts(lat, lon):
     return {"inside": inside, "nearest": nearest}
 
 
-def _outline_map(parcel, lat, lon, flood=None):
+def _outline_map(parcel, lat, lon, flood=None, constraints=None, height=360):
     fig = go.Figure()
+    for pipe in (constraints or {}).get("pipelines", []):
+        for path in pipe.get("paths", []):
+            path = np.asarray(path)
+            fig.add_trace(go.Scattermap(
+                lon=path[:, 0], lat=path[:, 1], mode="lines",
+                line=dict(width=3, color="#6a4ce2"),
+                hovertemplate=(f"{pipe.get('operator') or 'Pipeline'}"
+                               f"<br>{pipe.get('commodity') or ''} · "
+                               f"{pipe.get('diameter_in') or '?'} in"
+                               "<extra></extra>"),
+                name="Pipeline"))
     for rings in (flood or {}).get("flood_rings", []):
         for ring in rings:
             ring = np.asarray(ring)
@@ -292,118 +385,260 @@ def _outline_map(parcel, lat, lon, flood=None):
     zoom = float(np.clip(np.log2(360 / (span * 3)) - 0.5, 8, 17))
     fig.update_layout(map=dict(style="carto-positron",
                                center=dict(lat=lat, lon=lon), zoom=zoom),
-                      height=360, margin=dict(r=0, t=0, l=0, b=0),
+                      height=height, margin=dict(r=0, t=0, l=0, b=0),
                       showlegend=False)
     st.plotly_chart(fig, width="stretch", config=CHART_CONFIG)
 
 
-def render(wells, lat, lon, radius, within_radius):
-    st.markdown("#### How many homes can this land support on its water?")
-    st.write(
-        "Lot yield and water-supply options for the tract at the site "
-        "point, from the groundwater district's rules, TCEQ public water "
-        "system rules, nearby well tests and utility service areas."
-    )
+SLOPE_OPTIONS = {"Don't exclude slopes": None, "Over 30% (septic limit)": 30,
+                 "Over 15%": 15, "Over 10%": 10}
+
+
+def _slope_default(county):
+    hint = COUNTY_SLOPE_HINTS.get(county)
+    return (f"Over {hint[0]}%" if hint and hint[0] in (10, 15)
+            else "Over 30% (septic limit)")
+
+
+def acres_key(lat, lon):
+    return f"fz_acres_{round(lat, 4)}_{round(lon, 4)}"
+
+
+def compute(wells, lat, lon, radius, within_radius):
+    """Everything about the tract, using the current settings (or their
+    defaults before the settings widgets are drawn)."""
+    ss = st.session_state
     state = fz.load_state_rules()
     params = fz.load_district_params()
-
-    parcel = None
+    R = {"lat": lat, "lon": lon, "state": state, "parcel": None,
+         "parcel_error": False, "flood": None, "constraints": None,
+         "soils": None, "soils_error": False, "terrain": None,
+         "terrain_error": False}
     try:
-        parcel = parcel_with_outline(round(lat, 5), round(lon, 5))
+        R["parcel"] = parcel_with_outline(round(lat, 5), round(lon, 5))
     except Exception:
-        st.caption("The statewide parcel service didn't respond; enter the "
-                   "acreage yourself.")
+        R["parcel_error"] = True
+    parcel = R["parcel"]
+    has_outline = bool(parcel and parcel.get("rings"))
+    if has_outline:
+        key = rings_key(parcel)
+        # The three tract services are independent: query them in parallel
+        # (each is cached and has its own timeout).
+        results = run_in_threads({"flood": lambda: flood_for(key),
+                                  "constraints": lambda: constraints_for(key),
+                                  "soils": lambda: soils_for(key),
+                                  "terrain": lambda: terrain_for(key)})
+        for name, result in results.items():
+            if not isinstance(result, Exception):
+                R[name] = result
+            elif name == "soils":
+                R["soils"], R["soils_error"] = None, True
+            elif name == "terrain":
+                R["terrain"], R["terrain_error"] = None, True
+            else:
+                R[name] = {"error": True}
 
-    flood = None
-    if parcel and parcel.get("rings"):
-        try:
-            flood = flood_for(rings_key(parcel))
-        except Exception:
-            flood = {"error": True}
+    mapped = geo.rings_area_acres(parcel["rings"]) if has_outline else None
+    R["mapped_acres"] = mapped
+    R["parcel_acres"] = (parcel or {}).get("acres") or mapped
+    R["county"] = (parcel or {}).get("county") or county_from_wells(
+        wells, lat, lon, within_radius)
 
-    map_col, input_col = st.columns([3, 2])
-    with map_col:
-        _outline_map(parcel, lat, lon, flood)
-        if flood and flood.get("flood_rings"):
-            st.caption("Red: FEMA 1% annual chance floodplain (Special "
-                       "Flood Hazard Area).")
-    parcel_acres = None
-    if parcel:
-        mapped = (geo.rings_area_acres(parcel["rings"])
-                  if parcel.get("rings") else None)
-        parcel_acres = parcel.get("acres") or mapped
-    with input_col:
-        if parcel:
-            st.caption(
-                f"Tract: {parcel_acres:,.1f} acres on the appraisal roll"
-                + (f" ({mapped:,.1f} mapped)" if mapped else "")
-                + f" · {parcel['owner_type']} owner · "
-                f"{(parcel.get('appraisal_district') or '').title()}"
-            )
-        else:
-            st.caption("No parcel found at the site point. Click inside "
-                       "the tract on the Site check map, or enter acres.")
-        acres = st.number_input(
-            "Acres to develop", min_value=0.01, max_value=50_000.0,
-            value=float(min(max(round(parcel_acres or 40.0, 2), 0.01),
-                            50_000.0)),
-            step=1.0,
-            key=f"fz_acres_{round(lat, 4)}_{round(lon, 4)}",
-            help="Defaults to the tract at the site point. Change it for an "
-                 "assemblage or a partial tract.")
-        target = st.number_input(
-            "Target lot size (acres)", min_value=0.1, max_value=200.0,
-            value=1.0, step=0.25, key="fz_target_lot")
-        exclude_flood = st.checkbox(
-            "Leave the 1% floodplain out of buildable land", value=True,
-            key="fz_exclude_flood",
-            help="Lots and septic systems in the FEMA floodplain face "
-                 "special requirements; most developers plan around it.")
-        homes_per_well = st.slider(
-            "Homes per shared well", 2, 14, 4, key="fz_homes_per_well",
-            help="TCEQ counts 15 or more connections (or 25+ people) as a "
-                 "public water system.")
-        with st.expander("Assumptions"):
-            usable = st.slider("Usable share of the land", 0.5, 1.0, 0.85,
-                               0.05, key="fz_usable",
-                               help="Land left for lots after roads, "
-                                    "drainage and right-of-way.")
-            persons = st.number_input("People per home", 1.0, 6.0, 2.8, 0.1,
-                                      key="fz_persons",
-                                      help="About the Texas average "
-                                           "household size (Census ACS).")
-            gpd = st.number_input("Water use, gallons per person per day",
-                                  30.0, 400.0, 100.0, 10.0, key="fz_gpd",
-                                  help="An assumption for planning, not a "
-                                       "rule. Lawn irrigation can raise it "
-                                       "a lot.")
-    assumptions = fz.Assumptions(usable, persons, gpd)
+    # Without a parcel there is no acreage to assume: lot yield waits for
+    # the user to enter one (R["lots_ready"] is False until then).
+    default_acres = (float(min(max(round(R["parcel_acres"], 2), 0.01),
+                               50_000.0)) if R["parcel_acres"] else None)
+    acres = ss.get(acres_key(lat, lon), default_acres)
+    R["lots_ready"] = acres is not None
+    inputs = {
+        "acres": acres,
+        "target": ss.get("fz_target_lot", 1.0),
+        "exclude_flood": ss.get("fz_exclude_flood", True),
+        "easement_ft": ss.get("fz_easement_ft", 50),
+        "homes_per_well": ss.get("fz_homes_per_well", 4),
+        "slope_choice": ss.get("fz_slope_cut", _slope_default(R["county"])),
+    }
+    R["inputs"] = inputs
+    assumptions = fz.Assumptions(ss.get("fz_usable", 0.85),
+                                 ss.get("fz_persons", 2.8),
+                                 ss.get("fz_gpd", 100.0))
+    R["assumptions"] = assumptions
 
     regulation = {}
     try:
         regulation = water_context.regulation_facts(lat, lon)
     except FileNotFoundError:
         pass
-    district_name = (regulation.get("gcds") or [None])[0]
-    district = params.get(district_name) if district_name else None
-    local = local_yields(wells, lat, lon, radius, within_radius)
-    utility = utility_facts(lat, lon)
+    R["regulation"] = regulation
+    R["district_name"] = (regulation.get("gcds") or [None])[0]
+    R["district"] = (params.get(R["district_name"])
+                     if R["district_name"] else None)
+    R["local"] = local_yields(wells, lat, lon, radius, within_radius)
+    R["utility"] = utility_facts(lat, lon)
 
-    sfha = (flood or {}).get("sfha_share") or 0.0
-    buildable = acres * (1 - sfha) if exclude_flood else acres
-    county = (parcel or {}).get("county") or county_from_wells(
-        wells, lat, lon, within_radius)
-    septic_rules = fz.septic_rules_for(county)
-    private, public, strategies = fz.evaluate(
-        buildable, target, district, state, local, utility, assumptions,
-        homes_per_well, district_name, septic_rules)
+    flood, constraints, terrain_result = (R["flood"], R["constraints"],
+                                          R["terrain"])
+    sfha = ((flood or {}).get("sfha_share") or 0.0
+            if inputs["exclude_flood"] else 0.0)
+    pct = SLOPE_OPTIONS.get(inputs["slope_choice"])
+    steep = (terrain_result["steep_share"][pct]
+             if terrain_result and pct else 0.0)
+    easement_acres = ((constraints or {}).get("pipeline_feet_inside", 0)
+                      * inputs["easement_ft"] / 43_560
+                      if constraints and not constraints.get("error")
+                      else 0.0)
+    R["septic_rules"] = fz.septic_rules_for(R["county"])
+    try:
+        R["edwards_shares"] = edwards.zones_at(
+            lat, lon, parcel.get("rings") if has_outline else None)
+    except Exception:
+        R["edwards_shares"] = {}
+    if R["edwards_shares"].get(edwards.RECHARGE):
+        # 30 TAC 285.40(c)(1): 1 acre per house on the recharge zone, even
+        # on public water.
+        rules = dict(R["septic_rules"])
+        cite = edwards.load_rules().get("rules", {}).get(
+            "ossf_min_lot", {}).get("cite", "30 TAC §285.40(c)(1)")
+        for key, source in [("min_lot_public_water", "min_lot_public_source"),
+                            ("min_lot_private_well",
+                             "min_lot_private_source")]:
+            if (rules.get(key) or 0) < 1.0:
+                rules[key], rules[source] = 1.0, cite
+        R["septic_rules"] = rules
+    if not R["lots_ready"]:
+        R.update({"sfha_used": sfha, "steep_used": steep,
+                  "easement_acres": easement_acres, "buildable": None,
+                  "private": None, "public": None, "strategies": []})
+        return R
+    buildable = max(0.0, acres * (1 - sfha) * (1 - steep) - easement_acres)
+    R.update({"sfha_used": sfha, "steep_used": steep,
+              "easement_acres": easement_acres, "buildable": buildable})
+    R["private"], R["public"], R["strategies"] = fz.evaluate(
+        buildable, inputs["target"], R["district"], state, R["local"],
+        R["utility"], assumptions, inputs["homes_per_well"],
+        R["district_name"], R["septic_rules"])
+    return R
 
-    st.divider()
-    st.markdown("#### Lot yield")
-    render_flood(flood, acres, exclude_flood)
-    st.caption(f"District: {district_name or 'none'} · usable land "
-               f"{private['usable_acres']:,.1f} acres after an "
-               f"{assumptions.usable_share:.0%} allowance for roads and "
+
+def render_map(R, height=360):
+    _outline_map(R["parcel"], R["lat"], R["lon"], R["flood"],
+                 R["constraints"], height=height)
+    legend = []
+    if R["flood"] and R["flood"].get("flood_rings"):
+        legend.append("red: FEMA 1% annual chance flood zone")
+    if R["constraints"] and R["constraints"].get("pipelines"):
+        legend.append("purple: pipelines")
+    if legend:
+        st.caption("Map: blue outline = the tract; " + "; ".join(legend)
+                   + ".")
+
+
+def render_inputs(R):
+    """Settings for lot yield; values feed compute() on the next run."""
+    lat, lon, parcel = R["lat"], R["lon"], R["parcel"]
+    if parcel:
+        mapped = R["mapped_acres"]
+        st.caption(
+            f"Tract: {R['parcel_acres']:,.1f} acres on the appraisal roll"
+            + (f" ({mapped:,.1f} mapped)" if mapped else "")
+            + f" · {parcel['owner_type']} owner · "
+            f"{(parcel.get('appraisal_district') or '').title()}")
+    else:
+        st.caption("No parcel found at this point. Search an address inside "
+                   "the tract, or enter acres.")
+    if R["parcel_acres"]:
+        st.number_input(
+            "Acres to develop", min_value=0.01, max_value=50_000.0,
+            value=float(R["inputs"]["acres"]), step=1.0,
+            key=acres_key(lat, lon),
+            help="Defaults to the tract. Change it for an assemblage or a "
+                 "partial tract.")
+    else:
+        st.caption("Enter the tract's acreage in the homesites card above.")
+    st.number_input("Target lot size (acres)", min_value=0.1,
+                    max_value=200.0, value=1.0, step=0.25,
+                    key="fz_target_lot")
+    st.checkbox("Leave the flood zone out of buildable land", value=True,
+                key="fz_exclude_flood",
+                help="Lots and septic systems in FEMA's 1% annual chance "
+                     "flood zone face special requirements.")
+    st.number_input("Pipeline easement width to set aside (ft)", 0, 200, 50,
+                    10, key="fz_easement_ft",
+                    help="An assumption: easement widths vary by deed.")
+    st.slider("Homes per shared well", 2, 14, 4, key="fz_homes_per_well",
+              help="TCEQ counts 15 or more connections (or 25+ people) as a "
+                   "public water system.")
+    with st.expander("Assumptions"):
+        st.slider("Usable share of the land", 0.5, 1.0, 0.85, 0.05,
+                  key="fz_usable",
+                  help="Land left for lots after roads, drainage and "
+                       "right-of-way.")
+        st.number_input("People per home", 1.0, 6.0, 2.8, 0.1,
+                        key="fz_persons",
+                        help="About the Texas average household size.")
+        st.number_input("Water use, gallons per person per day", 30.0, 400.0,
+                        100.0, 10.0, key="fz_gpd",
+                        help="A planning assumption, not a rule.")
+
+
+def render_constraints(R):
+    acres = R["inputs"]["acres"] or R["parcel_acres"] or 0
+    render_flood(R["flood"], acres, R["inputs"]["exclude_flood"])
+    render_terrain_section(R)
+    render_pipelines(R["constraints"], R["inputs"]["easement_ft"])
+    if R["buildable"] is not None and R["buildable"] < acres:
+        st.info(f"Buildable land for lot yield: **{R['buildable']:,.1f} of "
+                f"{acres:,.1f} acres** after the constraints above"
+                + (" (flood zone and slopes treated as independent, so "
+                   "overlap may make this slightly conservative)."
+                   if R["sfha_used"] and R["steep_used"] else "."))
+
+
+def render_terrain_section(R):
+    parcel = R["parcel"]
+    st.markdown("**Slopes**")
+    if not parcel or not parcel.get("rings"):
+        st.caption("Slopes need a mapped tract outline.")
+        return
+    result = R["terrain"]
+    if R.get("terrain_error"):
+        st.warning("The USGS elevation service didn't respond (it's often "
+                   "busy), so slopes weren't checked. Reload the page to "
+                   "try again.")
+        return
+    if not result:
+        st.caption("No elevation data inside this tract.")
+        return
+    share = result["steep_share"]
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Relief", f"{result['relief_ft']:,.0f} ft",
+              help=f"Elevation {result['elev_min_ft']:,.0f}–"
+                   f"{result['elev_max_ft']:,.0f} ft.")
+    c2.metric("Over 10% slope", f"{share[10]:.0%}")
+    c3.metric("Over 15% slope", f"{share[15]:.0%}")
+    c4.metric("Over 30% slope", f"{share[30]:.0%}",
+              help="TCEQ allows standard septic systems on slopes under "
+                   "30%.")
+    default = _slope_default(R["county"])
+    st.selectbox("Leave steep land out of buildable land",
+                 list(SLOPE_OPTIONS), index=list(SLOPE_OPTIONS).index(default),
+                 key="fz_slope_cut")
+    hint = COUNTY_SLOPE_HINTS.get(R["county"])
+    if hint:
+        st.caption(hint[1])
+    st.caption(f"Slope computed from a {result['cell_m']:.0f} m elevation "
+               f"grid ({result['cells']:,} cells inside the tract); small "
+               "features like ditches and berms can read as steep.")
+
+
+def render_lot_yield(R):
+    if not R["lots_ready"]:
+        st.info("Enter the tract's acreage in the homesites card above to "
+                "estimate lots.")
+        return
+    private, public = R["private"], R["public"]
+    st.caption(f"Usable land {private['usable_acres']:,.1f} acres after an "
+               f"{R['assumptions'].usable_share:.0%} allowance for roads and "
                "drainage (subdivided tracts only).")
     wells_col, public_col = st.columns(2)
     for col, info, title in [
@@ -415,7 +650,13 @@ def render(wells, lat, lon, radius, within_radius):
             m1, m2 = st.columns(2)
             m1.metric("Maximum lots", f"{info['max_lots']:,}")
             m2.metric("Lot size", f"{info['lot_acres']:,.2f} ac")
-            why = [f"Set by **{info['binding']}**."]
+            cite = (f" <span style='opacity:0.7'>"
+                    f"({html.escape(info['binding_cite'], quote=False)})"
+                    "</span>" if info.get("binding_cite") else "")
+            st.markdown(f"**Why this lot size:** "
+                        f"{html.escape(info['binding_text'], quote=False)}"
+                        f"{cite}", unsafe_allow_html=True)
+            why = []
             if info.get("septic_min_acres"):
                 why.append(f"Septic minimum {info['septic_min_acres']:g} ac"
                            + (f" ({info['septic_min_source']})"
@@ -437,41 +678,39 @@ def render(wells, lat, lon, radius, within_radius):
             st.markdown(" ".join(why))
             if info["max_lots"] == 0:
                 st.warning("The tract is smaller than one lot at this size.")
-    if district_name and not district:
-        st.warning(f"{district_name} isn't in the app's cited rules dataset "
-                   "yet, so district limits aren't applied. Check its rules "
-                   "before relying on this lot count.")
-    elif not district_name:
+    if R["district_name"] and not R["district"]:
+        st.warning(f"{R['district_name']} isn't in the app's cited rules "
+                   "dataset yet, so district limits aren't applied. Check its "
+                   "rules before relying on this lot count.")
+    elif not R["district_name"]:
         st.info("No groundwater district covers this site: no district "
                 "permits or spacing, but state well standards apply.")
 
-    soils = render_soils(parcel)
-    render_septic_rules(septic_rules, county, private["max_lots"])
 
-    st.markdown("#### Water-supply options")
+def render_strategies(R):
+    if not R["strategies"]:
+        st.info("Enter the tract's acreage to compare water-supply options.")
+        return
     cols = st.columns(2)
-    for i, result in enumerate(strategies):
+    for i, result in enumerate(R["strategies"]):
         with cols[i % 2].container(border=True):
             badge = {"Likely": "🟢 Likely",
                      "Possible with permits": "🟡 Possible with permits",
                      "Unlikely": "🔴 Unlikely",
                      "Check district rules": "⚪ Check district rules"}.get(
-                         result.feasible,
-                                                    result.feasible)
+                         result.feasible, result.feasible)
             st.markdown(f"**{result.name}** · {badge}")
             if result.wells:
                 st.caption(f"About {result.wells:,} well(s)")
             for finding in result.findings:
-                cite = (f" <span style='opacity:0.7'>({html.escape(finding.cite, quote=False)})"
-                        "</span>" if finding.cite else "")
+                cite = (f" <span style='opacity:0.7'>"
+                        f"({html.escape(finding.cite, quote=False)})</span>"
+                        if finding.cite else "")
                 st.markdown(f"{fz.ICON[finding.status]} "
                             f"{html.escape(finding.text, quote=False)}{cite}",
                             unsafe_allow_html=True)
-
-    if not state:
-        st.caption("State public water system rules are not loaded yet; "
-                   "community-system sizing is omitted.")
-    else:
+    state = R["state"]
+    if state:
         st.caption(
             "State rules: TCEQ 30 TAC Ch. 290 and 230, TDLR 16 TAC Ch. 76, "
             "Texas Water Code Ch. 13 and Local Government Code §232.0032, "
@@ -479,29 +718,12 @@ def render(wells, lat, lon, radius, within_radius):
             + state.get("source_note", "")
             + " District rules: quoted and verified against each district's "
             "adopted rules PDF.")
-    st.download_button(
-        "📄 Download developer feasibility report (open and print to PDF)",
-        data=report_html(lat, lon, parcel, acres, private, public,
-                         strategies, district_name, district, assumptions,
-                         local, state, soils,
-                         septic_rules, flood).encode("utf-8"),
-        file_name=f"feasibility_{lat:.3f}_{lon:.3f}.html",
-        mime="text/html", type="primary", width="stretch",
-    )
-    st.caption(
-        "A screening estimate from public records, not engineering, "
-        "geoscience, legal or survey work, and not to be represented as "
-        "such. Lot counts ignore road layout, frontage, drainage design and "
-        "county platting rules beyond those cited; Texas requires licensed "
-        "professionals for plat groundwater certifications and septic site "
-        "evaluations. Confirm with the groundwater district, county and "
-        "TCEQ. Use is subject to the Terms of Service."
-    )
 
 
 def report_html(lat, lon, parcel, acres, private, public, strategies,
                 district_name, district, assumptions, local, state,
-                soils=None, septic_rules=None, flood=None):
+                soils=None, septic_rules=None, flood=None,
+                constraints=None, terrain_result=None):
     e = html.escape
     rows = [
         ("Location", f"{lat:.4f}, {lon:.4f}"),
@@ -535,6 +757,26 @@ def report_html(lat, lon, parcel, acres, private, public, strategies,
     elif flood and not flood.get("error"):
         rows.append(("FEMA floodplain", "No digital flood map for this "
                      "tract (unmapped, not risk-free)"))
+    if terrain_result:
+        steep = terrain_result["steep_share"]
+        rows.append(("Topography", f"{terrain_result['relief_ft']:,.0f} ft "
+                     f"relief; {steep[10]:.0%} over 10% slope, "
+                     f"{steep[15]:.0%} over 15%, {steep[30]:.0%} over 30% "
+                     "(USGS 3DEP)"))
+    if constraints and not constraints.get("error"):
+        crossing = constraints["crossing"]
+        rows.append(("Pipelines", (
+            f"{len(crossing)} crossing the tract "
+            f"({constraints['pipeline_feet_inside']:,.0f} ft inside): "
+            + "; ".join(f"{p['operator']} {p['commodity'] or ''} "
+                        f"{p['diameter_in'] or '?'} in"
+                        for p in crossing[:5])) if crossing else
+            "None crossing the tract (Railroad Commission)"))
+        rows.append(("Mineral activity", (
+            f"{constraints['horizontal_under']} horizontal well path(s) "
+            f"under the tract, {constraints['horizontal_nearby']} within "
+            f"{constraints['nearby_mi']:g} mi. Mineral ownership requires "
+            "a title search.")))
     local = (septic_rules or {}).get("local") or {}
     params = local.get("params") or {}
     if septic_rules:

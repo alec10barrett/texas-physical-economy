@@ -1,0 +1,11 @@
+# Public build settings.
+[client]
+# Hide the "Deploy" button and the developer main menu.
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+# For a public deployment, also hide error tracebacks from visitors by
+# setting this environment variable on the server:
+#   STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none

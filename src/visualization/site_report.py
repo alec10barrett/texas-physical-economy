@@ -1,4 +1,4 @@
-"""Site Check: one set of facts, used for the verdict card, the cost range,
+"""Land check water facts: one set of facts, used for the verdict card, the cost range,
 and the downloadable report, so every place says the same thing."""
 
 import html
@@ -9,20 +9,30 @@ import pandas as pd
 import streamlit as st
 
 import water_context
+from costs.config import load_config
+from costs.estimate import well_cost_range, well_depth_range
+from costs.inputs import inputs_from_results
 from matching.oilgas import nearby as oil_gas_nearby
 
 # Consumer cost-guide ranges for Texas residential wells (2026). Sources
 # disagree and vary by region and rock; they are defaults to edit, not quotes.
+# Well rates come from config/costs.yaml (each with a source URL); the
+# "Adjust rates" inputs can override them for this session.
+_WATER = load_config()["water"]
 COST_DEFAULTS = {
-    "drill_per_ft": (25.0, 65.0),
-    "casing_per_ft": (6.0, 16.0),       # PVC casing, full depth
-    "pump_and_tank": (1200.0, 7000.0),
+    "drill_per_ft": (float(_WATER["drill_per_ft"]["low"]),
+                     float(_WATER["drill_per_ft"]["high"])),
+    "casing_per_ft": (float(_WATER["casing_per_ft"]["low"]),
+                      float(_WATER["casing_per_ft"]["high"])),
+    "pump_and_tank": (float(_WATER["pump_tank_electrical"]["low"]),
+                      float(_WATER["pump_tank_electrical"]["high"])),
 }
 COST_SOURCE = (
-    "Defaults are rough Texas ranges from consumer cost guides "
-    "(e.g. welldrillingcosts.com and Angi cost guides, 2026), which disagree "
-    "with each other. Edit them with local quotes."
-)
+    "Rates from config/costs.yaml (drilling: "
+    + _WATER["drill_per_ft"]["source_url"] + "; casing: "
+    + _WATER["casing_per_ft"]["source_url"] + "; pump, tank and hookup: "
+    + _WATER["pump_tank_electrical"]["source_url"]
+    + "). Edit them with local quotes.")
 OIL_GAS_MILES = 3.0
 PLAIN_NAMES = {"Arsenic": "arsenic", "Nitrate (as N)": "nitrate",
                "Fluoride": "fluoride", "TDS": "dissolved solids (salty taste)"}
@@ -92,6 +102,17 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
         "dry_rate": dry_rate, "state_dry_rate": state_dry_rate,
         "artesian": int(near["artesian"].sum()),
         "dry_top_company": None,
+        # For the well cost estimate (src/costs): sample sizes, the thin end
+        # of the local water column, and statewide fallbacks.
+        "depth_reports": int(len(depths)),
+        "level_reports": int(len(levels)),
+        "column_q25_ft": (float(column.quantile(.25))
+                          if len(column) >= 10 else None),
+        "state_depth_range": ((float(np.quantile(dists["depth"], .25)),
+                               float(np.quantile(dists["depth"], .75)))
+                              if len(dists["depth"]) else None),
+        "state_level_ft": (float(np.median(dists["level"]))
+                           if len(dists["level"]) else None),
     }
     dry = supply[supply["plugged_within_48h"]]["company_name"].value_counts()
     if len(dry) and dry.sum() >= 3 and dry.iloc[0] / dry.sum() >= 0.7:
@@ -132,6 +153,8 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
         facts["water_column_ft"] / rate
         if rate and rate > 0.2 and facts["water_column_ft"] else None
     )
+    facts["trend"] = (water_context.water_level_trend(
+        monitored, facts["margin_years"]) if monitored else None)
     return facts
 
 
@@ -176,34 +199,18 @@ def verdict_lines(facts):
         lines.append(("❔", "No nearby lab samples.",
                       "Have a new well's water tested before drinking it."))
 
-    monitored = facts.get("monitored")
-    if monitored:
-        change = monitored["median_change_ft"]
-        if change > 5:
-            detail = (f"Monitored wells nearby are about {change:,.0f} ft "
-                      f"deeper than in 2001–2010 "
-                      f"(~{monitored['rate_ft_per_year']:.1f} ft/yr; "
-                      f"{monitored['declined_share']:.0%} declined).")
-            if facts["water_column_ft"]:
-                detail += (f" A typical well here has about "
-                           f"{facts['water_column_ft']:,.0f} ft of water "
-                           "above its bottom")
-                if facts["margin_years"]:
-                    detail += (f"; at that rate the water level would reach "
-                               f"the bottom in about "
-                               f"{facts['margin_years']:,.0f} years")
-                detail += (". The pump sits above the bottom, so the usable "
-                           "margin is smaller, and local pumping can lower "
-                           "water faster than the area trend.")
-            lines.append(("📉", "The aquifer is declining here.", detail))
-        elif change < -5:
-            lines.append(("📈", "Water levels have risen here.",
-                          f"Monitored wells are about {-change:,.0f} ft "
-                          "shallower than in 2001–2010."))
-        else:
-            lines.append(("➖", "Water levels have held roughly steady.",
-                          "Monitored wells are within 5 ft of their "
-                          "2001–2010 levels."))
+    trend = facts.get("trend")
+    if trend:
+        icon = {"falling": "📉", "rising": "📈", "steady": "➖",
+                "mixed": "⚠️"}[trend["kind"]]
+        detail = trend["detail"]
+        if trend["kind"] in ("falling", "mixed") and facts["margin_years"] \
+                and facts["margin_years"] < 100:
+            detail += (f" At about {facts['monitored']['rate_ft_per_year']:.1f}"
+                       f" ft a year, a typical well here would reach its "
+                       f"bottom in roughly {facts['margin_years']:,.0f} "
+                       "years (sooner for the pump).")
+        lines.append((icon, trend["headline"], detail))
 
     if facts["dry_rate"] is not None and facts["state_dry_rate"]:
         ratio = facts["dry_rate"] / facts["state_dry_rate"]
@@ -300,20 +307,23 @@ def current_rates():
     return rates
 
 
-def cost_range(depth_range, rates):
-    low_d, high_d = depth_range
-    low = low_d * (rates["drill_per_ft"][0] + rates["casing_per_ft"][0]) \
-        + rates["pump_and_tank"][0]
-    high = high_d * (rates["drill_per_ft"][1] + rates["casing_per_ft"][1]) \
-        + rates["pump_and_tank"][1]
-    return low, high
+def well_cost(facts, rates=None):
+    """(low, high) for a new well here, from src/costs (depth floored at
+    the local water level), or None without depth data."""
+    try:
+        return well_cost_range(inputs_from_results(facts, {}),
+                               rates=rates or current_rates())
+    except ValueError:
+        return None
+
+
+def well_depth(facts):
+    """(low_ft, high_ft, confidence, note) priced for a new well."""
+    return well_depth_range(inputs_from_results(facts, {}))
 
 
 def render_cost(facts):
     st.markdown("**Rough all-in cost**")
-    if not facts.get("depth_range"):
-        st.caption("Too few nearby depth reports for a cost range.")
-        return None
     with st.expander("Adjust rates", expanded=False):
         rates = {}
         for key, label, step in [
@@ -330,12 +340,17 @@ def render_cost(facts):
                                    min_value=0.0, step=step,
                                    key=f"gw_cost_{key}_high")
             rates[key] = (low, max(low, high))
-    low, high = cost_range(facts["depth_range"], rates)
-    d_low, d_high = facts["depth_range"]
+    cost = well_cost(facts, rates)
+    depth = well_depth(facts)
+    if not cost or not depth:
+        st.caption("No well depth data to price a well.")
+        return None
+    low, high = cost
+    d_low, d_high, confidence, note = depth
     st.markdown(
-        f"About **\\${low:,.0f}–\\${high:,.0f}** for drilling, casing and a "
-        f"pump, for a well {d_low:,.0f}–{d_high:,.0f} ft deep (the middle "
-        "half of nearby wells)."
+        f"About **\\${low:,.0f}–\\${high:,.0f}** for drilling, casing, a "
+        f"pump and the line to the house, for a well {d_low:,.0f}–"
+        f"{d_high:,.0f} ft deep ({confidence} confidence: {note})."
     )
     extras = []
     quality = facts.get("quality")
@@ -345,7 +360,6 @@ def render_cost(facts):
     rules = facts.get("rules") or {}
     if rules.get("fields", {}).get("fees"):
         extras.append("district fees (see the district rules below)")
-    extras.append("electrical hookup")
     st.caption("Not included: " + ", ".join(extras) + ". " + COST_SOURCE)
     return low, high
 

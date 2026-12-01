@@ -1,4 +1,4 @@
-"""Build subsurface / groundwater datasets for the Site Check page.
+"""Build subsurface / groundwater datasets for the Land check page.
 
 Joins the TWDB Submitted Driller Report (SDR) detail tables that the rest of
 the pipeline does not use -- water levels, well tests, borehole depths,

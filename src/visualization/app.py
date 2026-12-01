@@ -10,6 +10,9 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import groundwater_page  # noqa: E402
+import land_check  # noqa: E402
+import batch_page  # noqa: E402
+import features  # noqa: E402
 import water_context  # noqa: E402
 import whats_new  # noqa: E402
 from matching.names import display_case  # noqa: E402
@@ -62,10 +65,10 @@ COMPANY_NAMES_PATH = (
 REPORT_LINKS_PATH = BUSINESS_PATH / "report_business_links.csv"
 
 st.set_page_config(
-    page_title="Texas Physical Economy Observatory",
+    page_title="Texas Land Check",
     page_icon="🗺️",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="auto",
 )
 
 
@@ -439,24 +442,52 @@ except (FileNotFoundError, ValueError) as exc:
 # NAVIGATION
 # ---------------------------------------------------------
 
-# Site Check leads: it answers a concrete question ("can I get water
-# here?"). The other pages serve market-intelligence users.
-PAGES = [
-    "Groundwater Site Check",
-    "What's New",
-    "Statewide Activity",
-    "Company Explorer",
-    "County Intelligence",
-    "Terms & sources",
-]
+# Buyer tools lead: they answer the core user's question ("what am I
+# buying?"). Market-data pages serve drillers and suppliers, a different
+# audience, so they sit in a collapsed section (or are hidden by a flag).
+BUYER_PAGES = ["Land check", "Batch & compare", "Water-level trends",
+               "Terms & sources"]
+BUYER_CAPTIONS = ["Check a tract before you buy",
+                  "Many tracts at once, side by side",
+                  "Where groundwater is dropping",
+                  "Terms, sources and methodology"]
+MARKET_PAGES = ["What's New", "Statewide Activity", "Company Explorer",
+                "County Intelligence"]
+MARKET_CAPTIONS = ["Latest well filings", "Drilling across Texas",
+                   "Drilling companies", "One county"]
+if not features.flag("SHOW_MARKET_DATA"):
+    MARKET_PAGES, MARKET_CAPTIONS = [], []
+PAGES = BUYER_PAGES + MARKET_PAGES
 
 seed_state_from_url()
 keep_widget_state()
+if st.session_state.get("nav_page") == "Groundwater Site Check":
+    st.session_state["nav_page"] = "Land check"  # old links
 drop_invalid_state("nav_page", PAGES)
+st.session_state.setdefault("nav_page", "Land check")
+page = st.session_state["nav_page"]
 
-st.sidebar.title("Texas Physical Economy Observatory")
 
-page = st.sidebar.radio("Explore", PAGES, key="nav_page")
+def _nav_from(key):
+    if st.session_state.get(key):
+        st.session_state["nav_page"] = st.session_state[key]
+
+
+# Each radio shows the current page only if it's one of its own.
+st.session_state["nav_buyer"] = page if page in BUYER_PAGES else None
+st.session_state["nav_market"] = page if page in MARKET_PAGES else None
+
+st.sidebar.title("Texas Land Check")
+st.sidebar.radio("Buyer tools", BUYER_PAGES, key="nav_buyer",
+                 captions=BUYER_CAPTIONS,
+                 on_change=_nav_from, args=("nav_buyer",))
+if MARKET_PAGES:
+    with st.sidebar.expander("Market data (drillers & suppliers)",
+                             expanded=page in MARKET_PAGES):
+        st.radio("Market data", MARKET_PAGES, key="nav_market",
+                 captions=MARKET_CAPTIONS,
+                 label_visibility="collapsed",
+                 on_change=_nav_from, args=("nav_market",))
 st.sidebar.caption(
     "Screening estimates from public records, not engineering, geoscience, "
     "legal or survey work. Use is subject to the Terms (see "
@@ -500,18 +531,16 @@ pre_core_reports = int(
     (report_rows["year"] < FIRST_YEAR).sum()
 )
 
-st.title("Texas Physical Economy Observatory")
-
-st.caption(
-    "Exploring the physical footprint of Texas economic activity through "
-    "connected public records. Core data: TWDB Submitted Drillers Reports, "
-    f"filed from February 2001 and current through "
-    f"{snapshot:%b} {snapshot.day}, {snapshot.year}. Years are completion "
-    "years, so wells finished in 2000 and filed from February 2001 appear "
-    "as 2000. Pages default to "
+DATA_NOTE = (
+    "Core data: TWDB Submitted Drillers Reports, filed from February 2001 "
+    f"and current through {snapshot:%b} {snapshot.day}, {snapshot.year}. "
+    "Years are completion years, so wells finished in 2000 and filed from "
+    "February 2001 appear as 2000. Pages default to "
     f"{CORE_START_YEAR}–{latest_year}; {pre_core_reports:,} reports with "
     f"completion dates before {FIRST_YEAR} are excluded."
 )
+if page in MARKET_PAGES:
+    st.caption(DATA_NOTE)
 
 
 # =========================================================
@@ -2225,11 +2254,19 @@ elif page == "County Intelligence":
 
 
 # =========================================================
-# PAGE 4: GROUNDWATER SITE CHECK
+# LAND CHECK AND WATER-LEVEL TRENDS
 # =========================================================
 
-elif page == "Groundwater Site Check":
-    groundwater_page.render()
+elif page == "Land check":
+    land_check.render()
+
+elif page == "Batch & compare":
+    batch_page.render()
+    sync_url(page=page)
+
+elif page == "Water-level trends":
+    groundwater_page.render_trends_page()
+    sync_url(page=page)
 
 
 # =========================================================
@@ -2247,9 +2284,18 @@ elif page == "What's New":
 # =========================================================
 
 elif page == "Terms & sources":
-    terms_path = ROOT / "docs/TERMS_OF_SERVICE.md"
+    # The full Terms are a draft awaiting attorney review (see README); the
+    # public UI shows the short disclaimer until they're approved.
+    terms_path = ROOT / ("docs/TERMS_OF_SERVICE.md"
+                         if features.flag("SHOW_DRAFT_TERMS")
+                         else "docs/DISCLAIMER.md")
     sources_path = ROOT / "docs/DATA_SOURCES.md"
-    terms_tab, sources_tab = st.tabs(["Terms of service", "Data sources"])
+    terms_tab, sources_tab, method_tab = st.tabs(
+        ["Terms of use", "Data sources", "Methodology"])
+    with method_tab:
+        st.markdown("#### Methodology")
+        st.markdown(DATA_NOTE)
+        st.markdown(water_context.TREND_RULE_TEXT)
     with terms_tab:
         st.markdown(terms_path.read_text() if terms_path.exists()
                     else "Terms not found.")

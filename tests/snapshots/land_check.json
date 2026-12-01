@@ -1,0 +1,690 @@
+{
+  "austin_city_hall": {
+    "point": [
+      30.265,
+      -97.7467
+    ],
+    "parcel_match": "nearest",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "Probably — City of Austin Water & Wastewater serves this area."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: 343, Guadalupe St, Lavaca St, S 1St St."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "Set by Austin's zoning."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "good",
+        "headline": "Nothing major found."
+      },
+      "Is the water safe to drink?": {
+        "status": "check",
+        "headline": "Plan on treatment for dissolved solids (salty taste)."
+      },
+      "Will the water last?": {
+        "status": "check",
+        "headline": "Water levels are slipping: small typical change, but most wells declined."
+      },
+      "City rules and property taxes?": {
+        "status": "check",
+        "headline": "Inside the city limits of Austin."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "good",
+        "headline": "Little or no oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Call City of Austin Water & Wastewater about a water connection",
+      "Test the water for dissolved solids (salty taste)",
+      "Have a site evaluator test the soil for septic",
+      "Ask the City of Austin what applies",
+      "Get a boundary survey"
+    ]
+  },
+  "burnet_rural": {
+    "point": [
+      30.8379,
+      -98.3525
+    ],
+    "parcel_match": "contains",
+    "cards": {
+      "Can I get water?": {
+        "status": "check",
+        "headline": "With a private well — no public water system serves this spot."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: County Road 140, Skillet Dr."
+      },
+      "How many homesites could it hold?": {
+        "status": "good",
+        "headline": "Up to 2 homesites on wells and septic."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "check",
+        "headline": "Some land constraints to look into."
+      },
+      "Is the water safe to drink?": {
+        "status": "good",
+        "headline": "Nearby lab tests look normal."
+      },
+      "Will the water last?": {
+        "status": "check",
+        "headline": "Water levels are slipping: small typical change, but most wells declined."
+      },
+      "City rules and property taxes?": {
+        "status": "good",
+        "headline": "Outside city limits and probably outside any ETJ."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service: Pedernales Electric Coop, Inc."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "good",
+        "headline": "Little or no oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Ask a local well driller what they'd expect here",
+      "Call Central Texas GCD",
+      "Have a site evaluator test the soil for septic",
+      "Check the floodplain with the county",
+      "If you plan to split it, ask the county about platting",
+      "Get a boundary survey"
+    ]
+  },
+  "georgetown_edwards": {
+    "point": [
+      30.6624,
+      -97.7604
+    ],
+    "parcel_match": "contains",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "Probably — City of Georgetown serves this area."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: Jim Bowie Dr."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "Too small for its own well and septic, but it could work on public water."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "good",
+        "headline": "Nothing major found."
+      },
+      "Edwards Aquifer rules?": {
+        "status": "check",
+        "headline": "Over the Edwards Aquifer recharge zone: extra TCEQ rules for building and septic."
+      },
+      "Is the water safe to drink?": {
+        "status": "good",
+        "headline": "Nearby lab tests look normal."
+      },
+      "Will the water last?": {
+        "status": "unknown",
+        "headline": "No long-term monitored wells nearby."
+      },
+      "City rules and property taxes?": {
+        "status": "check",
+        "headline": "Probably in Georgetown's extraterritorial jurisdiction (ETJ)."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "check",
+        "headline": "Some wildfire or habitat items to look into."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "good",
+        "headline": "Little or no oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Call City of Georgetown about a water connection",
+      "Ask whether you'll need an Edwards Aquifer protection plan",
+      "Have a site evaluator test the soil for septic",
+      "Ask the City of Georgetown what applies",
+      "Get a boundary survey"
+    ]
+  },
+  "seguin_floodplain": {
+    "point": [
+      29.556,
+      -97.972
+    ],
+    "parcel_match": "contains",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "Probably — City of Seguin serves this area."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: 123B, Boenig St, River Dr West."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "Set by Seguin's zoning."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "problem",
+        "headline": "A significant share of the land is constrained."
+      },
+      "Is the water safe to drink?": {
+        "status": "good",
+        "headline": "Nearby lab tests look normal."
+      },
+      "Will the water last?": {
+        "status": "check",
+        "headline": "Water levels are slipping: small typical change, but most wells declined."
+      },
+      "City rules and property taxes?": {
+        "status": "check",
+        "headline": "Inside the city limits of Seguin."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "check",
+        "headline": "There's oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Call City of Seguin about a water connection",
+      "Call Guadalupe County GCD",
+      "Have a site evaluator test the soil for septic",
+      "Check the floodplain with the county",
+      "If you plan to split it, ask the county about platting",
+      "Ask the City of Seguin what applies",
+      "Get a boundary survey"
+    ]
+  },
+  "lake_buchanan_no_parcel": {
+    "point": [
+      30.8,
+      -98.42
+    ],
+    "parcel_match": null,
+    "cards": {
+      "Can I get water?": {
+        "status": "check",
+        "headline": "With a private well — no public water system serves this spot."
+      },
+      "Is there road access?": {
+        "status": "problem",
+        "headline": "No public road within about a mile — possibly landlocked."
+      },
+      "How many homesites could it hold?": {
+        "status": "unknown",
+        "headline": "Enter acreage to estimate homesites."
+      },
+      "Will it take a septic system?": {
+        "status": "unknown",
+        "headline": "No mapped tract outline here, so soils weren't checked."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "unknown",
+        "headline": "No mapped tract outline here, so the land itself can't be checked."
+      },
+      "Is the water safe to drink?": {
+        "status": "good",
+        "headline": "Nearby lab tests look normal."
+      },
+      "Will the water last?": {
+        "status": "check",
+        "headline": "Water levels are slipping: small typical change, but most wells declined."
+      },
+      "City rules and property taxes?": {
+        "status": "good",
+        "headline": "Outside city limits and probably outside any ETJ."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "good",
+        "headline": "Little or no oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Confirm legal access before anything else",
+      "Order a title search that covers the minerals",
+      "Ask a local well driller what they'd expect here",
+      "Have a site evaluator test the soil for septic",
+      "Get a boundary survey"
+    ]
+  },
+  "midland_permian": {
+    "point": [
+      31.95,
+      -102.05
+    ],
+    "parcel_match": "contains",
+    "cards": {
+      "Can I get water?": {
+        "status": "check",
+        "headline": "With a private well — no public water system serves this spot."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: E County Road 128, E County Road 129, S County Road 1180."
+      },
+      "How many homesites could it hold?": {
+        "status": "good",
+        "headline": "Up to 22 homesites on wells and septic."
+      },
+      "Will it take a septic system?": {
+        "status": "good",
+        "headline": "The soils look workable for septic."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "check",
+        "headline": "Some land constraints to look into."
+      },
+      "Is the water safe to drink?": {
+        "status": "problem",
+        "headline": "Plan on treatment for dissolved solids (salty taste) (and arsenic, nitrate)."
+      },
+      "Will the water last?": {
+        "status": "good",
+        "headline": "Water levels have held roughly steady."
+      },
+      "City rules and property taxes?": {
+        "status": "check",
+        "headline": "Probably in Midland's extraterritorial jurisdiction (ETJ)."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "check",
+        "headline": "There's oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Get copies of the pipeline easements",
+      "Ask a local well driller what they'd expect here",
+      "Test the water for arsenic, nitrate, dissolved solids (salty taste)",
+      "Have a site evaluator test the soil for septic",
+      "Check the floodplain with the county",
+      "If you plan to split it, ask the county about platting",
+      "Ask the City of Midland what applies",
+      "Get a boundary survey"
+    ]
+  },
+  "galveston_gulf": {
+    "point": [
+      29.27,
+      -94.83
+    ],
+    "parcel_match": "contains",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "Probably — City of Galveston serves this area."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: Central City Blvd."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "Set by Galveston's zoning."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "problem",
+        "headline": "A significant share of the land is constrained."
+      },
+      "Is the water safe to drink?": {
+        "status": "problem",
+        "headline": "Plan on treatment for arsenic (and dissolved solids (salty taste))."
+      },
+      "Will the water last?": {
+        "status": "good",
+        "headline": "Water levels have held roughly steady."
+      },
+      "City rules and property taxes?": {
+        "status": "check",
+        "headline": "Inside the city limits of Galveston."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "check",
+        "headline": "There's oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Call City of Galveston about a water connection",
+      "Call Harris-Galveston Subsidence District",
+      "Test the water for arsenic, dissolved solids (salty taste)",
+      "Have a site evaluator test the soil for septic",
+      "Check the floodplain with the county",
+      "Ask the City of Galveston what applies",
+      "Get a boundary survey"
+    ]
+  },
+  "brazoria_gulf_rural": {
+    "point": [
+      29.1,
+      -95.45
+    ],
+    "parcel_match": "contains",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "Probably — City of Lake Jackson serves this area."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: 288."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "Set by Lake Jackson's zoning."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "problem",
+        "headline": "A significant share of the land is constrained."
+      },
+      "Is the water safe to drink?": {
+        "status": "good",
+        "headline": "Nearby lab tests look normal."
+      },
+      "Will the water last?": {
+        "status": "unknown",
+        "headline": "No long-term monitored wells nearby."
+      },
+      "City rules and property taxes?": {
+        "status": "check",
+        "headline": "Inside the city limits of Lake Jackson."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "check",
+        "headline": "There's oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Call City of Lake Jackson about a water connection",
+      "Call Brazoria County GCD",
+      "Have a site evaluator test the soil for septic",
+      "Check the floodplain with the county",
+      "If you plan to split it, ask the county about platting",
+      "Ask the City of Lake Jackson what applies",
+      "Get a boundary survey"
+    ]
+  },
+  "comal_small_lot": {
+    "point": [
+      29.95,
+      -98.33
+    ],
+    "parcel_match": "contains",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "Probably — CLWSC Canyon Lake Shores serves this area."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: Gladiola St."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "Too small for its own well and septic, but it could work on public water."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "good",
+        "headline": "Nothing major found."
+      },
+      "Edwards Aquifer rules?": {
+        "status": "good",
+        "headline": "On the Edwards Aquifer contributing zone."
+      },
+      "Is the water safe to drink?": {
+        "status": "good",
+        "headline": "Nearby lab tests look normal."
+      },
+      "Will the water last?": {
+        "status": "check",
+        "headline": "Water levels are falling here."
+      },
+      "City rules and property taxes?": {
+        "status": "good",
+        "headline": "Outside city limits and probably outside any ETJ."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "good",
+        "headline": "Little or no oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Call CLWSC Canyon Lake Shores about a water connection",
+      "Call Comal Trinity GCD",
+      "Have a site evaluator test the soil for septic",
+      "Get a boundary survey"
+    ]
+  },
+  "lamesa_high_plains": {
+    "point": [
+      32.7,
+      -101.95
+    ],
+    "parcel_match": "contains",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "With a private well — no public water system serves this spot."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: 137, 349."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "One homesite on a well and septic."
+      },
+      "Will it take a septic system?": {
+        "status": "good",
+        "headline": "The soils look workable for septic."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "good",
+        "headline": "Nothing major found."
+      },
+      "Is the water safe to drink?": {
+        "status": "problem",
+        "headline": "Plan on treatment for arsenic (and dissolved solids (salty taste), fluoride, nitrate)."
+      },
+      "Will the water last?": {
+        "status": "check",
+        "headline": "Water levels are falling here."
+      },
+      "City rules and property taxes?": {
+        "status": "check",
+        "headline": "Probably in Lamesa's extraterritorial jurisdiction (ETJ)."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "check",
+        "headline": "There's oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Ask a local well driller what they'd expect here",
+      "Call Mesa UWCD",
+      "Test the water for arsenic, nitrate, fluoride, dissolved solids (salty taste)",
+      "Have a site evaluator test the soil for septic",
+      "Ask the City of Lamesa what applies",
+      "Get a boundary survey"
+    ]
+  },
+  "kerrville_city": {
+    "point": [
+      30.05,
+      -99.14
+    ],
+    "parcel_match": "nearest",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "Probably — City of Kerrville serves this area."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: Clay St, Schrenier."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "Set by Kerrville's zoning."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "good",
+        "headline": "Nothing major found."
+      },
+      "Is the water safe to drink?": {
+        "status": "good",
+        "headline": "Nearby lab tests look normal."
+      },
+      "Will the water last?": {
+        "status": "check",
+        "headline": "Water levels are falling here."
+      },
+      "City rules and property taxes?": {
+        "status": "check",
+        "headline": "Inside the city limits of Kerrville."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "check",
+        "headline": "Some wildfire or habitat items to look into."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "good",
+        "headline": "Little or no oil and gas activity nearby."
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Call City of Kerrville about a water connection",
+      "Call Headwaters GCD",
+      "Have a site evaluator test the soil for septic",
+      "Ask the City of Kerrville what applies",
+      "Get a boundary survey"
+    ]
+  }
+}

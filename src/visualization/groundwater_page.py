@@ -1,4 +1,5 @@
-"""Groundwater Site Check page.
+"""Groundwater helpers for the Land check page (site search, nearby wells,
+water details) and the statewide water-level trends page.
 
 "If I drill a water well here, what should I expect?" -- answered from what
 licensed drillers reported for nearby wells: completed depth, depth to water,
@@ -17,8 +18,9 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 
-import feasibility_page
 import site_report
+import usage
+from matching.parcels import parcel_for_address
 import water_context
 from common import (
     CHART_CONFIG,
@@ -28,7 +30,6 @@ from common import (
     map_company_names,
     selected_point_lat_lon,
     show_chart,
-    sync_url,
     texas_map_layout,
 )
 
@@ -247,6 +248,8 @@ def _set_site(lat, lon, label=None):
         if label else None
     )
     st.session_state.pop("gw_candidate", None)
+    # The county box shows only the county that was picked for this site.
+    st.session_state["gw_county_jump"] = "—"
 
 
 def site_label_for(lat, lon):
@@ -301,7 +304,10 @@ def _on_search(centers):
         lat, lon = float(match.group(1)), float(match.group(2))
         if _in_texas(lat, lon):
             _set_site(lat, lon, f"{lat:.4f}, {lon:.4f}")
+            usage.log("search", kind="coordinates", ok=True)
         else:
+            usage.log("search", kind="coordinates", ok=False,
+                      reason="outside Texas")
             st.session_state["gw_search_error"] = (
                 "Those coordinates are outside Texas."
             )
@@ -313,6 +319,7 @@ def _on_search(centers):
         row = hit.iloc[0]
         _set_site(row["latitude"], row["longitude"],
                   f"{row['county']} County (center of reported wells)")
+        usage.log("search", county=row["county"], kind="county", ok=True)
         return
     # 3. street address
     if not re.search(r"\b(tx|texas)\b", query, flags=re.IGNORECASE):
@@ -324,14 +331,28 @@ def _on_search(centers):
             "The address service didn't respond. Try again, or enter "
             "coordinates."
         )
+        usage.log("search", kind="address", ok=False,
+                  reason="geocoder unavailable")
         return
     if result is None or not _in_texas(result[0], result[1]):
         st.session_state["gw_search_error"] = (
             "No Texas match. Use a full street address with city, a county "
             "name, or \"lat, lon\"."
         )
+        usage.log("search", kind="address", ok=False, reason="no match")
         return
-    _set_site(result[0], result[1], result[2])
+    # Street geocoders put the point on the road; move it inside the parcel
+    # whose site address matches, so every tract check uses that lot.
+    lat, lon = result[0], result[1]
+    try:
+        inside = parcel_for_address(lat, lon, result[2], timeout=15)
+    except requests.RequestException:
+        inside = None
+    if inside:
+        lat, lon = inside
+    usage.log("search", kind="address", ok=True,
+              parcel_matched_by_address=bool(inside))
+    _set_site(lat, lon, result[2].title().replace(", Tx,", ", TX"))
 
 
 def _on_county_jump(centers):
@@ -341,6 +362,7 @@ def _on_county_jump(centers):
     row = centers[centers["county"] == choice].iloc[0]
     _set_site(row["latitude"], row["longitude"],
               f"{choice} County (center of reported wells)")
+    st.session_state["gw_county_jump"] = choice
 
 
 def _on_map_select(key):
@@ -364,6 +386,7 @@ def _on_use_candidate():
     lat, lon, label = st.session_state["gw_candidate"]
     _set_site(lat, lon, label if isinstance(label, str) and len(label) < 60
               else None)
+    st.session_state["nav_page"] = "Land check"
 
 
 def _on_cancel_candidate():
@@ -372,6 +395,7 @@ def _on_cancel_candidate():
 
 def _on_coordinates_changed():
     st.session_state["gw_site_label"] = None
+    st.session_state["gw_county_jump"] = "—"
 
 
 def render_candidate_prompt(key_suffix):
@@ -404,72 +428,55 @@ def _clickable_chart(fig, key):
 # PAGE
 # ---------------------------------------------------------
 
-def render():
-    st.markdown("### Groundwater site check · What's under the ground here?")
-    st.write(
-        "Pick any point in Texas. See what licensed drillers reported for "
-        "nearby wells: how deep they drilled, where they hit water, how "
-        "much the wells produced, what formations they drilled through, "
-        "and who is drilling in the area."
-    )
-
+def load_or_stop():
     try:
-        wells = load_wells()
-        lith = load_lithology()
+        return load_wells(), load_lithology()
     except FileNotFoundError as exc:
         st.error(str(exc))
         st.stop()
 
+
+def render_trends_page():
+    """Statewide water-level trends (research view)."""
+    st.markdown("### Water-level trends · Where is groundwater dropping?")
+    wells, _ = load_or_stop()
     _init_site()
-    site_tab, feasibility_tab, trend_tab = st.tabs(
-        ["📍 Site check", "🏗️ Development feasibility",
-         "📉 Statewide water-level trends"]
-    )
-    with site_tab:
-        render_site_check(wells, lith)
-    with feasibility_tab:
-        feasibility_page.render(
-            wells, st.session_state["gw_lat"], st.session_state["gw_lon"],
-            st.session_state.get("gw_radius", 5), within_radius)
-    with trend_tab:
-        render_candidate_prompt("trend")
-        render_statewide_trends(wells)
-
-    sync_url(
-        page="Groundwater Site Check",
-        lat=f"{st.session_state['gw_lat']:.4f}",
-        lon=f"{st.session_state['gw_lon']:.4f}",
-        radius=st.session_state.get("gw_radius", 5),
-    )
+    render_candidate_prompt("trend")
+    render_statewide_trends(wells)
 
 
-def render_site_check(wells, lith):
+def render_search_box(wells):
+    """Main-area site search: address, county, coordinates."""
     centers = county_centers(wells)
-    max_year = int(wells["year"].max())
-
-    st.sidebar.header("Site")
-    st.sidebar.text_input(
-        "Find a location",
+    search_col, county_col = st.columns([3, 2])
+    search_col.text_input(
+        "Address, county, or coordinates",
         key="gw_search",
-        placeholder="Address, county, or lat, lon",
+        placeholder="e.g. 1200 County Road 140, Burnet  ·  Hays County  ·  "
+                    "30.05, -99.14",
         on_change=_on_search,
         args=(centers,),
-        help="Examples: '1100 Congress Ave, Austin', 'Hale County', or "
-             "'30.05, -99.14'. Street addresses are looked up with the US "
-             "Census Bureau geocoder, which receives the text you enter.",
+        help="Street addresses are looked up with the US Census Bureau "
+             "geocoder, which receives the text you enter. For rural land "
+             "without an address, paste coordinates from a map app.",
     )
-    if st.session_state.get("gw_search_error"):
-        st.sidebar.error(st.session_state["gw_search_error"])
-    st.sidebar.selectbox(
-        "Or jump to a county",
+    county_col.selectbox(
+        "Or start from a county",
         options=["—"] + centers["county"].astype(str).tolist(),
         key="gw_county_jump",
         on_change=_on_county_jump,
         args=(centers,),
-        help="Moves the site to the median reported well location in "
-             "the county.",
+        help="Moves the site to the middle of the county's reported wells.",
     )
-    with st.sidebar.expander("Coordinates"):
+    if st.session_state.get("gw_search_error"):
+        st.error(st.session_state["gw_search_error"])
+
+
+def site_settings(wells):
+    """Sidebar controls for the exact point and the well search. Returns
+    (lat, lon, radius, year_range, supply_only)."""
+    max_year = int(wells["year"].max())
+    with st.sidebar.expander("Exact coordinates"):
         lat = st.number_input(
             "Latitude", min_value=TX_BOUNDS["lat"][0],
             max_value=TX_BOUNDS["lat"][1], step=0.01, format="%.4f",
@@ -480,83 +487,62 @@ def render_site_check(wells, lith):
             max_value=TX_BOUNDS["lon"][1], step=0.01, format="%.4f",
             key="gw_lon", on_change=_on_coordinates_changed,
         )
-    radius = st.sidebar.slider("Search radius (miles)", 1, 25,
-                               key="gw_radius")
-    year_range = st.sidebar.slider(
-        "Report year", CORE_START_YEAR, max_year, (CORE_START_YEAR, max_year),
-        key="gw_years",
-        help="TWDB's Submitted Drillers Reports begin in February 2001.",
-    )
-    supply_only = st.sidebar.checkbox(
-        "Water-supply wells only", value=True, key="gw_supply_only",
-        help="Domestic, irrigation, stock, public supply, and industrial "
-             "wells. Monitoring wells and soil borings are usually "
-             "shallow and would skew depth and water-level figures.",
-    )
-    exclude_flagged = st.session_state.get("exclude_location_error", True)
+    with st.sidebar.expander("Nearby-well search settings"):
+        radius = st.slider("Search radius (miles)", 1, 25, key="gw_radius",
+                           help="How far around the site to look for "
+                                "driller reports.")
+        year_range = st.slider(
+            "Report year", CORE_START_YEAR, max_year,
+            (CORE_START_YEAR, max_year), key="gw_years",
+            help="TWDB's Submitted Drillers Reports begin in February 2001.",
+        )
+        supply_only = st.checkbox(
+            "Water-supply wells only", value=True, key="gw_supply_only",
+            help="Domestic, irrigation, stock, public supply, and industrial "
+                 "wells. Monitoring wells and soil borings are usually "
+                 "shallow and would skew depth and water-level figures.",
+        )
+    return lat, lon, radius, year_range, supply_only
 
+
+def nearby(wells, lat, lon, radius, year_range, supply_only):
+    """Nearby reports and the dry-hole figures. Returns a dict."""
     near = within_radius(wells, lat, lon, radius, "latitude", "longitude")
     near = near[near["year"].between(*year_range)]
     if supply_only:
         near = near[near["water_supply_use"]]
-    if exclude_flagged:
+    if st.session_state.get("exclude_location_error", True):
         near = near[near["location_error"] == 0]
-
-    county_here = (
-        near["county"].astype(str).value_counts().index[0]
-        if not near.empty else None
-    )
-    title = f"Within {radius} mi of {lat:.4f}, {lon:.4f}"
-    if county_here and county_here != "Unknown":
-        title += f" · {county_here} County"
-    st.subheader(title)
-    site_label = site_label_for(lat, lon)
-    if site_label:
-        st.caption(f"Site: {site_label}")
-
-    render_candidate_prompt("site")
-
+    county = (near["county"].astype(str).value_counts().index[0]
+              if not near.empty else None)
     supply_near = near[near["water_supply_use"]]
-    dry_rate = (
-        float(supply_near["plugged_within_48h"].mean())
-        if len(supply_near) >= MIN_WELLS_FOR_ESTIMATE else None
-    )
-    state_dry_rate = statewide_dry_hole_rate(wells)
+    return {
+        "near": near, "supply_near": supply_near,
+        "county": county if county != "Unknown" else None,
+        "dry_rate": (float(supply_near["plugged_within_48h"].mean())
+                     if len(supply_near) >= MIN_WELLS_FOR_ESTIMATE else None),
+        "state_dry_rate": statewide_dry_hole_rate(wells),
+    }
 
-    # -----------------------------------------------------
-    # VERDICT AND REPORT
-    # -----------------------------------------------------
-    facts = site_report.collect(
-        wells, near, lat, lon, radius,
-        county_here if county_here != "Unknown" else None,
-        dry_rate, state_dry_rate,
-    )
-    site_report.render_verdict(facts)
-    report_cost = (
-        site_report.cost_range(facts["depth_range"],
-                               site_report.current_rates())
-        if facts.get("depth_range") else None
-    )
-    site_report.render_report_download(facts, report_cost, site_label)
 
-    # -----------------------------------------------------
-    # MAP
-    # -----------------------------------------------------
+def render_water_details(wells, lith, N, facts, lat, lon, radius,
+                         year_range):
+    """Everything about water at the site: wells, geology, cost, quality,
+    levels."""
+    near, supply_near = N["near"], N["supply_near"]
+    dry_rate, state_dry_rate = N["dry_rate"], N["state_dry_rate"]
+    st.markdown(f"##### Driller reports within {radius} mi")
     render_site_map(wells, near, lat, lon, radius)
-
     if len(near) < MIN_WELLS_FOR_ESTIMATE:
         st.warning(
-            f"Only {len(near)} matching well report(s) nearby. Try a larger "
-            "radius, a wider year range, or clearing the water-supply "
-            "filter. Typical values below are not shown for fewer than "
+            f"Only {len(near)} matching well report(s) nearby. Widen the "
+            "search radius in the sidebar (Nearby-well search settings). "
+            "Typical values are not shown for fewer than "
             f"{MIN_WELLS_FOR_ESTIMATE} reports."
         )
         if near.empty:
             return
 
-    # -----------------------------------------------------
-    # HEADLINE NUMBERS
-    # -----------------------------------------------------
     enough = len(near) >= MIN_WELLS_FOR_ESTIMATE
     levels = near.loc[~near["artesian"], "static_level_ft"].dropna()
     depths = near["total_depth_ft"].dropna()
@@ -566,51 +552,39 @@ def render_site_check(wells, lith):
     c2.metric(
         "Well depth",
         fmt_ft(depths.median()) if enough else "—",
-        help="Typical (median) deepest reported borehole depth. "
+        help="Typical (median) depth drillers reported. "
              f"Middle half: {fmt_ft(depths.quantile(.25))}–"
              f"{fmt_ft(depths.quantile(.75))} ({len(depths):,} reports).",
     )
     c3.metric(
         "Depth to water",
         fmt_ft(levels.median()) if enough and len(levels) else "—",
-        help="Typical (median) static water level reported at completion, below "
-             "land surface. Artesian (flowing) wells excluded. "
+        help="Typical (median) water level below the ground when the well "
+             "was finished. Flowing (artesian) wells excluded. "
              f"Middle half: {fmt_ft(levels.quantile(.25))}–"
              f"{fmt_ft(levels.quantile(.75))} ({len(levels):,} reports).",
     )
     c4.metric(
         "Yield",
         f"{yields.median():,.0f} gpm" if enough and len(yields) else "—",
-        help="Typical (median) highest yield reported per well, in gallons "
-             "per minute. Most tests are short jetted or estimated tests, "
-             f"not pump tests ({len(yields):,} reports).",
+        help="Typical gallons per minute reported per well. A home needs "
+             "roughly 5–10 gpm. Most tests are short estimates, not pump "
+             f"tests ({len(yields):,} reports).",
     )
     c5.metric(
-        "Dry-hole rate",
+        "Dry holes",
         f"{dry_rate:.1%}" if dry_rate is not None else "—",
         delta=(
             f"{(dry_rate - state_dry_rate) * 100:+.1f} pts vs Texas"
             if dry_rate is not None else None
         ),
         delta_color="inverse",
-        help="Share of nearby water-supply wells the driller reported as "
-             "plugged within 48 hours of drilling, which usually means a dry "
-             "or unusable hole. Statewide: "
-             f"{state_dry_rate:.1%}.",
+        help="Share of nearby water wells the driller plugged within 48 "
+             "hours of drilling, which usually means a dry or unusable "
+             f"hole. Statewide: {state_dry_rate:.1%}.",
     )
-
     site_report.render_percentiles(facts)
 
-    # -----------------------------------------------------
-    # WHO REGULATES THIS SITE
-    # -----------------------------------------------------
-    if water_context.available():
-        st.divider()
-        render_regulation_safe(lat, lon)
-
-    # -----------------------------------------------------
-    # WHAT'S DOWN THERE
-    # -----------------------------------------------------
     st.divider()
     left, right = st.columns([3, 2])
     with left:
@@ -618,16 +592,10 @@ def render_site_check(wells, lith):
     with right:
         render_depth_distribution(near)
 
-    # -----------------------------------------------------
-    # RISK AND COST
-    # -----------------------------------------------------
     st.divider()
     render_risk_and_cost(supply_near, facts, dry_rate, state_dry_rate,
                          lat, lon, radius, year_range)
 
-    # -----------------------------------------------------
-    # WATER QUALITY
-    # -----------------------------------------------------
     st.divider()
     if water_context.available():
         water_context.render_water_quality(
@@ -636,31 +604,19 @@ def render_site_check(wells, lith):
     else:
         render_problem_water(near)
 
-    # -----------------------------------------------------
-    # OIL AND GAS NEARBY
-    # -----------------------------------------------------
-    st.divider()
-    site_report.render_oil_gas(facts)
-
-    # -----------------------------------------------------
-    # WATER LEVEL OVER TIME
-    # -----------------------------------------------------
     st.divider()
     if water_context.available():
         water_context.render_monitored_levels(lat, lon, radius)
         st.divider()
     render_local_level_trend(near, year_range)
 
-    # -----------------------------------------------------
-    # WHO DRILLS HERE
-    # -----------------------------------------------------
-    st.divider()
-    render_local_drillers(near, year_range)
 
-    # -----------------------------------------------------
-    # DOWNLOAD
-    # -----------------------------------------------------
+def render_drillers_and_data(N, lat, lon, radius, year_range):
+    near = N["near"]
+    render_local_drillers(near, year_range)
     st.divider()
+    if near.empty:
+        return
     export = near.sort_values("distance_mi")[[
         "report_id", "distance_mi", "year", "county", "proposed_use",
         "total_depth_ft", "static_level_ft", "level_date", "artesian",
@@ -670,7 +626,7 @@ def render_site_check(wells, lith):
     st.download_button(
         "Download nearby well reports (CSV)",
         data=export.to_csv(index=False).encode("utf-8"),
-        file_name=f"site_check_{lat:.3f}_{lon:.3f}_{radius}mi.csv",
+        file_name=f"nearby_wells_{lat:.3f}_{lon:.3f}_{radius}mi.csv",
         mime="text/csv",
         width="stretch",
     )
@@ -679,7 +635,6 @@ def render_site_check(wells, lith):
         "full report on the TWDB Water Data Interactive viewer by its "
         "report ID."
     )
-
     render_site_notes()
 
 
@@ -1059,7 +1014,7 @@ def render_local_drillers(near, year_range):
 
 
 def render_site_notes():
-    with st.expander("About the site check"):
+    with st.expander("About the nearby-well data"):
         st.markdown(
             """
             **Source:** Texas Water Development Board (TWDB) Submitted
@@ -1266,7 +1221,7 @@ def render_statewide_trends(wells):
         "Red: water found deeper recently. Blue: shallower. Dot size: "
         "recent report count. Dots sit at each county's median reported "
         "well location. Click a county, then choose \"Use this point\" to "
-        "check it in the Site check tab."
+        "open it in Land check."
     )
 
     left, right = st.columns(2)

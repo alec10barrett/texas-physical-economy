@@ -1,0 +1,104 @@
+{
+  "_about": "TCEQ Edwards Aquifer Protection Program (30 TAC Ch. 213) and the Edwards recharge-zone septic rules (30 TAC 285.40), as they affect a land buyer. Every quote is checked word for word against the rule text by src/profiling/check_edwards_rules.py.",
+  "counties": [
+    "Bexar",
+    "Comal",
+    "Hays",
+    "Kinney",
+    "Medina",
+    "Travis",
+    "Uvalde",
+    "Williamson"
+  ],
+  "rules": {
+    "plan_required": {
+      "cite": "30 TAC §213.4(a)(1)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-213-4",
+      "quote": "No person may commence the construction of any regulated activity until an Edwards Aquifer protection plan or modifications to the plan as required by § 213.5 of this title (relating to Required Edwards Aquifer Protection Plans, Notification, and Exemptions) or exception under § 213.9 of this title (relating to Exceptions) has been filed with the appropriate regional office, and the application has been reviewed and approved by the executive director.",
+      "verified": true
+    },
+    "wpap": {
+      "cite": "30 TAC §213.5(a)(1)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-213-5",
+      "quote": "a water pollution abatement plan under subsection (b) of this section to conduct regulated activities on the recharge zone",
+      "verified": true
+    },
+    "recharge_single_family_exclusion": {
+      "cite": "30 TAC §213.3(28)(B)(v)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-213-3",
+      "quote": "construction of single-family residences on lots that are larger than five acres, where no more than one single-family residence is located on each lot",
+      "verified": true
+    },
+    "deed_recordation": {
+      "cite": "30 TAC §213.4(g)(1)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-213-4",
+      "quote": "The applicant must record in the deed records of the county in which the property is located that the property is subject to an approved Edwards Aquifer protection plan",
+      "verified": true
+    },
+    "storage_tanks": {
+      "cite": "30 TAC §213.5(a)(3)-(4)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-213-5",
+      "quote": "an underground storage tank facility plan for static hydrocarbon and hazardous substance storage under subsection (d) of this section for the construction or rehabilitation of an underground storage tank system; including tanks, piping, and related systems located on the recharge zone or transition zone",
+      "verified": true
+    },
+    "contributing_threshold": {
+      "cite": "30 TAC §213.21(b)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-213-21",
+      "quote": "This subchapter applies only to regulated activities disturbing at least five acres, or regulated activities disturbing less than five acres which are part of a larger common plan of development or sale with the potential to disturb cumulatively five or more acres.",
+      "verified": true
+    },
+    "contributing_single_family_exclusion": {
+      "cite": "30 TAC §213.22(6)(B)(vi)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-213-22",
+      "quote": "construction of single-family residences on lots that are larger than five acres, where no more than one single-family residence is located on each lot",
+      "verified": true
+    },
+    "partial_site": {
+      "cite": "30 TAC §213.22(7)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-213-22",
+      "quote": "Regulated activities on a site located partially on the recharge zone and the contributing zone must be treated as if the entire site is located on the recharge zone",
+      "verified": true
+    },
+    "ossf_min_lot": {
+      "cite": "30 TAC §285.40(c)(1)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-285-40",
+      "quote": "Each lot or tract of land on the recharge zone on which OSSFs are to be located shall have an area of at least one acre (43,560 square feet) per single family dwelling.",
+      "verified": true
+    },
+    "ossf_engineer": {
+      "cite": "30 TAC §285.40(b)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-285-40",
+      "quote": "All planning materials shall be submitted to the permitting authority by a professional engineer or professional sanitarian.",
+      "verified": true
+    },
+    "ossf_feature_setback": {
+      "cite": "30 TAC §285.40(c)(2)(B)",
+      "url": "https://www.law.cornell.edu/regulations/texas/30-Tex-Admin-Code-SS-285-40",
+      "quote": "No soil absorption system may be located within 150 feet of a recharge feature.",
+      "verified": true
+    }
+  },
+  "checked_at_utc": "2026-12-01T02:33:22.897434+00:00",
+  "offices": {
+    "source": "https://www.tceq.texas.gov/permitting/eapp",
+    "retrieved": "2026-12-01",
+    "Austin Regional Office": {
+      "phone": "(512) 339-2929",
+      "counties": [
+        "Williamson",
+        "Travis",
+        "Hays"
+      ]
+    },
+    "San Antonio Regional Office": {
+      "phone": "(210) 490-3096",
+      "counties": [
+        "Comal",
+        "Bexar",
+        "Medina",
+        "Uvalde",
+        "Kinney"
+      ]
+    }
+  }
+}

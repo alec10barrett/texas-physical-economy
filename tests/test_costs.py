@@ -1,0 +1,227 @@
+"""Cost to make it buildable: pure logic tests (no network, no Streamlit)."""
+
+import copy
+import math
+
+import pytest
+
+from costs import estimate as est
+from costs.config import CostConfigError, load_config, validate
+from costs.inputs import SiteInputs, inputs_from_results
+
+CFG = load_config()
+
+
+def site(**kw):
+    base = dict(acres=5.0, acres_source="parcel", well_reports=200,
+                depth_range=(150.0, 400.0), level_ft=80.0,
+                column_q25_ft=60.0, state_depth_range=(100.0, 500.0),
+                soils_checked=True, soils_very_limited=0.1,
+                electric_providers=["PEDERNALES ELECTRIC COOP"],
+                electric_checked=True, road_checked=True, fronts_road=True,
+                flood_checked=True, flood_mapped=True, sfha_share=0.0,
+                steep_share_15=0.05)
+    base.update(kw)
+    return SiteInputs(**base)
+
+
+def items(result):
+    return {i.key: i for i in result["items"]}
+
+
+# ---- config: every default sourced, no silent numbers
+
+def test_config_every_entry_has_source_and_basis():
+    validate(CFG)  # raises on any missing field
+
+
+def test_config_missing_source_is_rejected():
+    bad = copy.deepcopy(CFG)
+    del bad["septic"]["conventional"]["source_url"]
+    with pytest.raises(CostConfigError, match="septic.conventional"):
+        validate(bad)
+
+
+def test_config_low_above_high_is_rejected():
+    bad = copy.deepcopy(CFG)
+    bad["water"]["drill_per_ft"]["low"] = 999
+    with pytest.raises(CostConfigError, match="low > high"):
+        validate(bad)
+
+
+# ---- rule 5: never price a well shallower than local water
+
+def test_real_county_shallow_wells_are_floored_at_water_level():
+    # Real County pattern: shallow valley wells pull the 25th percentile
+    # far above the water level found at most sites.
+    inputs = site(depth_range=(69.0, 630.0), level_ft=260.0,
+                  column_q25_ft=40.0)
+    low_ft, high_ft, _, note = est.well_depth_range(inputs, CFG)
+    assert low_ft == 300.0
+    assert high_ft == 630.0
+    assert "260 ft" in note
+    low, _ = est.well_cost_range(inputs, CFG)
+    assert low > 300 * 33  # at least 300 ft of drilling + casing
+
+
+def test_floor_never_lowers_the_high_end():
+    inputs = site(depth_range=(50.0, 120.0), level_ft=200.0,
+                  column_q25_ft=50.0)
+    low_ft, high_ft, _, _ = est.well_depth_range(inputs, CFG)
+    assert low_ft == high_ft == 250.0
+
+
+@pytest.mark.parametrize("reports,expected", [(200, "High"), (15, "Medium"),
+                                              (3, "Low")])
+def test_well_confidence_follows_sample_size(reports, expected):
+    _, _, confidence, _ = est.well_depth_range(site(well_reports=reports),
+                                               CFG)
+    assert confidence == expected
+
+
+def test_thin_data_uses_statewide_depths():
+    low_ft, high_ft, confidence, note = est.well_depth_range(
+        site(well_reports=3, level_ft=None), CFG)
+    assert (low_ft, high_ft) == (100.0, 500.0)
+    assert confidence == "Low" and "statewide" in note
+
+
+def test_utility_area_prices_a_connection():
+    item = items(est.estimate_homesite_costs(
+        site(water_utility="CITY OF GEORGETOWN"), CFG))["water"]
+    assert item.label == "Water: utility connection"
+    assert item.confidence == "Low"
+
+
+# ---- rule 4: missing data lowers confidence, never $0 or invented acres
+
+def test_unknown_acreage_is_not_invented():
+    result = est.estimate_homesite_costs(
+        site(acres=None, acres_source=None), CFG)
+    by = items(result)
+    assert by["survey"].confidence == "Low"
+    assert by["driveway"].confidence == "Low"
+    assert "Tract size unknown" in by["survey"].based_on
+    assert "tract size unknown" in by["driveway"].based_on
+
+
+def test_every_item_is_a_positive_finite_range_even_with_nothing_known():
+    empty = SiteInputs(state_depth_range=(100.0, 500.0))
+    result = est.estimate_homesite_costs(empty, CFG)
+    for item in result["items"] + result["annual"]:
+        assert 0 < item.low <= item.high and math.isfinite(item.high), item
+        assert item.confidence in ("High", "Medium", "Low")
+        assert item.based_on and item.sources
+    assert result["confidence"] == "Low"
+
+
+def test_unchecked_soils_span_both_systems():
+    item = items(est.estimate_homesite_costs(
+        site(soils_checked=False, soils_very_limited=None), CFG))["septic"]
+    assert item.low == CFG["septic"]["conventional"]["low"]
+    assert item.high == CFG["septic"]["engineered"]["high"]
+    assert item.confidence == "Low"
+
+
+def test_edwards_recharge_requires_engineered_septic():
+    item = items(est.estimate_homesite_costs(
+        site(edwards_recharge=True), CFG))["septic"]
+    assert "engineered" in item.label
+
+
+def test_poor_soils_price_engineered_and_maintenance_contract():
+    result = est.estimate_homesite_costs(site(soils_very_limited=0.9), CFG)
+    assert "engineered" in items(result)["septic"].label
+    assert result["annual"][0].key == "septic_maintenance"
+    assert result["annual"][0].low == CFG["annual"]["aerobic_contract"]["low"]
+
+
+def test_unchecked_flood_is_low_confidence_not_zero():
+    item = items(est.estimate_homesite_costs(
+        site(flood_checked=False, flood_mapped=None, sfha_share=None),
+        CFG))["flood"]
+    assert item.confidence == "Low" and item.low > 0
+
+
+def test_no_floodplain_means_no_flood_item():
+    assert "flood" not in items(est.estimate_homesite_costs(site(), CFG))
+
+
+def test_mostly_floodplain_adds_fill_and_insurance():
+    result = est.estimate_homesite_costs(site(sfha_share=0.9), CFG)
+    assert items(result)["flood"].label == "Flood: build above flood level"
+    assert any(a.key == "flood_insurance" for a in result["annual"])
+
+
+def test_slopes_not_analyzed_spans_grading_to_steep_work():
+    item = items(est.estimate_homesite_costs(
+        site(steep_share_15=None), CFG))["slopes"]
+    assert item.confidence == "Low"
+    assert item.high == CFG["slopes"]["steep_site_work"]["high"]
+
+
+def test_no_road_frontage_lengthens_driveway():
+    near = items(est.estimate_homesite_costs(site(), CFG))["driveway"]
+    far = items(est.estimate_homesite_costs(
+        site(fronts_road=False, nearest_road_ft=800.0), CFG))["driveway"]
+    assert far.low > near.low
+
+
+def test_contingency_and_total():
+    result = est.estimate_homesite_costs(site(), CFG)
+    by = items(result)
+    others = [i for i in result["items"] if i.key != "contingency"]
+    share = CFG["contingency"]["share"]
+    assert by["contingency"].low == pytest.approx(
+        sum(i.low for i in others) * share["low"])
+    assert result["total"][0] == pytest.approx(
+        sum(i.low for i in result["items"]))
+    assert result["confidence"] == est.lowest(*(i.confidence
+                                                for i in others))
+
+
+# ---- adapter: takes existing results, invents nothing
+
+def test_inputs_from_results_maps_existing_facts():
+    facts = {"depth_reports": 50, "depth_range": (100.0, 300.0),
+             "level_ft": 60.0, "column_q25_ft": 30.0,
+             "state_depth_range": (90.0, 400.0),
+             "regulation": {"systems": []}}
+    R = {"parcel_acres": None, "inputs": {"acres": None}, "utility": {},
+         "soils": {"summary": {"Very limited": 0.7}},
+         "flood": {"mapped": True, "sfha_share": 0.2},
+         "terrain": None, "edwards_shares": {}}
+    checks = {"road": {"fronts_road": False, "nearest_m": 100.0},
+              "electric": [{"name": "BLUEBONNET ELECTRIC COOP"}],
+              "city": {"error": "timed out"}}
+    inputs = inputs_from_results(facts, R, checks)
+    assert inputs.acres is None and inputs.acres_source is None
+    assert inputs.soils_very_limited == 0.7
+    assert inputs.nearest_road_ft == pytest.approx(328.1)
+    assert inputs.inside_city is None
+    assert inputs.steep_share_15 is None
+    assert inputs.electric_checked
+
+
+@pytest.mark.parametrize("value,text", [(750, "$750"), (1500, "$1.5k"),
+                                        (2000, "$2k"), (24300, "$24k")])
+def test_format_money(value, text):
+    assert est.format_money(value) == text
+
+
+@pytest.mark.parametrize("shares,kind", [
+    ({10: 0.7, 15: 0.46, 30: 0.01}, "steep"),       # Burnet
+    ({10: 0.24, 15: 0.0, 30: 0.0}, "gentle"),       # Georgetown
+    ({10: 0.9, 15: 0.8, 30: 0.2}, "very_steep"),
+    (None, None)])
+def test_slope_class_is_shared(shares, kind):
+    assert est.slope_class(shares, CFG) == kind
+
+
+def test_steep_tract_prices_steep_work_and_tiny_share_reads_well():
+    steep = items(est.estimate_homesite_costs(
+        site(steep_share_15=0.46, steep_share_30=0.01), CFG))["slopes"]
+    assert steep.label == "Steep-site work"
+    flat = items(est.estimate_homesite_costs(
+        site(steep_share_15=0.001, steep_share_30=0.0), CFG))["slopes"]
+    assert "less than 1%" in flat.based_on

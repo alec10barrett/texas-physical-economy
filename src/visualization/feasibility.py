@@ -466,6 +466,57 @@ def utility_connection(utility):
     return result
 
 
+def explain_binding(info, district_name=None, district=None,
+                    septic_rules=None, state=None):
+    """One plain sentence naming the rule that sets the lot size, with its
+    citation: (text, cite)."""
+    septic_rules = septic_rules or {}
+    lot = info["lot_acres"]
+    binding = info["binding"]
+    if binding.startswith("county density"):
+        return (f"The county allows one lot per "
+                f"{info['density_acres_per_lot']:g} gross acres.",
+                septic_rules.get("density_source") or "")
+    if binding == "septic minimum lot size":
+        water = ("with a private well" if info["water"] == "private"
+                 else "on public water")
+        return (f"Septic rules require at least {info['septic_min_acres']:g} "
+                f"acres per lot {water}.",
+                info.get("septic_min_source") or "")
+    if binding == "district minimum lot size":
+        sources = (district or {}).get("sources") or {}
+        name = district_name or "The groundwater district"
+        which = ("at least {:g} acres for a new home well"
+                 if (district or {}).get("min_lot_acres") == info[
+                     "well_min_acres"]
+                 else "no more than one well per {:g} acres")
+        return (f"{name} requires {which.format(info['well_min_acres'])}.",
+                (f"{district_name} " if district_name else "")
+                + (sources.get("tract") or "").split(" / ")[-1])
+    if binding.startswith("well setback"):
+        parts = []
+        if info.get("setback_ft"):
+            parts.append(f"{info['setback_ft']:g} ft from property lines")
+        if info.get("spacing_ft"):
+            parts.append(f"{info['spacing_ft']:g} ft from other wells")
+        if info.get("septic_ft"):
+            parts.append(f"{info['septic_ft']:g} ft from the septic field")
+        sources = (district or {}).get("sources") or {}
+        cites = [sources.get("setback", "").split(" / ")[-1]
+                 if info.get("setback_source") == "district"
+                 else (state or {}).get("private_well_cite", "")]
+        if info.get("septic_ft"):
+            cites.append(((septic_rules.get("state") or {}).get(
+                "separation_cite") or ""))
+        cite = "; ".join(c for c in cites if c)
+        return (f"A well must sit {', '.join(parts)}, which takes a lot of "
+                f"about {lot:,.2f} acres.", cite)
+    target = info["target_lot_acres"]
+    return (f"Your target lot size of {target:g} acre"
+            + ("" if target == 1 else "s") + " is above every rule minimum.",
+            "")
+
+
 def evaluate(acres, target_lot_acres, district, state, local, utility,
              assumptions, homes_per_well=4, district_name=None,
              septic_rules=None):
@@ -485,4 +536,7 @@ def evaluate(acres, target_lot_acres, district, state, local, utility,
         utility_connection(utility),
     ]
     strategies[-1].numbers["lots"] = public["max_lots"]
+    for info in (private, public):
+        info["binding_text"], info["binding_cite"] = explain_binding(
+            info, district_name, district, septic_rules, state)
     return private, public, strategies

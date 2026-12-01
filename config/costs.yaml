@@ -1,0 +1,247 @@
+# Cost defaults for "Cost to make it buildable" (one homesite).
+#
+# Every entry has: low, high, unit, source_url, based_on.
+# kind: price   -> a published price range (cost guide, tariff, agency)
+# kind: method  -> a modeling choice we made; source_url points to the
+#                  methods doc that explains it. Change these deliberately.
+# All dollar figures are 2025-2026 USD. Retrieved 2026-12-01.
+# src/costs/config.py refuses to load if any entry lacks a field.
+
+version: 1
+retrieved: "2026-12-01"
+methods_doc: "docs/COST_METHOD.md"
+
+confidence:
+  well_reports_high:
+    value: 30
+    unit: reports
+    kind: method
+    source_url: "docs/COST_METHOD.md#confidence"
+    based_on: "30+ nearby driller reports give a stable local depth range"
+  well_reports_medium:
+    value: 10
+    unit: reports
+    kind: method
+    source_url: "docs/COST_METHOD.md#confidence"
+    based_on: "Matches the app's existing minimum for showing local well figures"
+
+water:
+  drill_per_ft:
+    low: 25
+    high: 65
+    unit: usd_per_ft
+    kind: price
+    source_url: "https://www.angi.com/articles/how-much-does-well-drilling-cost.htm"
+    based_on: "Residential well drilling, per foot of depth"
+  casing_per_ft:
+    low: 8
+    high: 16
+    unit: usd_per_ft
+    kind: price
+    source_url: "https://welldrillingcosts-v2.pages.dev/guides/well-drilling-cost-per-foot-texas/"
+    based_on: "PVC casing per foot (steel, needed in some rock, costs more)"
+  pump_tank_electrical:
+    low: 1800
+    high: 6000
+    unit: usd
+    kind: price
+    source_url: "https://septicandwell.com/articles/well-drilling-cost-texas"
+    based_on: "Submersible pump $1,000-3,000 + pressure tank $300-1,500 + electrical hookup $500-1,500"
+  well_to_house_line:
+    low: 500
+    high: 3000
+    unit: usd
+    kind: price
+    source_url: "https://septicandwell.com/articles/well-drilling-cost-texas"
+    based_on: "Water line from the well to the house"
+  utility_connection:
+    low: 900
+    high: 15000
+    unit: usd
+    kind: price
+    source_url: "https://ftp.puc.texas.gov/public/puct-info/consumer/facts/factsheets/waterfacts/WaterSupplyFAQ.pdf"
+    based_on: "Tap fee when a main is at the lot (e.g. Men WSC 3/4-inch tap $900) up to line-extension and impact fees set in each utility's tariff"
+
+septic:
+  conventional:
+    low: 3615
+    high: 12408
+    unit: usd
+    kind: price
+    source_url: "https://www.angi.com/articles/what-does-it-cost-install-septic-system.htm"
+    based_on: "Installed conventional septic system, normal range"
+  engineered:
+    low: 10000
+    high: 20000
+    unit: usd
+    kind: price
+    source_url: "https://www.thepricer.org/aerobic-and-anaerobic-septic-system-costs/"
+    based_on: "Installed residential aerobic (engineered) system"
+  very_limited_share:
+    value: 0.5
+    unit: share_of_tract
+    kind: method
+    source_url: "docs/COST_METHOD.md#septic"
+    based_on: "If half or more of the tract's soil is rated very limited for drain fields, price an engineered system"
+
+electric:
+  line_per_ft:
+    low: 5
+    high: 25
+    unit: usd_per_ft
+    kind: price
+    source_url: "https://homeguide.com/costs/cost-to-get-utilities-on-land"
+    based_on: "Electric line to a building site, overhead (low) to underground (high)"
+  coop_fees:
+    low: 300
+    high: 300
+    unit: usd
+    kind: price
+    source_url: "https://mypec.com/wp-content/uploads/2025/05/ApplicationForService_residential_JC.pdf"
+    based_on: "Typical co-op new-service fees (PEC: system impact $200 + establishment $50 + membership $50)"
+
+driveway:
+  per_ft:
+    low: 12
+    high: 36
+    unit: usd_per_ft
+    kind: price
+    source_url: "https://homeguide.com/costs/gravel-driveway-cost"
+    based_on: "Gravel driveway $1-3 per sq ft at 12 ft wide"
+  min_length_ft:
+    value: 50
+    unit: ft
+    kind: method
+    source_url: "docs/COST_METHOD.md#driveway"
+    based_on: "Shortest driveway assumed when the tract fronts a road (house set back from the road)"
+  unknown_length_ft:
+    low: 50
+    high: 1000
+    unit: ft
+    kind: method
+    source_url: "docs/COST_METHOD.md#driveway"
+    based_on: "Length range used when the tract size or road distance is unknown"
+
+flood:
+  elevation_certificate:
+    low: 400
+    high: 750
+    unit: usd
+    kind: price
+    source_url: "https://www.angi.com/articles/elevation-certificate-cost.htm"
+    based_on: "FEMA elevation certificate from a licensed surveyor"
+  fill_or_raised_foundation:
+    low: 5000
+    high: 50000
+    unit: usd
+    kind: price
+    source_url: "https://buildingadvisor.com/steep-site-foundation-costs/"
+    based_on: "Cutting, filling and compacting soil for a building pad"
+  mostly_floodplain_share:
+    value: 0.5
+    unit: share_of_tract
+    kind: method
+    source_url: "docs/COST_METHOD.md#flood"
+    based_on: "If half or more of the tract is in the 100-year floodplain, assume the house site needs fill or a raised foundation"
+  insurance_annual:
+    low: 1021
+    high: 1217
+    unit: usd_per_year
+    kind: price
+    source_url: "https://www.moneygeek.com/insurance/flood/average-cost-flood-insurance-texas/"
+    based_on: "Average Texas flood insurance in high-risk zones (LendingTree $1,021; MoneyGeek $1,217)"
+
+slopes:
+  basic_grading:
+    low: 770
+    high: 3000
+    unit: usd
+    kind: price
+    source_url: "https://lawnlove.com/blog/land-grading-cost/"
+    based_on: "Grading and leveling a house site"
+  steep_site_work:
+    low: 5000
+    high: 50000
+    unit: usd
+    kind: price
+    source_url: "https://buildingadvisor.com/steep-site-foundation-costs/"
+    based_on: "Cut, fill and compaction on a steep lot (stepped or pier foundations can cost more)"
+  steep_share:
+    value: 0.25
+    unit: share_of_tract
+    kind: method
+    source_url: "docs/COST_METHOD.md#slopes"
+    based_on: "If a quarter or more of the tract is over 15% slope, price steep-site work"
+  very_steep_share:
+    value: 0.10
+    unit: share_of_tract
+    kind: method
+    source_url: "docs/COST_METHOD.md#slopes"
+    based_on: "If 10% or more of the tract is over 30% slope (TCEQ's limit for standard septic fields), flag it as very steep"
+
+survey:
+  city_lot:
+    low: 450
+    high: 1500
+    unit: usd
+    kind: price
+    source_url: "https://findlandsurveyor.com/guides/boundary-survey-cost-texas"
+    based_on: "Texas city or suburban boundary survey"
+  rural:
+    low: 1500
+    high: 5000
+    unit: usd
+    kind: price
+    source_url: "https://findlandsurveyor.com/guides/boundary-survey-cost-texas"
+    based_on: "Texas rural acreage boundary survey"
+  large_tract:
+    low: 3000
+    high: 10000
+    unit: usd
+    kind: price
+    source_url: "https://findlandsurveyor.com/guides/boundary-survey-cost-texas"
+    based_on: "Large ranch or farm (100+ acres)"
+  city_lot_max_acres:
+    value: 1
+    unit: acres
+    kind: method
+    source_url: "docs/COST_METHOD.md#survey"
+    based_on: "Tracts up to this size are priced as a city/suburban lot"
+  large_tract_min_acres:
+    value: 100
+    unit: acres
+    kind: price
+    source_url: "https://findlandsurveyor.com/guides/boundary-survey-cost-texas"
+    based_on: "The guide's large-tract band starts at 100 acres"
+
+contingency:
+  share:
+    low: 0.10
+    high: 0.20
+    unit: share_of_subtotal
+    kind: price
+    source_url: "https://www.costtobuildhouse.com/construction-contingency-budget"
+    based_on: "10-20% for projects without a soil report or finished design"
+
+annual:
+  septic_pumping:
+    low: 275
+    high: 475
+    unit: usd_per_pumping
+    kind: price
+    source_url: "https://septicandwell.com/articles/septic-pumping-cost-texas"
+    based_on: "Pumping a 1,000-gallon tank in Texas"
+  pumping_interval_years:
+    low: 3
+    high: 5
+    unit: years
+    kind: price
+    source_url: "https://www.angi.com/articles/how-much-does-septic-tank-pumping-cost/tx/austin"
+    based_on: "Typical household pumping interval"
+  aerobic_contract:
+    low: 200
+    high: 600
+    unit: usd_per_year
+    kind: price
+    source_url: "https://ossf.tamu.edu/files/2023/01/B-6171-10.08-OSSF-Homeowners-guide-to-evaluate-service-contracts.pdf"
+    based_on: "Required aerobic maintenance contract (30 TAC 285.7); AgriLife cites about $300/yr, quotes run $200-600"

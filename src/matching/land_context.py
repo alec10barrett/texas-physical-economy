@@ -1,0 +1,227 @@
+"""Live lookups for the land-buyer checks: road frontage, city limits and
+ETJ, electric provider, critical habitat, and wildfire hazard.
+
+Every function takes a point (and the tract outline when there is one),
+calls one public ArcGIS service with a timeout, and returns plain dicts.
+Callers cache results and turn failures into "not checked" states.
+
+Sources (all public, no key):
+  TxDOT Roadways (all public roads incl. county roads and city streets)
+    https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/
+      TxDOT_Roadways/FeatureServer/0
+  TxDOT City Boundaries
+    https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/
+      TxDOT_City_Boundaries/FeatureServer/0
+  HIFLD Electric Retail Service Territories (EIA-861 based; PNNL host)
+    https://eedgis.pnnl.gov/arcgis/rest/services/Hosted/
+      Electric_Service_Territories/FeatureServer/0
+  USFWS Final Critical Habitat
+    https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/
+      USFWS_Critical_Habitat/FeatureServer/0
+  USDA Forest Service Wildfire Hazard Potential 2023 (classified, 270 m)
+    https://imagery.geoplatform.gov/iipp/rest/services/Fire_Aviation/
+      USFS_EDW_RMRS_WildfireHazardPotentialClassified/ImageServer
+"""
+
+import json
+import math
+import time
+
+import requests
+
+from matching.parcels import distance_to_rings_m
+
+USER_AGENT = "Mozilla/5.0"
+ROADS = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"
+         "TxDOT_Roadways/FeatureServer/0")
+CITIES = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"
+          "TxDOT_City_Boundaries/FeatureServer/0")
+ELECTRIC = ("https://eedgis.pnnl.gov/arcgis/rest/services/Hosted/"
+            "Electric_Service_Territories/FeatureServer/0")
+HABITAT = ("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/"
+           "services/USFWS_Critical_Habitat/FeatureServer/0")
+WILDFIRE = ("https://imagery.geoplatform.gov/iipp/rest/services/"
+            "Fire_Aviation/USFS_EDW_RMRS_WildfireHazardPotentialClassified/"
+            "ImageServer")
+
+# A parcel line usually sits at the edge of the road right-of-way, so the
+# road centerline is 10-30 m away for county roads and streets.
+FRONTAGE_M = 30
+ROAD_SEARCH_M = 1500
+# Tex. Loc. Gov't Code §42.021: ETJ reach by city population.
+ETJ_MILES = [(100_000, 5.0), (50_000, 3.5), (25_000, 2.0), (5_000, 1.0),
+             (0, 0.5)]
+WHP_CLASSES = {1: "very low", 2: "low", 3: "moderate", 4: "high",
+               5: "very high", 6: "non-burnable", 7: "water"}
+
+
+def _query(url, params, timeout, retries=2):
+    for attempt in range(retries + 1):
+        try:
+            response = requests.post(f"{url}/query", data={**params,
+                                                           "f": "json"},
+                                     timeout=timeout,
+                                     headers={"User-Agent": USER_AGENT})
+            response.raise_for_status()
+            data = response.json()
+            if "error" in data:
+                raise requests.RequestException(str(data["error"]))
+            return data
+        except (requests.RequestException, ValueError):
+            if attempt == retries:
+                raise
+            time.sleep(1.5 * (attempt + 1))
+
+
+def _geometry(lat, lon, rings):
+    if rings:
+        return {"geometry": json.dumps({"rings": rings,
+                                        "spatialReference": {"wkid": 4326}}),
+                "geometryType": "esriGeometryPolygon", "inSR": 4326}
+    return {"geometry": f"{lon},{lat}", "geometryType": "esriGeometryPoint",
+            "inSR": 4326}
+
+
+def _segment_distance_m(px, py, ax, ay, bx, by, lat):
+    fx = 111_320 * math.cos(math.radians(lat))
+    fy = 110_540
+    ax, ay = (ax - px) * fx, (ay - py) * fy
+    bx, by = (bx - px) * fx, (by - py) * fy
+    dx, dy = bx - ax, by - ay
+    length = dx * dx + dy * dy
+    t = 0.0 if not length else max(0.0, min(1.0, -(ax * dx + ay * dy)
+                                            / length))
+    return math.hypot(ax + t * dx, ay + t * dy)
+
+
+def _distance_to_paths_m(paths, lat, lon, rings=None):
+    """Meters from the tract (its outline, or the point) to a polyline."""
+    best = float("inf")
+    for path in paths:
+        for (ax, ay), (bx, by) in zip(path, path[1:]):
+            if rings:
+                # distance from the road vertices to the outline is a good
+                # approximation at these scales
+                for x, y in ((ax, ay), (bx, by)):
+                    best = min(best, distance_to_rings_m(rings, x, y))
+            else:
+                best = min(best, _segment_distance_m(lon, lat, ax, ay, bx, by,
+                                                     lat))
+    return best
+
+
+def road_access(lat, lon, rings=None, timeout=20):
+    """Public roads touching the tract, else the nearest one."""
+    base = {**_geometry(lat, lon, rings),
+            "spatialRel": "esriSpatialRelIntersects",
+            "outFields": "MAP_LBL,RTE_NM,RDBD_TYPE", "outSR": 4326,
+            "units": "esriSRUnit_Meter"}
+    near = _query(ROADS, {**base, "distance": FRONTAGE_M,
+                          "returnGeometry": "false"}, timeout)
+    names = sorted({(f["attributes"].get("MAP_LBL")
+                     or f["attributes"].get("RTE_NM") or "unnamed road")
+                    .title() for f in near.get("features", [])})
+    if names:
+        return {"fronts_road": True, "roads": names[:4],
+                "nearest_m": 0.0}
+    wider = _query(ROADS, {**base, "distance": ROAD_SEARCH_M,
+                           "returnGeometry": "true"}, timeout)
+    best = None
+    for feature in wider.get("features", []):
+        paths = (feature.get("geometry") or {}).get("paths") or []
+        d = _distance_to_paths_m(paths, lat, lon, rings)
+        if best is None or d < best[0]:
+            best = (d, (feature["attributes"].get("MAP_LBL")
+                        or "unnamed road").title())
+    return {"fronts_road": False, "roads": [best[1]] if best else [],
+            "nearest_m": best[0] if best else None,
+            "search_m": ROAD_SEARCH_M}
+
+
+def etj_miles(population):
+    for floor, miles in ETJ_MILES:
+        if (population or 0) >= floor:
+            return miles
+    return 0.5
+
+
+def city_status(lat, lon, timeout=20):
+    """Inside city limits, probably in a city's ETJ, or neither."""
+    base = {**_geometry(lat, lon, None),
+            "spatialRel": "esriSpatialRelIntersects",
+            "outFields": "CITY_NM,POP2020", "outSR": 4326}
+    inside = _query(CITIES, {**base, "returnGeometry": "false"}, timeout)
+    if inside.get("features"):
+        attrs = inside["features"][0]["attributes"]
+        return {"inside_city": attrs.get("CITY_NM"), "etj_city": None}
+    nearby = _query(CITIES, {**base, "distance": 5,
+                             "units": "esriSRUnit_StatuteMile",
+                             "returnGeometry": "true"}, timeout)
+    candidates = []
+    for feature in nearby.get("features", []):
+        attrs = feature["attributes"]
+        rings = (feature.get("geometry") or {}).get("rings")
+        if not rings:
+            continue
+        miles = distance_to_rings_m(rings, lon, lat) / 1609.34
+        reach = etj_miles(attrs.get("POP2020"))
+        candidates.append((miles, reach, attrs.get("CITY_NM"),
+                           attrs.get("POP2020")))
+    within = sorted(c for c in candidates if c[0] <= c[1])
+    nearest = min(candidates) if candidates else None
+    return {"inside_city": None,
+            "etj_city": within[0][2] if within else None,
+            "etj_reach_mi": within[0][1] if within else None,
+            "city_distance_mi": (within[0][0] if within else
+                                 nearest[0] if nearest else None),
+            "nearest_city": nearest[2] if nearest else None}
+
+
+def electric_provider(lat, lon, timeout=20):
+    data = _query(ELECTRIC, {**_geometry(lat, lon, None),
+                             "spatialRel": "esriSpatialRelIntersects",
+                             "outFields": "name,type,telephone,website,"
+                                          "sourcedate",
+                             "returnGeometry": "false"}, timeout)
+    providers = []
+    for feature in data.get("features", []):
+        a = feature["attributes"]
+        providers.append({"name": a.get("name"), "type": a.get("type"),
+                          "phone": a.get("telephone"),
+                          "website": a.get("website")})
+    return providers
+
+
+def critical_habitat(lat, lon, rings=None, miles=1.0, timeout=20):
+    base = {**_geometry(lat, lon, rings),
+            "spatialRel": "esriSpatialRelIntersects",
+            "outFields": "comname,sciname,listing_status,unitname",
+            "returnGeometry": "false"}
+    on = _query(HABITAT, base, timeout)
+    near = _query(HABITAT, {**base, "distance": miles,
+                            "units": "esriSRUnit_StatuteMile"}, timeout)
+
+    def names(data):
+        return sorted({f["attributes"].get("comname")
+                       for f in data.get("features", [])
+                       if f["attributes"].get("comname")})
+    on_names = names(on)
+    return {"on_tract": on_names,
+            "nearby": [n for n in names(near) if n not in on_names],
+            "miles": miles}
+
+
+def wildfire_hazard(lat, lon, timeout=20):
+    response = requests.get(f"{WILDFIRE}/identify", params={
+        "geometry": json.dumps({"x": lon, "y": lat,
+                                "spatialReference": {"wkid": 4326}}),
+        "geometryType": "esriGeometryPoint", "returnGeometry": "false",
+        "returnCatalogItems": "false", "f": "json"},
+        timeout=timeout, headers={"User-Agent": USER_AGENT})
+    response.raise_for_status()
+    value = response.json().get("value")
+    try:
+        code = int(float(value))
+    except (TypeError, ValueError):
+        return None
+    return {"class": code, "label": WHP_CLASSES.get(code)}

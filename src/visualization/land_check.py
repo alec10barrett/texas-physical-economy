@@ -1,0 +1,1348 @@
+"""Land check: one page that answers a Texas land buyer's questions about a
+tract, in plain language, with a "before you buy" checklist and one report.
+
+Every answer is built from the same facts the detail tabs show
+(site_report.collect for water, feasibility_page.compute for the tract), so
+the summary and the details can't disagree.
+"""
+
+import html
+import json
+import re
+from datetime import date
+from pathlib import Path
+
+import streamlit as st
+
+import buyer_checks
+import edwards
+import features
+import pdf_report
+import usage
+import feasibility_page as fzp
+import groundwater_page as gw
+import site_report
+import water_context
+from common import sync_url
+from costs import estimate_homesite_costs, inputs_from_results
+from costs.estimate import format_money, slope_class
+from matching.soils import plain_reason
+
+PAGE_NAME = "Land check"
+ROOT = Path(__file__).resolve().parents[2]
+
+STATUS = {
+    "good": ("🟢", "Looks good"),
+    "check": ("🟡", "Look into this"),
+    "problem": ("🔴", "Likely problem"),
+    "unknown": ("⚪", "Not enough data"),
+}
+
+
+def _answer(question, status, headline, details=(), tab=None,
+            sources=None):
+    return {"question": question, "status": status, "headline": headline,
+            "details": [d for d in details if d], "tab": tab,
+            "sources": sources}
+
+
+def _money(value):
+    return format_money(value)
+
+
+def _acres(value):
+    return f"{value:,.1f} acre" + ("" if round(value, 1) == 1 else "s")
+
+
+def gcd_contact(name):
+    """Phone, email and website for a groundwater district, by name."""
+    if not name:
+        return {}
+    try:
+        directory = water_context.load_gcd_directory()
+    except FileNotFoundError:
+        return {}
+    row = directory[directory["DistrictName"] == name]
+    if row.empty:
+        return {}
+    info = row.iloc[0]
+    clean = {k: info.get(k) for k in ("Phone", "Email", "Website")}
+    return {k.lower(): v.strip() for k, v in clean.items()
+            if isinstance(v, str) and v.strip()}
+
+
+UPPER_WORDS = {"MUD", "SUD", "WSC", "CLWSC", "WCID", "FWSD", "PUD", "SUD",
+               "LLC", "USA", "II", "III"}
+
+
+def utility_name(name):
+    """'CLWSC CANYON LAKE SHORES' -> 'CLWSC Canyon Lake Shores'."""
+    words = str(name).split()
+    return " ".join(
+        w.upper() if w.upper() in UPPER_WORDS else
+        w.lower() if i and w.lower() in {"of", "the", "and", "at"} else
+        w.capitalize() for i, w in enumerate(words))
+
+
+def _contact_text(contact):
+    return " · ".join(x for x in [contact.get("phone"), contact.get("email"),
+                                  contact.get("website")] if x)
+
+
+def _septic_agent(R):
+    local = (R["septic_rules"] or {}).get("local") or {}
+    agent = local.get("authorized_agent")
+    if agent:
+        # "Bandera County (entire county per OARS; ...)" -> "Bandera County"
+        return re.split(r"\s*[(;]", agent)[0].strip()
+    return (f"{R['county']} County" if R["county"] else "the county") + \
+        " (or TCEQ's regional office where the county isn't the permitting" \
+        " authority)"
+
+
+# ---------------------------------------------------------
+# ANSWERS: one card per buyer question
+# ---------------------------------------------------------
+
+def water_source_answer(facts, R):
+    q = "Can I get water?"
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or (R["utility"] or {}).get("inside") or [])
+    enough = facts["reports"] >= 10 and facts["level_ft"] is not None
+    well_text = None
+    if enough:
+        well_text = (f"Nearby wells hit water about {facts['level_ft']:,.0f} "
+                     f"ft down and were drilled about {facts['depth_ft']:,.0f}"
+                     " ft deep")
+        if facts["yield_gpm"]:
+            well_text += f", producing about {facts['yield_gpm']:,.0f} gallons"\
+                " a minute (a home needs roughly 5–10)"
+        well_text += f" — from {facts['reports']:,} driller reports."
+    cost = (site_report.well_cost(facts))
+    cost_text = (f"A new home well typically costs {_money(cost[0])}–"
+                 f"{_money(cost[1])} here, including the pump."
+                 if cost else None)
+    dry_text = None
+    if facts["dry_rate"] is not None and facts["state_dry_rate"]:
+        if facts["dry_rate"] / facts["state_dry_rate"] >= 1.5:
+            dry_text = (f"Dry holes are more common than usual: "
+                        f"{facts['dry_rate']:.0%} of nearby wells were "
+                        f"abandoned right after drilling (Texas: "
+                        f"{facts['state_dry_rate']:.0%}).")
+            if facts.get("dry_top_company"):
+                name, n, total = facts["dry_top_company"]
+                dry_text += (f" {n} of {total} were by one driller, so this "
+                             "may reflect one company's practice.")
+
+    if systems:
+        return _answer(
+            q, "good",
+            f"Probably — {utility_name(systems[0])} serves this area.",
+            ["Being inside a utility's service area doesn't guarantee a "
+             "connection: ask the utility whether there's a line nearby, "
+             "what the tap and impact fees are, and how long it takes.",
+             ("If you'd rather drill: " + well_text[0].lower() + well_text[1:])
+             if well_text else None, cost_text], tab="Water")
+    if not enough:
+        return _answer(
+            q, "unknown",
+            "No public water here, and too few nearby wells to judge a "
+            "private well.",
+            ["Ask two local well drillers what they find in this area before "
+             "you buy. Widening the well search in the sidebar may help.",
+             cost_text], tab="Water")
+    status = "check" if dry_text else "good"
+    return _answer(
+        q, status,
+        "With a private well — no public water system serves this spot.",
+        [well_text, dry_text, cost_text], tab="Water")
+
+
+def water_quality_answer(facts):
+    q = "Is the water safe to drink?"
+    quality = facts.get("quality")
+    if not quality or quality["table"].empty:
+        return _answer(q, "unknown", "No lab-tested wells nearby.",
+                       ["Test any well on the property, or a new one, for "
+                        "bacteria, nitrate and arsenic before drinking it."],
+                       tab="Water")
+    table = quality["table"].sort_values("_share", ascending=False)
+    worst = table.iloc[0]
+    share = float(worst["_share"])
+    name = site_report.PLAIN_NAMES.get(worst["Constituent"],
+                                       worst["Constituent"])
+    if share >= 0.2:
+        others = [site_report.PLAIN_NAMES.get(c, c)
+                  for c, s in zip(table["Constituent"][1:],
+                                  table["_share"][1:]) if s >= 0.2]
+        return _answer(
+            q, "problem" if share >= 0.5 else "check",
+            f"Plan on treatment for {name}"
+            + (f" (and {', '.join(others)})" if others else "") + ".",
+            [f"{share:.0%} of tested wells within {quality['search_mi']} mi "
+             f"were over the drinking-water limit for {name}. Treatment "
+             "systems for a home typically cost a few thousand dollars plus "
+             "upkeep."], tab="Water")
+    return _answer(
+        q, "good", "Nearby lab tests look normal.",
+        [f"Arsenic, nitrate, fluoride and salt were mostly under drinking-"
+         f"water limits in tested wells within {quality['search_mi']} mi. "
+         "Still test the well on this property."], tab="Water")
+
+
+def water_future_answer(facts):
+    q = "Will the water last?"
+    trend = facts.get("trend")
+    if not trend:
+        return _answer(q, "unknown",
+                       "No long-term monitored wells nearby.",
+                       ["Ask the groundwater district whether levels are "
+                        "falling in this area."], tab="Water")
+    details = [trend["detail"]]
+    margin = facts.get("margin_years")
+    if trend["kind"] in ("falling", "mixed") and margin and margin < 100:
+        details.append(
+            f"At about {facts['monitored']['rate_ft_per_year']:.1f} ft a "
+            f"year, a typical well here would reach its bottom in roughly "
+            f"{margin:,.0f} years, sooner for the pump; deepening a well "
+            "costs money.")
+    if trend["kind"] == "mixed":
+        details.append("Ask the groundwater district how levels are moving "
+                       "in the aquifer your well would tap.")
+    return _answer(q, trend["status"], trend["headline"], details,
+                   tab="Water")
+
+
+def septic_answer(R):
+    q = "Will it take a septic system?"
+    rules = R["septic_rules"] or {}
+    min_lot = rules.get("min_lot_private_well")
+    soils = R["soils"]
+    lot_text = (f"Each homesite with its own well and septic needs at least "
+                f"{_acres(min_lot)}"
+                + (" under the county's rules." if rules.get("local")
+                   else " under state rules.")
+                if min_lot else None)
+    agent_text = f"Septic permits: {_septic_agent(R)}."
+    if not soils:
+        reason = ("The USDA soil survey service didn't respond; try again "
+                  "shortly." if R.get("soils_error") else
+                  "No mapped tract outline here, so soils weren't checked."
+                  if not (R["parcel"] or {}).get("rings") else
+                  "The soil survey has no ratings for this tract.")
+        return _answer(q, "unknown", reason,
+                       [lot_text, "A licensed site evaluator's soil test "
+                        "decides what system you can use.", agent_text],
+                       tab="Septic & soils")
+    summary = soils["summary"]
+    very = summary.get("Very limited", 0)
+    ok = summary.get("Not limited", 0) + summary.get("Somewhat limited", 0)
+    reasons = [plain_reason(r) for r, s in soils["reasons"] if s >= 0.1][:3]
+    why = f" ({', '.join(reasons)})" if reasons else ""
+    if very >= 0.5:
+        return _answer(
+            q, "check",
+            "Yes, but probably an engineered system, not a basic one.",
+            [f"{very:.0%} of the soil is rated poor for a standard drain "
+             f"field{why}. Engineered systems (aerobic, drip, low-pressure) "
+             "typically cost more to install and need a maintenance "
+             "contract.", lot_text, agent_text], tab="Septic & soils")
+    return _answer(
+        q, "good", "The soils look workable for septic.",
+        [f"{ok:.0%} of the soil is rated fair or good for a drain field"
+         f"{why}.", lot_text, agent_text], tab="Septic & soils")
+
+
+def land_risks_answer(R):
+    q = "Flood, slopes, pipelines?"
+    flood, constraints, terrain = R["flood"], R["constraints"], R["terrain"]
+    if not R["parcel"] or not R["parcel"].get("rings"):
+        return _answer(q, "unknown",
+                       "No mapped tract outline here, so the land itself "
+                       "can't be checked.",
+                       ["Search an address on the tract, or click inside it "
+                        "on a map."], tab="Flood, slopes & pipelines")
+    worst = "good"
+    lines = []
+
+    def bump(level):
+        nonlocal worst
+        order = ["good", "unknown", "check", "problem"]
+        if order.index(level) > order.index(worst):
+            worst = level
+
+    if not flood or flood.get("error"):
+        bump("unknown")
+        lines.append("Flood map service didn't respond; check again later.")
+    elif not flood.get("mapped"):
+        bump("check")
+        lines.append("FEMA has no digital flood map here. That means "
+                     "unmapped, not safe — ask the county.")
+    else:
+        sfha, way = flood.get("sfha_share", 0), flood.get("floodway_share", 0)
+        if sfha > 0:
+            bump("problem" if sfha >= 0.25 or way > 0 else "check")
+            lines.append(
+                f"{sfha:.0%} of the tract is in the 100-year floodplain"
+                + (f", including {way:.0%} in the floodway, where building "
+                   "is generally off-limits" if way > 0 else "")
+                + ". Building there needs a floodplain permit and raised "
+                  "floors, and lenders require flood insurance.")
+        else:
+            lines.append("None of the tract is in FEMA's 100-year "
+                         "floodplain.")
+    if constraints and constraints.get("error"):
+        bump("unknown")
+        lines.append("The Railroad Commission pipeline service didn't "
+                     "respond; pipelines weren't checked.")
+    if constraints and not constraints.get("error"):
+        crossing = constraints.get("crossing") or []
+        if crossing:
+            bump("check")
+            feet = constraints["pipeline_feet_inside"]
+            what = sorted({(p.get("commodity") or "pipeline").lower()
+                           for p in crossing})
+            lines.append(
+                f"{len(crossing)} pipeline(s) cross the tract (about "
+                f"{feet:,.0f} ft; {', '.join(what)}). You can't build on the "
+                "easement, and the operator can enter to maintain it.")
+        if constraints.get("horizontal_under"):
+            bump("check")
+            lines.append(f"{constraints['horizontal_under']} horizontal oil "
+                         "or gas well path(s) run under the tract.")
+        if not crossing and not constraints.get("horizontal_under"):
+            lines.append("No mapped pipelines cross it.")
+    if terrain:
+        share = terrain["steep_share"]
+        kind = slope_class(share)
+        if kind == "very_steep":
+            bump("check")
+            lines.append(f"{share[30]:.0%} is steeper than 30%, too steep "
+                         "for a standard septic field and costly to build "
+                         "on.")
+        elif kind == "steep":
+            bump("check")
+            lines.append(f"{share[15]:.0%} is steeper than 15% "
+                         f"({terrain['relief_ft']:,.0f} ft of relief): pick "
+                         "the house site carefully and expect extra site "
+                         "work.")
+        else:
+            lines.append(f"Mostly gentle ground ({terrain['relief_ft']:,.0f} "
+                         "ft of relief).")
+    else:
+        bump("unknown")
+        lines.append("Slopes not checked: the USGS elevation service didn't "
+                     "respond. Reload the page to try again."
+                     if R.get("terrain_error") else
+                     "No elevation data inside this tract.")
+    headline = {"good": "Nothing major found.",
+                "check": "Some land constraints to look into.",
+                "problem": "A significant share of the land is constrained.",
+                "unknown": "Partly checked."}[worst]
+    return _answer(q, worst, headline, lines, tab="Flood, slopes & pipelines")
+
+
+def minerals_answer(facts, R):
+    q = "Oil, gas and mineral rights?"
+    oil_gas = facts.get("oil_gas")
+    under = ((R["constraints"] or {}).get("horizontal_under") or 0
+             if R["constraints"] and not R["constraints"].get("error") else 0)
+    severed = ("In Texas the minerals are often owned separately from the "
+               "land, and the mineral owner can use the surface reasonably to "
+               "drill. Only a title search tells you who owns them.")
+    if not oil_gas:
+        return _answer(q, "unknown",
+                       "Railroad Commission records didn't load.",
+                       [severed], tab="Flood, slopes & pipelines")
+    counts = oil_gas["counts"]
+    active = (counts.get("Oil or gas (incl. shut-in)", 0)
+              + counts.get("Permitted location", 0))
+    injection = counts.get("Injection / disposal", 0)
+    miles = oil_gas["miles"]
+    if active or injection or under:
+        parts = []
+        if active:
+            parts.append(f"{active:,} active or permitted oil/gas well(s)")
+        if injection:
+            parts.append(f"{injection:,} injection/disposal well(s) (nearest"
+                         f" {oil_gas['nearest_injection_mi']} mi)")
+        return _answer(
+            q, "check", "There's oil and gas activity nearby.",
+            [f"Within {miles:.0f} mi: " + "; ".join(parts) + "."
+             + (f" {under} horizontal well path(s) run under the tract."
+                if under else ""), severed], tab="Flood, slopes & pipelines")
+    total = oil_gas["total"]
+    return _answer(
+        q, "good", "Little or no oil and gas activity nearby.",
+        [f"No active wells within {miles:.0f} mi"
+         + (f" ({total:,} old, plugged or dry holes)." if total else "."),
+         severed], tab="Flood, slopes & pipelines")
+
+
+def _limit_text(info):
+    binding = info["binding"]
+    return f"set by {binding}" if binding.startswith("your") \
+        else f"limited by the {binding}"
+
+
+def lots_answer(R, checks=None):
+    q = "How many homesites could it hold?"
+    city = ((checks or {}).get("city") or {}).get("inside_city")
+    if city:
+        lines = [f"Inside {city}'s city limits, city zoning and utility "
+                 "rules decide lot sizes and how many homes are allowed, "
+                 "not the rural well and septic minimums. Ask the city's "
+                 "planning office."]
+        if R["lots_ready"]:
+            lines.append(f"For reference, under rural rules: "
+                         f"{R['private']['max_lots']:,} lot(s) on wells and "
+                         f"septic, {R['public']['max_lots']:,} on public "
+                         "water.")
+        a = _answer(q, "check", f"Set by {city}'s zoning.", lines,
+                    tab="Lots & water systems")
+        a["acres_input"] = not R["parcel_acres"]
+        return a
+    if not R["lots_ready"]:
+        a = _answer(q, "unknown", "Enter acreage to estimate homesites.",
+                    ["No parcel record was found at this point, so the "
+                     "tract size is unknown. Enter it below (from the "
+                     "listing, plat or survey)."], tab="Lots & water systems")
+        a["acres_input"] = True
+        return a
+    private, public = R["private"], R["public"]
+    acres = R["inputs"]["acres"]
+    has_water = bool((R["utility"] or {}).get("inside"))
+    lines = [
+        f"On private wells and septic: up to **{private['max_lots']:,}** "
+        f"lot(s) of {private['lot_acres']:,.1f} acres. "
+        + private["binding_text"]
+        + (f" ({private['binding_cite']})" if private.get("binding_cite")
+           else "")]
+    if has_water or public["max_lots"] != private["max_lots"]:
+        lines.append(
+            f"On public water: up to **{public['max_lots']:,}** lot(s) of "
+            f"{public['lot_acres']:,.1f} acres"
+            + ("" if has_water else " (if a utility would serve it)") + ".")
+    if R["buildable"] < acres - 0.05:
+        lines.append(f"Counts use {R['buildable']:,.1f} buildable acres "
+                     f"after flood zone, steep slopes and pipeline easements.")
+    if private["max_lots"] == 0:
+        lines.append("A lot platted before today's rules may be treated "
+                     "differently; ask the septic permitting office.")
+    if R["district_name"] and not R["district"]:
+        lines.append(f"{R['district_name']}'s well rules aren't in our "
+                     "dataset yet, so district limits aren't applied.")
+    if private["max_lots"] >= 2:
+        lines.append("Splitting land usually means a county plat, and the "
+                     "county can require a water availability study.")
+    n = private["max_lots"]
+    if n:
+        headline = (f"Up to {n:,} homesites on wells and septic." if n > 1
+                    else "One homesite on a well and septic.")
+        status = ("check" if R["district_name"] and not R["district"]
+                  else "good")
+    elif has_water and public["max_lots"]:
+        headline = ("Too small for its own well and septic, but it could "
+                    "work on public water.")
+        status = "check"
+    else:
+        headline = "Too small for a homesite with its own well and septic."
+        status = "problem"
+    a = _answer(q, status, headline, lines, tab="Lots & water systems")
+    a["acres_input"] = not R["parcel_acres"]
+    return a
+
+
+def edwards_finding(R):
+    lots = (R["private"] or {}).get("max_lots") if R["lots_ready"] else None
+    return edwards.assess(R.get("edwards_shares") or {},
+                          R["inputs"]["acres"] or R["parcel_acres"], lots,
+                          R["county"])
+
+
+def edwards_answer(R):
+    finding = edwards_finding(R)
+    if not finding:
+        return None
+    lines = [text + (f" ({cite})" if cite else "")
+             for text, cite in finding["lines"]]
+    return _answer("Edwards Aquifer rules?", finding["status"],
+                   finding["headline"], lines, tab="Rules & contacts")
+
+
+def all_answers(facts, R, checks=None):
+    checks = checks or {}
+    has_outline = bool(R["parcel"] and R["parcel"].get("rings"))
+    answers = [
+        water_source_answer(facts, R),
+        buyer_checks.access_answer(checks, has_outline, _answer),
+        lots_answer(R, checks), septic_answer(R), land_risks_answer(R),
+        edwards_answer(R), water_quality_answer(facts),
+        water_future_answer(facts),
+        buyer_checks.city_tax_answer(checks, R["parcel"], _answer),
+        buyer_checks.utilities_answer(checks, _answer),
+        buyer_checks.nature_answer(checks, bool(R.get("edwards_shares")),
+                                   _answer),
+        minerals_answer(facts, R),
+    ] if checks else [
+        water_source_answer(facts, R), water_quality_answer(facts),
+        water_future_answer(facts), septic_answer(R),
+        land_risks_answer(R), minerals_answer(facts, R),
+        lots_answer(R), edwards_answer(R)]
+    answers = [a for a in answers if a]
+    for a in answers:
+        if not a.get("sources"):
+            a["sources"] = card_sources(a["question"])
+    return answers
+
+
+# ---------------------------------------------------------
+# BEFORE YOU BUY: a checklist built from the answers
+# ---------------------------------------------------------
+
+def checklist(facts, R, N, checks=None):
+    """(task, why, who) items, most important first."""
+    items = []
+    regulation = facts.get("regulation") or {}
+    systems = regulation.get("systems") or (R["utility"] or {}).get(
+        "inside") or []
+    oil_gas = facts.get("oil_gas") or {}
+    constraints = R["constraints"] if (R["constraints"] and not
+                                       R["constraints"].get("error")) else {}
+
+    items.append((
+        "Order a title search that covers the minerals",
+        "Find out who owns the oil, gas and minerals, and whether any "
+        "surface-use or pipeline easements are recorded."
+        + (f" There are {oil_gas['total']:,} oil and gas wells within "
+           f"{oil_gas['miles']:.0f} mi." if oil_gas.get("total") else ""),
+        "A title company or oil and gas attorney"))
+    if constraints.get("crossing"):
+        operators = sorted({utility_name(p["operator"]) for p in
+                            constraints["crossing"] if p.get("operator")})
+        items.append((
+            "Get copies of the pipeline easements",
+            "Check their width and what the operator may do on your land.",
+            "Title company; operator(s): " + (", ".join(operators[:3])
+                                              or "see the Railroad "
+                                              "Commission map")))
+    if systems:
+        items.append((
+            f"Call {utility_name(systems[0])} about a water connection",
+            "Confirm a line can reach the tract, the tap and impact fees, and "
+            "the wait. Inside a service area, the utility may also limit "
+            "private wells.",
+            utility_name(systems[0])))
+    else:
+        drillers = []
+        recent = N["supply_near"]
+        if not recent.empty and "company_name" in recent:
+            drillers = (recent[recent["year"] >= recent["year"].max() - 4]
+                        ["company_name"].dropna().value_counts()
+                        .index[:3].tolist())
+        items.append((
+            "Ask a local well driller what they'd expect here",
+            "Depth, yield, water quality and price for this exact spot. "
+            "Many drillers will advise before you buy.",
+            "Most active nearby: " + ", ".join(drillers) if drillers
+            else "A licensed water well driller (TDLR license lookup)"))
+    gcd = R["district_name"]
+    if gcd:
+        contact = gcd_contact(gcd)
+        items.append((
+            f"Call {gcd}",
+            "Ask what a new home well needs here (registration, spacing, "
+            "permits, fees), and whether water levels are falling.",
+            _contact_text(contact) or "See the Rules & contacts tab"))
+    quality = facts.get("quality")
+    if quality and not quality["table"].empty:
+        bad = quality["table"][quality["table"]["_share"] >= 0.2]
+        if not bad.empty:
+            names = ", ".join(site_report.PLAIN_NAMES.get(c, c)
+                              for c in bad["Constituent"])
+            items.append((
+                f"Test the water for {names}",
+                "Nearby wells often exceed the limit. If the property has a "
+                "well, test it before closing; otherwise budget for "
+                "treatment.", "An accredited water lab (TCEQ list)"))
+    finding = edwards_finding(R)
+    if finding and finding["todo"]:
+        items.append(finding["todo"])
+    items.append((
+        "Have a site evaluator test the soil for septic",
+        "The soil test decides the septic system type and cost, and where "
+        "the house can go.",
+        f"A licensed site evaluator; permits from {_septic_agent(R)}"))
+    flood = R["flood"] or {}
+    if flood.get("sfha_share", 0) > 0 or (flood and not flood.get("mapped")
+                                           and not flood.get("error")):
+        items.append((
+            "Check the floodplain with the county",
+            "Ask where you can build and whether an elevation certificate or "
+            "flood insurance will be needed.",
+            f"{R['county'] + ' County' if R['county'] else 'County'} "
+            "floodplain administrator"))
+    if R["lots_ready"] and R["private"]["max_lots"] >= 2:
+        items.append((
+            "If you plan to split it, ask the county about platting",
+            "Subdivisions usually need a plat, and Texas counties can require "
+            "proof of groundwater supply first.",
+            f"{R['county'] + ' County' if R['county'] else 'County'} "
+            "development or engineering office"))
+    checks = checks or {}
+    road = checks.get("road") or {}
+    if road.get("fronts_road") is False:
+        items.insert(0, (
+            "Confirm legal access before anything else",
+            "The tract doesn't touch a mapped public road. Ask for a recorded "
+            "access easement in the title commitment.",
+            "Title company; a real estate attorney"))
+    city = checks.get("city") or {}
+    if city.get("inside_city") or city.get("etj_city"):
+        name = city.get("inside_city") or city.get("etj_city")
+        items.append((
+            f"Ask the City of {name} what applies",
+            ("Zoning, building permits, sewer and subdivision rules inside "
+             "the city." if city.get("inside_city") else
+             "Whether the tract is in its ETJ and which platting rules "
+             "apply (or whether you can petition for release)."),
+            f"City of {name} planning department"))
+    parcel = R["parcel"] or {}
+    code = (parcel.get("land_use_code") or "").upper()
+    if code.startswith("D1") or code == "D":
+        items.append((
+            "Ask the appraisal district about the ag valuation",
+            "Whether the current ag/open-space valuation can continue under "
+            "your use, and the rollback tax if it ends.",
+            (parcel.get("appraisal_district") or "County appraisal "
+             "district").title()))
+    items.append((
+        "Get a boundary survey",
+        "Confirms acreage, access, and the easements on the ground.",
+        "A licensed land surveyor (RPLS)"))
+    return items
+
+
+# ---------------------------------------------------------
+# DATA DATES: shown on every card
+# ---------------------------------------------------------
+
+def _manifest_date(path, *keys):
+    try:
+        info = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return None
+    for key in keys:
+        value = str(info.get(key) or "")
+        if re.match(r"\d{8}T", value):
+            return f"{value[:4]}-{value[4:6]}-{value[6:8]}"
+        if value:
+            return value[:10]
+    return None
+
+
+@st.cache_data(ttl=3600)
+def data_dates():
+    raw = ROOT / "data/raw"
+    wells = sorted(raw.glob("twdb_well_reports_*.manifest.json"))
+    ext = raw / "external"
+    return {
+        "wells": _manifest_date(wells[-1], "retrieved_at") if wells else None,
+        "gwdb": _manifest_date(ext / "twdb_gwdb/manifest.json",
+                               "retrieved_utc"),
+        "boundaries": _manifest_date(ext / "twdb_gcd/manifest.json",
+                                     "retrieved_utc"),
+        "service_areas": _manifest_date(
+            ext / "twdb_pws_service_areas/manifest.json", "retrieved_at_utc"),
+        "district_rules": _manifest_date(
+            ROOT / "data/curated/gcd_feasibility_params.json", "_curated"),
+        "state_rules": _manifest_date(
+            ROOT / "data/processed/state_rules/state_rules_normalized.json",
+            "retrieved_at_utc"),
+        "today": date.today().isoformat(),
+    }
+
+
+def card_sources(question):
+    d = data_dates()
+    live = d["today"]
+    table = {
+        "Can I get water?": [("TWDB driller reports", d["wells"]),
+                             ("TWDB/PUC service areas", d["service_areas"])],
+        "Is the water safe to drink?": [("TWDB Groundwater Database lab "
+                                         "results", d["gwdb"])],
+        "Will the water last?": [("TWDB Groundwater Database water levels",
+                                  d["gwdb"])],
+        "Will it take a septic system?": [
+            ("USDA NRCS soil survey (live)", live),
+            ("TCEQ and county septic rules", d["state_rules"])],
+        "Flood, slopes, pipelines?": [("FEMA flood maps (live)", live),
+                                      ("USGS 3DEP elevation (live)", live),
+                                      ("Railroad Commission pipelines (live)",
+                                       live)],
+        "Oil, gas and mineral rights?": [("Railroad Commission wells (live)",
+                                          live)],
+        "How many homesites could it hold?": [
+            ("District rules (checked)", d["district_rules"]),
+            ("State rules", d["state_rules"]),
+            ("TxGIO parcels (live)", live)],
+        "Edwards Aquifer rules?": [("TCEQ Edwards zones and 30 TAC 213",
+                                    edwards.source_date()[1])],
+    }
+    return table.get(question, [])
+
+
+# ---------------------------------------------------------
+# VERDICT: overall rating, biggest risks, extra cost
+# ---------------------------------------------------------
+
+RISK_ORDER = ["Is there road access?", "Can I get water?",
+              "How many homesites could it hold?",
+              "Flood, slopes, pipelines?", "Will it take a septic system?",
+              "Edwards Aquifer rules?", "Is the water safe to drink?",
+              "Will the water last?", "City rules and property taxes?",
+              "Wildfire and protected species?",
+              "Oil, gas and mineral rights?", "Power and internet?"]
+
+
+TOPIC = {"Is there road access?": "Access",
+         "Can I get water?": "Water supply",
+         "How many homesites could it hold?": "Homesites",
+         "Flood, slopes, pipelines?": "Land",
+         "Will it take a septic system?": "Septic",
+         "Edwards Aquifer rules?": "Edwards Aquifer",
+         "Is the water safe to drink?": "Water quality",
+         "Will the water last?": "Water levels",
+         "City rules and property taxes?": "City & taxes",
+         "Wildfire and protected species?": "Wildfire & habitat",
+         "Oil, gas and mineral rights?": "Minerals",
+         "Power and internet?": "Power"}
+
+
+def risk_text(a):
+    return f"{TOPIC.get(a['question'], a['question'])}: {a['headline']}"
+
+
+def top_risks(answers, n=3):
+    rank = {q: i for i, q in enumerate(RISK_ORDER)}
+    flagged = [a for a in answers if a["status"] in ("problem", "check")]
+    flagged.sort(key=lambda a: (a["status"] != "problem",
+                                rank.get(a["question"], 99)))
+    return flagged[:n]
+
+
+def homesite_costs(facts, R, checks):
+    """Itemized cost to make one homesite buildable (src/costs), with any
+    well rates the user edited in the Water details."""
+    return estimate_homesite_costs(inputs_from_results(facts, R, checks),
+                                   rates=site_report.current_rates())
+
+
+def verdict(answers, facts, R, checks):
+    counts = {k: sum(a["status"] == k for a in answers) for k in STATUS}
+    if counts["problem"]:
+        rating = ("problem", f"{counts['problem']} possible deal-killer"
+                  + ("s" if counts["problem"] > 1 else "")
+                  + " — look closely before you buy.")
+    elif counts["check"]:
+        rating = ("check", "No deal-killers found, but some items to check.")
+    else:
+        rating = ("good", "No red flags found in public records.")
+    return {"rating": rating, "counts": counts,
+            "risks": top_risks(answers),
+            "cost": homesite_costs(facts, R, checks),
+            "acres_known": bool(R["parcel_acres"]
+                                or R["inputs"]["acres"])}
+
+
+# ---------------------------------------------------------
+# RENDERING
+# ---------------------------------------------------------
+
+CARD_CSS = """
+<style>
+.lc-grid { display: grid; gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.lc-card { border: 1px solid rgba(128,128,128,.35); border-radius: 10px;
+  padding: 12px 14px; border-left-width: 5px; height: 100%;
+  box-sizing: border-box; }
+.lc-card.good { border-left-color: #2e9e44; }
+.lc-card.check { border-left-color: #d9a200; }
+.lc-card.problem { border-left-color: #d63b3b; }
+.lc-card.unknown { border-left-color: #9a9a9a; }
+.lc-q { font-size: .78em; text-transform: uppercase; letter-spacing: .04em;
+  opacity: .75; margin-bottom: 4px; }
+.lc-h { font-weight: 600; margin-bottom: 6px; }
+.lc-d { font-size: .92em; opacity: .88; margin: 0 0 5px; }
+.lc-src { font-size: .75em; opacity: .65; margin-top: 8px; }
+.lc-verdict { border-radius: 10px; padding: 14px 16px;
+  border: 1px solid rgba(128,128,128,.35); }
+.lc-verdict h4 { margin: 0 0 6px; }
+.lc-verdict ul { margin: 4px 0 8px 1.1em; padding: 0; }
+.lc-hero h2 { margin-bottom: 0; }
+.lc-total { margin: 2px 0 6px; }
+.lc-cost summary { display: flex; justify-content: space-between; gap: 8px;
+  cursor: pointer; font-size: .92em; padding: 3px 0;
+  border-bottom: 1px dashed rgba(128,128,128,.25); }
+.lc-cost summary::-webkit-details-marker { display: none; }
+.lc-cost .lc-amt { white-space: nowrap; }
+.lc-cost .lc-d { margin: 4px 0 6px 10px; }
+.lc-conf { font-size: .8em; opacity: .75; letter-spacing: 1px; }
+@media (max-width: 640px) { .lc-grid { grid-template-columns: 1fr; } }
+</style>
+"""
+
+
+def _md_inline(text):
+    """Escape for HTML, keeping **bold**."""
+    escaped = html.escape(text, quote=False)
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
+
+
+def card_html(a):
+    icon, word = STATUS[a["status"]]
+    details = "".join(f"<p class='lc-d'>{_md_inline(d)}</p>"
+                      for d in a["details"])
+    sources = "; ".join(f"{name} ({when})" if when else name
+                        for name, when in (a.get("sources") or []))
+    tab = (f" · details below: {html.escape(a['tab'])}" if a.get("tab")
+           else "")
+    return (f"<div class='lc-card {a['status']}'>"
+            f"<div class='lc-q'>{html.escape(a['question'])}</div>"
+            f"<div class='lc-h'>{icon} {_md_inline(a['headline'])}</div>"
+            f"{details}<div class='lc-src'>{word}{tab}"
+            + (f"<br>Source: {html.escape(sources)}" if sources else "")
+            + "</div></div>")
+
+
+def render_cards(answers):
+    st.markdown(CARD_CSS + "<div class='lc-grid'>"
+                + "".join(card_html(a) for a in answers) + "</div>",
+                unsafe_allow_html=True)
+
+
+CONFIDENCE_ICON = {"High": "●●●", "Medium": "●●○", "Low": "●○○"}
+COST_NOTE = ("Ranges for one homesite, from published cost guides, tariffs "
+             "and agency data (sources in config/costs.yaml), applied to "
+             "this tract's records. Not quotes. Confidence: ●●● High, ●●○ "
+             "Medium, ●○○ Low.")
+
+
+def _range(lo, hi):
+    return f"{_money(lo)}–{_money(hi)}"
+
+
+def cost_rows_html(items, per_year=False):
+    unit = "/yr" if per_year else ""
+    return "".join(
+        f"<details class='lc-cost'><summary><span>{html.escape(i.label)}"
+        f"</span><span class='lc-amt'>{_range(i.low, i.high)}{unit} "
+        f"<span class='lc-conf' title='{i.confidence} confidence'>"
+        f"{CONFIDENCE_ICON[i.confidence]}</span></span></summary>"
+        f"<div class='lc-d'>{html.escape(i.based_on)}</div></details>"
+        for i in items)
+
+
+def render_verdict(v):
+    icon = STATUS[v["rating"][0]][0]
+    risks = "".join(f"<li>{STATUS[a['status']][0]} "
+                    f"{_md_inline(risk_text(a))}</li>" for a in v["risks"])
+    counts = " ".join(f"{STATUS[k][0]} {v['counts'][k]}"
+                      for k in ["problem", "check", "good", "unknown"]
+                      if v["counts"][k])
+    cost = v["cost"]
+    total = cost["total"]
+    annual = cost["annual_total"]
+    acres_note = ("" if v["acres_known"] else
+                  "<div class='lc-d'>Tract size unknown: enter acreage below "
+                  "to narrow the driveway, power and survey ranges.</div>")
+    st.markdown(
+        CARD_CSS + f"<div class='lc-verdict lc-card {v['rating'][0]}'>"
+        f"<h4>{icon} {html.escape(v['rating'][1])}</h4>"
+        f"<div class='lc-d'>{counts}</div>"
+        + (f"<div class='lc-q'>Biggest risks</div><ul>{risks}</ul>"
+           if risks else "")
+        + "<div class='lc-q'>Cost to make it buildable (one homesite)</div>"
+        f"<div class='lc-total'><b>{_range(*total)}</b> one-time "
+        f"<span class='lc-conf' title='{cost['confidence']} confidence'>"
+        f"{CONFIDENCE_ICON[cost['confidence']]} {cost['confidence']}"
+        "</span></div>" + acres_note
+        + cost_rows_html(cost["items"])
+        + (f"<div class='lc-q' style='margin-top:8px'>Every year</div>"
+           f"<div class='lc-total'><b>{_range(*annual)}/yr</b></div>"
+           + cost_rows_html(cost["annual"], per_year=True)
+           if annual else "")
+        + f"<div class='lc-src'>{html.escape(COST_NOTE)} Tap a line for "
+        "what it's based on.</div></div>", unsafe_allow_html=True)
+
+
+def tract_summary(R, facts):
+    parcel = R["parcel"]
+    parts = []
+    if parcel and R["parcel_acres"]:
+        parts.append(f"**{R['parcel_acres']:,.1f}-acre tract**")
+    if parcel and parcel.get("parcel_id"):
+        parts.append(f"parcel {parcel['parcel_id']}")
+    if R["county"]:
+        parts.append(f"{R['county']} County")
+    if parcel and parcel.get("owner_type"):
+        parts.append(f"{parcel['owner_type'].lower()} owner")
+    regulation = facts.get("regulation") or {}
+    aquifers = regulation.get("majors") or regulation.get("minors") or []
+    if aquifers:
+        parts.append(f"over the {aquifers[0]} aquifer")
+    parts.append(R["district_name"] or "no groundwater district")
+    return " · ".join(parts)
+
+
+def render_hero(wells):
+    st.markdown(
+        "<div class='lc-hero'><h2>Check a Texas tract before you buy</h2>"
+        "</div>", unsafe_allow_html=True)
+    st.markdown("Check water, septic, flood, minerals and homesite "
+                "potential for any Texas tract in 30 seconds.")
+    gw.render_search_box(wells)
+
+
+def render_acreage_prompt(R):
+    with st.container(border=True):
+        st.markdown("**No parcel record here — enter the tract's acreage** "
+                    "to estimate homesites.")
+        st.number_input(
+            "Tract acreage", min_value=0.01, max_value=50_000.0,
+            value=None, step=1.0, placeholder="e.g. 12.5",
+            key=fzp.acres_key(R["lat"], R["lon"]))
+
+
+def render_overview(facts, R, N, answers, items, site_label, checks):
+    lat, lon = R["lat"], R["lon"]
+    title = site_label or f"{lat:.4f}, {lon:.4f}"
+    st.markdown(f"#### {html.escape(title, quote=False)}")
+    st.markdown(tract_summary(R, facts))
+    parcel = R["parcel"] or {}
+    if R["parcel_error"]:
+        st.warning("The parcel service didn't respond, so tract checks "
+                   "(flood, soils, pipelines, road frontage) are missing. "
+                   "Try again shortly.")
+    elif not parcel:
+        st.caption("No parcel record at this point; answers use the point "
+                   "itself.")
+    elif parcel.get("match") == "nearest":
+        st.warning(f"No parcel contains this exact point; showing the "
+                   f"nearest one, {parcel['match_distance_m']} m away. "
+                   "Confirm it's the right tract on the map.")
+    if st.session_state.get("_lc_asof_note"):
+        st.info(st.session_state["_lc_asof_note"])
+    gw.render_candidate_prompt("land")
+
+    map_col, verdict_col = st.columns([1, 1])
+    with map_col:
+        fzp.render_map(R, height=440)
+    with verdict_col:
+        render_verdict(verdict(answers, facts, R, checks))
+    if not R["parcel_acres"]:
+        render_acreage_prompt(R)
+    render_cards(answers)
+
+    st.markdown("#### Before you buy")
+    with st.container(border=True):
+        for n, (task, why, who) in enumerate(items, 1):
+            st.checkbox(f"**{task}** — {why}",
+                        key=f"lc_todo_{n}_{task[:20]}")
+            st.caption(f"↳ {who}")
+
+
+def key_fields(facts, R, answers):
+    """One flat row per tract: what batch CSVs and comparisons show."""
+    v = verdict(answers, facts, R, R.get("checks") or {})
+    by_q = {a["question"]: a for a in answers}
+    parcel = R["parcel"] or {}
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or (R["utility"] or {}).get("inside") or [])
+    cost = (site_report.well_cost(facts))
+    soils = (R["soils"] or {}).get("summary") or {}
+    road = (R.get("checks") or {}).get("road") or {}
+    flood = R["flood"] or {}
+    row = {
+        "overall": STATUS[v["rating"][0]][1],
+        "overall_detail": v["rating"][1],
+        "county": R["county"],
+        "parcel_id": parcel.get("parcel_id"),
+        "acres": R["parcel_acres"] or R["inputs"]["acres"],
+        "water_source": (f"Utility: {utility_name(systems[0])}" if systems
+                         else "Private well"),
+        "depth_to_water_ft": (round(facts["level_ft"])
+                              if facts.get("level_ft") is not None else None),
+        "well_cost_low": round(cost[0], -2) if cost else None,
+        "well_cost_high": round(cost[1], -2) if cost else None,
+        "septic_soils_very_limited": (round(soils.get("Very limited", 0), 2)
+                                      if soils else None),
+        "floodplain_share": (round(flood.get("sfha_share", 0), 3)
+                             if flood.get("mapped") else None),
+        "road_access": ("fronts " + ", ".join(road.get("roads") or [])
+                        if road.get("fronts_road") else
+                        "no frontage" if road and not road.get("error")
+                        else "not checked"),
+        "homesites_wells": ((R["private"] or {}).get("max_lots")
+                            if R["lots_ready"] else None),
+        "homesites_public_water": ((R["public"] or {}).get("max_lots")
+                                   if R["lots_ready"] else None),
+        "edwards_zone": ", ".join(sorted(edwards.SHORT.get(k, k) for k in
+                                         (R.get("edwards_shares") or {}))),
+        "buildable_cost_low": round(v["cost"]["total"][0], -2),
+        "buildable_cost_high": round(v["cost"]["total"][1], -2),
+        "buildable_cost_confidence": v["cost"]["confidence"],
+        "annual_cost_low": (round(v["cost"]["annual_total"][0], -1)
+                            if v["cost"]["annual_total"] else None),
+        "annual_cost_high": (round(v["cost"]["annual_total"][1], -1)
+                             if v["cost"]["annual_total"] else None),
+        "top_risks": " | ".join(risk_text(a) for a in v["risks"]),
+    }
+    for question, label in TOPIC.items():
+        a = by_q.get(question)
+        row[f"status_{label.lower().replace(' & ', '_').replace(' ', '_')}"] = (
+            a["status"] if a else None)
+    return row
+
+
+def summary_rows(R, facts, checks):
+    parcel = R["parcel"] or {}
+    regulation = facts.get("regulation") or {}
+    aquifers = regulation.get("majors") or regulation.get("minors") or []
+    road = (checks or {}).get("road") or {}
+    rows = [
+        ("Location", f"{R['lat']:.5f}, {R['lon']:.5f}"),
+        ("County", f"{R['county']} County" if R["county"] else "—"),
+        ("Parcel ID", parcel.get("parcel_id") or "—"),
+        ("Acreage", f"{R['parcel_acres']:,.2f} acres (appraisal roll)"
+         if R["parcel_acres"] else
+         (f"{R['inputs']['acres']:,.2f} acres (entered)"
+          if R["inputs"]["acres"] else "unknown")),
+        ("Owner type", parcel.get("owner_type") or "—"),
+        ("Appraisal", (parcel.get("appraisal_district") or "—").title()),
+        ("Aquifer", aquifers[0] if aquifers else "none mapped"),
+        ("Groundwater district", R["district_name"] or "none"),
+        ("Road frontage", ", ".join(road.get("roads") or []) or "none found"
+         if road.get("fronts_road") else
+         ("none found" if road and not road.get("error") else "not checked")),
+    ]
+    return rows
+
+
+def report_payload(facts, R, answers, items, site_label, prepared_by=None,
+                   logo_bytes=None):
+    lat, lon = R["lat"], R["lon"]
+    parcel = R["parcel"] or {}
+    checks = R.get("checks") or {}
+    return {
+        "title": site_label or f"{lat:.4f}, {lon:.4f}",
+        "lat": lat, "lon": lon, "rings": parcel.get("rings"),
+        "flood_rings": (R["flood"] or {}).get("flood_rings"),
+        "summary_rows": summary_rows(R, facts, checks),
+        "verdict": verdict(answers, facts, R, checks),
+        "answers": answers, "checklist": items,
+        "prepared_by": prepared_by, "logo_bytes": logo_bytes,
+        "data_as_of": data_dates().get("wells"),
+        "cost_note": COST_NOTE,
+        "risk_text": risk_text,
+    }
+
+
+def render_report_download(facts, R, answers, items, site_label):
+    st.markdown("#### Land report (PDF)")
+    if not features.allowed("pdf_report"):
+        st.info("The full PDF report is part of the paid plan.")
+        return
+    with st.container(border=True):
+        branding = features.allowed("broker_branding")
+        name_col, logo_col = st.columns(2)
+        prepared_by = name_col.text_input(
+            "Prepared by (optional)", key="lc_prepared_by",
+            placeholder="Your name or brokerage") if branding else None
+        logo = logo_col.file_uploader(
+            "Logo (optional, PNG or JPG)", type=["png", "jpg", "jpeg"],
+            key="lc_logo") if branding else None
+        email_ok = True
+        if features.flag("EMAIL_CAPTURE"):
+            email = st.text_input(
+                "Email (we'll use it only to follow up about the report)",
+                key="lc_email", placeholder="you@example.com")
+            email_ok = bool(re.match(r"[^@\s]+@[^@\s]+\.[^@\s]+$",
+                                     email or ""))
+        report_key = f"lc_pdf_{R['lat']}_{R['lon']}"
+        if st.button("Create PDF report", type="primary",
+                     disabled=not email_ok, width="stretch"):
+            with st.spinner("Building the PDF (map imagery takes a few "
+                            "seconds)…"):
+                payload = report_payload(
+                    facts, R, answers, items, site_label,
+                    (prepared_by or "").strip() or None,
+                    logo.getvalue() if logo else None)
+                st.session_state[report_key] = pdf_report.build_pdf(payload)
+            usage.log("pdf_created", county=R["county"],
+                      branded=bool(prepared_by or logo))
+            if features.flag("EMAIL_CAPTURE"):
+                usage.save_email(st.session_state.get("lc_email"),
+                                 R["county"])
+        if not email_ok and features.flag("EMAIL_CAPTURE"):
+            st.caption("Enter your email to create the PDF.")
+        if st.session_state.get(report_key):
+            st.download_button(
+                "📄 Download PDF", data=st.session_state[report_key],
+                file_name=f"land_report_{R['lat']:.4f}_{R['lon']:.4f}.pdf",
+                mime="application/pdf", width="stretch",
+                on_click=usage.log, args=("pdf_downloaded",),
+                kwargs={"county": R["county"]})
+    st.caption(
+        "A screening summary from public records, not a survey, title "
+        "opinion, engineering study or water test. Confirm every "
+        "requirement with the agency named.")
+
+
+def _report_parts(doc):
+    style = re.search(r"<style>(.*?)</style>", doc, re.S)
+    body = re.search(r"<body>(.*?)</body>", doc, re.S)
+    return (style.group(1) if style else ""), (body.group(1) if body else "")
+
+
+def buyer_report_html(facts, R, answers, items, site_label):
+    e = html.escape
+    lat, lon = R["lat"], R["lon"]
+    title = site_label or f"{lat:.4f}, {lon:.4f}"
+    cards = "".join(
+        f"<div class='card'><div class='q'>{e(a['question'])}</div>"
+        f"<div class='h'>{STATUS[a['status']][0]} {e(a['headline'])}</div>"
+        + "".join(f"<p>{_md_inline(d)}</p>" for d in a["details"])
+        + "</div>" for a in answers)
+    todo = "".join(
+        f"<li>☐ <b>{e(task)}</b> — {e(why)}<br><span class='fine'>Who: "
+        f"{e(who)}</span></li>" for task, why, who in items)
+    cost = (site_report.well_cost(facts))
+    water_style, water_body = _report_parts(
+        site_report.report_html(facts, cost, site_label))
+    if R["lots_ready"]:
+        dev_style, dev_body = _report_parts(fzp.report_html(
+            lat, lon, R["parcel"], R["inputs"]["acres"], R["private"],
+            R["public"], R["strategies"], R["district_name"], R["district"],
+            R["assumptions"], R["local"], R["state"], R["soils"],
+            R["septic_rules"], R["flood"], R["constraints"], R["terrain"]))
+    else:
+        dev_style, dev_body = "", ("<h2>Homesites</h2><p>Not estimated: "
+                                   "no parcel record and no acreage entered."
+                                   "</p>")
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Land report — {e(title)}</title>
+<style>
+{water_style}
+{dev_style}
+ .card {{ border: 1px solid #ccc; border-radius: 8px; padding: 8px 14px;
+         margin: 8px 0; break-inside: avoid; }}
+ .card .q {{ color: #555; font-size: 12px; text-transform: uppercase;
+            letter-spacing: .04em; }}
+ .card .h {{ font-weight: 600; margin: 2px 0 4px; }}
+ .card p {{ margin: 3px 0; }}
+ ul.todo li {{ margin: 8px 0; list-style: none; }}
+ .part {{ border-top: 3px solid #1b1b1b; margin-top: 36px; }}
+</style></head><body>
+<h1>Land report</h1>
+<p class="sub">{e(title)} · {e(re.sub(r"[*]", "", tract_summary(R, facts)))}
+· prepared {date.today():%B %d, %Y} · Texas Physical Economy Observatory</p>
+<h2>Answers</h2>{cards}
+<h2>Before you buy</h2><ul class="todo">{todo}</ul>
+<div class="part">{water_body}</div>
+<div class="part">{dev_body}</div>
+</body></html>"""
+
+
+def evaluate_site(wells, lat, lon, radius=5, year_range=(2001, 2100),
+                  supply_only=True):
+    """Every fact, answer and checklist item for one site. No rendering, so
+    batch mode and the regression tests use exactly what the page shows."""
+    N = gw.nearby(wells, lat, lon, radius, year_range, supply_only)
+    R = fzp.compute(wells, lat, lon, radius, gw.within_radius)
+    county = R["county"] or N["county"]
+    facts = site_report.collect(wells, N["near"], lat, lon, radius, county,
+                                N["dry_rate"], N["state_dry_rate"])
+    parcel = R["parcel"] or {}
+    checks = buyer_checks.run_all(
+        lat, lon, fzp.rings_key(parcel) if parcel.get("rings") else None)
+    R["checks"] = checks
+    return (facts, R, N, all_answers(facts, R, checks),
+            checklist(facts, R, N, checks))
+
+
+SKELETON = (CARD_CSS + "<div class='lc-grid'>" + "".join(
+    "<div class='lc-card unknown' style='opacity:.45'>"
+    "<div class='lc-q'>Checking…</div><div class='lc-h'>&nbsp;</div>"
+    "<p class='lc-d'>&nbsp;</p><p class='lc-d'>&nbsp;</p></div>"
+    for _ in range(6)) + "</div>")
+
+DETAIL_VIEWS = ["Water", "Septic & soils", "Flood, slopes & pipelines",
+                "Lots & water systems", "Rules & contacts", "Drillers & data"]
+
+
+def log_site(R, answers):
+    parcel = R["parcel"] or {}
+    failed = [name for name, result in (R.get("checks") or {}).items()
+              if isinstance(result, dict) and result.get("error")]
+    if R["parcel_error"]:
+        failed.append("parcel")
+    if (R["flood"] or {}).get("error"):
+        failed.append("flood")
+    if (R["constraints"] or {}).get("error"):
+        failed.append("pipelines")
+    statuses = {k: sum(a["status"] == k for a in answers) for k in STATUS}
+    match = parcel.get("match") or ("error" if R["parcel_error"] else "none")
+    usage.log_once(f"site_{R['lat']}_{R['lon']}", "site_checked",
+                   county=R["county"], parcel=match, failed=failed,
+                   statuses=statuses,
+                   edwards=bool(R.get("edwards_shares")))
+    if match in ("none", "error"):
+        usage.log_once(f"noparcel_{R['lat']}_{R['lon']}", "no_parcel",
+                       county=R["county"], reason=match)
+
+
+def render_details(wells, lith, facts, R, N, lat, lon, radius, year_range):
+    st.markdown("#### The details")
+    if not features.allowed("details"):
+        st.info("Full details (well data, soils, slopes, lot layouts and "
+                "rules) are part of the paid plan.")
+        return
+    # A horizontal radio (not tabs) so only the chosen section runs, and
+    # the choice is known for the usage log.
+    view = st.radio("Details", DETAIL_VIEWS, key="lc_view", horizontal=True,
+                    label_visibility="collapsed")
+    if view:
+        usage.log_once(f"view_{view}_{lat}_{lon}", "detail_view",
+                       county=R["county"], view=view)
+    if view == DETAIL_VIEWS[0]:
+        gw.render_water_details(wells, lith, N, facts, lat, lon, radius,
+                                year_range)
+    elif view == DETAIL_VIEWS[1]:
+        fzp.render_soils(R["parcel"])
+        fzp.render_septic_rules(R["septic_rules"], R["county"],
+                                (R["private"] or {}).get("max_lots", 0))
+    elif view == DETAIL_VIEWS[2]:
+        fzp.render_constraints(R)
+        st.divider()
+        site_report.render_oil_gas(facts)
+    elif view == DETAIL_VIEWS[3]:
+        st.caption("Change the acreage or lot size here; the answers above "
+                   "update.")
+        input_col, yield_col = st.columns([2, 3])
+        with input_col:
+            fzp.render_inputs(R)
+        with yield_col:
+            fzp.render_lot_yield(R)
+        st.markdown("##### Ways to supply water to the lots")
+        fzp.render_strategies(R)
+    elif view == DETAIL_VIEWS[4]:
+        finding = edwards_finding(R)
+        if finding:
+            st.subheader("Edwards Aquifer rules")
+            for text, cite in finding["lines"]:
+                st.markdown(f"- {text}" + (f" *({cite})*" if cite else ""))
+            st.caption(finding["source"])
+        if water_context.available():
+            gw.render_regulation_safe(lat, lon)
+        else:
+            st.caption("Boundary data isn't built yet.")
+    elif view == DETAIL_VIEWS[5]:
+        gw.render_drillers_and_data(N, lat, lon, radius, year_range)
+
+
+def render():
+    wells, lith = gw.load_or_stop()
+    gw._init_site()
+    restore_from_url()
+    render_hero(wells)
+    lat, lon, radius, year_range, supply_only = gw.site_settings(wells)
+
+    placeholder = st.empty()
+    placeholder.markdown(SKELETON, unsafe_allow_html=True)
+    try:
+        facts, R, N, answers, items = evaluate_site(
+            wells, lat, lon, radius, year_range, supply_only)
+    except Exception as exc:
+        placeholder.empty()
+        usage.log("error", where="evaluate_site", kind=type(exc).__name__)
+        st.error("Something went wrong checking this site. Try again, or "
+                 "try a nearby point.")
+        return
+    placeholder.empty()
+    site_label = gw.site_label_for(lat, lon)
+    if site_label is None and (lat, lon) == gw.DEFAULT_SITE:
+        site_label = "Example site — search for your land above"
+    log_site(R, answers)
+    render_overview(facts, R, N, answers, items, site_label, R["checks"])
+    render_report_download(facts, R, answers, items, site_label)
+
+    st.divider()
+    render_details(wells, lith, facts, R, N, lat, lon, radius, year_range)
+    sync_url(**permalink_params(R, radius))
+
+
+# ---------------------------------------------------------
+# PERMALINK: a shared link reproduces the same report
+# ---------------------------------------------------------
+
+URL_INPUTS = {"acres": float, "lot": float, "flood": int, "ease": int,
+              "hpw": int}
+
+
+def permalink_params(R, radius):
+    ss = st.session_state
+    params = {"page": PAGE_NAME, "lat": f"{R['lat']:.4f}",
+              "lon": f"{R['lon']:.4f}", "radius": radius}
+    acres = ss.get(fzp.acres_key(R["lat"], R["lon"]))
+    if acres is not None and (not R["parcel_acres"]
+                              or abs(acres - R["parcel_acres"]) > 1e-6):
+        params["acres"] = f"{acres:g}"
+    defaults = {"lot": ("fz_target_lot", 1.0), "flood": ("fz_exclude_flood",
+                                                         True),
+                "ease": ("fz_easement_ft", 50), "hpw": ("fz_homes_per_well",
+                                                        4)}
+    for name, (key, default) in defaults.items():
+        value = ss.get(key, default)
+        if value != default:
+            params[name] = (int(value) if isinstance(value, bool)
+                            else f"{value:g}")
+    parcel = R["parcel"] or {}
+    if parcel.get("parcel_id"):
+        params["parcel"] = parcel["parcel_id"]
+    as_of = data_dates().get("wells")
+    if as_of:
+        params["asof"] = as_of
+    label = gw.site_label_for(R["lat"], R["lon"])
+    if label and len(label) < 90:
+        params["label"] = label
+    return params
+
+
+def restore_from_url():
+    """Apply report inputs from a shared link once per session."""
+    ss = st.session_state
+    if ss.get("_lc_url_restored"):
+        return
+    ss["_lc_url_restored"] = True
+    query = st.query_params
+    lat, lon = ss.get("gw_lat"), ss.get("gw_lon")
+    if query.get("label") and lat is not None:
+        ss["gw_site_label"] = (lat, lon, query["label"][:90])
+    mapping = {"acres": fzp.acres_key(lat, lon), "lot": "fz_target_lot",
+               "flood": "fz_exclude_flood", "ease": "fz_easement_ft",
+               "hpw": "fz_homes_per_well"}
+    for name, key in mapping.items():
+        if name in query:
+            try:
+                value = URL_INPUTS[name](query[name])
+                ss[key] = bool(value) if name == "flood" else value
+            except ValueError:
+                pass
+    as_of = data_dates().get("wells")
+    if query.get("asof") and as_of and query["asof"] != as_of:
+        ss["_lc_asof_note"] = (f"This link was made with data as of "
+                               f"{query['asof']}; the data has since been "
+                               f"updated (now {as_of}), so some answers may "
+                               "differ.")

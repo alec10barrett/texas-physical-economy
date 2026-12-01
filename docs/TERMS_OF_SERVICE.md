@@ -8,7 +8,7 @@
 _Last updated: [DATE]_
 
 These Terms govern your use of the Texas Physical Economy Observatory,
-including the Groundwater Site Check, the Development feasibility tool,
+including the Land check (with its water, septic, flood, terrain, pipeline and lot-yield checks),
 downloadable reports, and related pages (the "Service"), operated by
 [LEGAL NAME OF OPERATOR] ("we", "us"). By using the Service you agree to
 these Terms. If you don't agree, don't use the Service.
@@ -45,6 +45,7 @@ Water Development Board, Texas Commission on Environmental Quality, Texas
 Department of Licensing and Regulation, Public Utility Commission of Texas,
 Railroad Commission of Texas, Texas Comptroller, county authorities, TxGIO
 StratMap parcels, USDA NRCS soil survey, FEMA's National Flood Hazard Layer,
+USGS 3D Elevation Program,
 the U.S. Drought Monitor, FracFocus, and the U.S. Census Bureau. Sources and
 retrieval dates are listed in the Service and its reports.
 
@@ -55,7 +56,11 @@ ownership records lag, and some rule documents are secondary copies. We
 don't control these sources and don't guarantee their accuracy,
 completeness, or currency, or that our processing of them is error-free.
 
-2.3 Outputs depend on assumptions shown in the Service (for example,
+2.3 The Service does not determine mineral ownership, easement widths, or
+title. Pipeline and well information shows only what the Railroad
+Commission maps; it is not a title search or a survey.
+
+2.4 Outputs depend on assumptions shown in the Service (for example,
 usable share of land, people per home, water use per person, and cost
 rates). Changing an assumption changes the result.
 

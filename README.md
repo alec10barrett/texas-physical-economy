@@ -48,7 +48,7 @@ python src/visualization/build_census_comparison_data.py
 ```
 
 Build the groundwater datasets (water levels, yields, depths, lithology)
-behind the **Groundwater Site Check** page. This reads the TWDB SDR bulk
+behind the **Land check** page. This reads the TWDB SDR bulk
 download in `SDRDownload/SDRDownload/` plus the report links built by
 `build_spatial_business_links.py`:
 
@@ -78,8 +78,6 @@ python src/ingestion/fetch_drought_monitor.py
 python src/visualization/build_drought_comparison.py
 python src/ingestion/fetch_fracfocus.py
 python src/profiling/build_gcd_rules.py               # verify district rules
-python src/profiling/build_state_rules.py             # verify state rules
-python src/profiling/build_ossf_rules.py              # verify septic rules
 ```
 
 Run the app:
@@ -88,21 +86,56 @@ Run the app:
 streamlit run src/visualization/app.py
 ```
 
-Pages: **Groundwater Site Check** (a verdict, district rules, water quality,
-parcel, nearby oil and gas, cost range, and a downloadable report, plus a
-**Development feasibility** tab: lot yield and individual-well, shared-well,
-community-system and utility options for a tract, with a developer report),
-**What's New** (lag-fair changes over the last 90 days), **Statewide
-Activity**, **Company Explorer** and **County Intelligence**. The Site Check
-looks up parcels (TxGIO) and oil and gas wells (Railroad Commission) live,
-one request per site, cached for a day.
-
 Each page's view (page, county, company, or site and radius) is saved in the
-URL, so a copied link opens the same view. The Site Check's address search
+URL, so a copied link opens the same view. The Land check's address search
 sends the text you type to the US Census Bureau geocoder. County names,
 "lat, lon", and map picks stay local.
 
 Raw snapshots are saved under `data/raw/` and excluded from Git.
+
+## Land check (the product)
+
+The app opens on **Land check** (`src/visualization/land_check.py`), built
+for people and firms buying land in Texas. Search an address, county or
+coordinates. You get an overall verdict with the biggest risks and a rough
+extra-cost range, then one card per buyer question, a "before you buy"
+checklist with contacts, and a PDF report.
+
+The cards cover water, road access, homesites, septic, flood/slopes/pipelines,
+Edwards Aquifer, water quality, water levels, city/ETJ and taxes, power,
+wildfire and habitat, and minerals. **Batch & compare** runs up to 25 tracts
+from a CSV and compares 2-5 side by side.
+
+- **New data:**
+  - TCEQ Edwards Aquifer zones: `python src/ingestion/fetch_edwards_zones.py`.
+    Rule quotes live in `data/curated/edwards_rules.json` and are checked
+    with `python src/profiling/check_edwards_rules.py`.
+  - Live lookups in `src/matching/land_context.py`: TxDOT roads and city
+    limits, HIFLD electric territories, USFWS critical habitat, and USFS
+    wildfire hazard.
+  - Broadband isn't pulled yet. The FCC map has no keyless API.
+- **Feature flags and plans** live in `src/visualization/features.py`. They
+  are set with env vars `TPEO_<FLAG>` or a `[features]` table in
+  `.streamlit/secrets.toml`. `PAYWALL` is off by default, so everything is
+  open. With it on, the free tier is the summary cards and checklist; PDF,
+  details, batch and compare are paid.
+- **Usage log:** `data/usage/usage.sqlite`. It holds events, county and
+  failed lookups, but never search text or addresses. Emails entered before
+  a PDF download go in a separate `emails` table. Keep this file out of
+  version control and backups you share.
+- **Public build:** `.streamlit/config.toml` hides the Deploy button and dev
+  menu. Also set `STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none` on the server.
+- **Terms:** `docs/TERMS_OF_SERVICE.md` is a **draft awaiting attorney
+  review**. The app shows the short `docs/DISCLAIMER.md` instead, unless
+  `TPEO_SHOW_DRAFT_TERMS=1`.
+- **Tests:**
+  - `pytest` runs the offline unit tests.
+  - `TPEO_LIVE_TESTS=1 pytest -m live` compares 11 fixed sites
+    (`tests/regression_sites.py`) against `tests/snapshots/land_check.json`.
+    These sites cover in-city, rural, floodplain, Edwards recharge,
+    no-parcel, no-GCD, Permian and Gulf Coast cases.
+  - After a deliberate change, run
+    `python tests/regression_sites.py --update`.
 
 ## Current milestone: reconnaissance
 

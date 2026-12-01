@@ -1,0 +1,128 @@
+"""Unit tests for the buyer-facing additions: verdict and costs, new
+checks, permalink, usage log, feature flags, PDF build."""
+
+import sqlite3
+
+import pytest
+
+import buyer_checks
+import features
+import land_check
+import pdf_report
+import usage
+from costs import SiteInputs, estimate_homesite_costs
+from matching import land_context
+
+A = land_check._answer
+
+
+def test_top_risks_puts_problems_first_and_orders_by_importance():
+    answers = [A("Power and internet?", "check", "p"),
+               A("Will it take a septic system?", "check", "s"),
+               A("Is there road access?", "problem", "r"),
+               A("Can I get water?", "check", "w")]
+    risks = land_check.top_risks(answers)
+    assert [a["headline"] for a in risks] == ["r", "w", "s"]
+    assert land_check.risk_text(risks[0]).startswith("Access: ")
+
+
+def test_access_card_states():
+    ok = buyer_checks.access_answer(
+        {"road": {"fronts_road": True, "roads": ["County Road 140"],
+                  "nearest_m": 0}}, True, A)
+    assert ok["status"] == "good" and "County Road 140" in ok["headline"]
+    far = buyer_checks.access_answer(
+        {"road": {"fronts_road": False, "roads": ["Fm 1431"],
+                  "nearest_m": 400}}, True, A)
+    assert far["status"] == "problem"
+    none = buyer_checks.access_answer(
+        {"road": {"fronts_road": False, "roads": [], "nearest_m": None}},
+        True, A)
+    assert "landlocked" in none["headline"]
+    err = buyer_checks.access_answer({"road": {"error": "timed out"}},
+                                     True, A)
+    assert err["status"] == "unknown" and "timed out" in err["details"][0]
+
+
+def test_ag_valuation_warns_about_rollback():
+    card = buyer_checks.city_tax_answer(
+        {"city": {"inside_city": None, "etj_city": None}},
+        {"land_use_code": "D1", "appraisal_district": "BURNET CAD"}, A)
+    assert card["status"] == "check"
+    assert any("§23.55" in d for d in card["details"])
+
+
+def test_etj_reach_by_population():
+    assert land_context.etj_miles(150_000) == 5.0
+    assert land_context.etj_miles(30_000) == 2.0
+    assert land_context.etj_miles(800) == 0.5
+
+
+def test_several_electric_providers_is_not_a_warning():
+    card = buyer_checks.utilities_answer({"electric": [
+        {"name": "A COOP", "type": "COOPERATIVE", "phone": "1"},
+        {"name": "B ELECTRIC", "type": "INVESTOR OWNED", "phone": "2"}]}, A)
+    assert card["status"] == "good"
+    assert not card["headline"].endswith("..")
+
+
+def test_city_lots_defer_to_zoning():
+    R = {"lots_ready": False, "parcel_acres": 0.3, "private": None,
+         "public": None}
+    card = land_check.lots_answer(R, {"city": {"inside_city": "Kerrville"}})
+    assert card["status"] == "check"
+    assert "zoning" in card["headline"]
+
+
+def test_wildfire_high_is_flagged():
+    card = buyer_checks.nature_answer(
+        {"wildfire": {"class": 5, "label": "very high"},
+         "habitat": {"on_tract": [], "nearby": [], "miles": 1}}, False, A)
+    assert card["status"] == "check"
+
+
+def test_feature_tiers(monkeypatch):
+    monkeypatch.setenv("TPEO_PAYWALL", "0")
+    assert features.allowed("pdf_report")
+    monkeypatch.setenv("TPEO_PAYWALL", "1")
+    monkeypatch.setenv("TPEO_PAID_PREVIEW", "0")
+    assert features.tier() == "free"
+    assert features.allowed("summary_cards")
+    assert not features.allowed("batch")
+
+
+def test_usage_log_writes_no_search_text(tmp_path, monkeypatch):
+    db = tmp_path / "u.sqlite"
+    monkeypatch.setattr(usage, "DB_PATH", db)
+    usage.log("search", county="Burnet", kind="address", ok=True)
+    rows = sqlite3.connect(db).execute("select * from events").fetchall()
+    assert len(rows) == 1
+    assert rows[0][2] == "search" and rows[0][3] == "Burnet"
+    assert "CO RD" not in (rows[0][4] or "")
+
+
+def test_pdf_builds_without_network(monkeypatch):
+    def offline(*args, **kwargs):
+        raise pdf_report.requests.RequestException("offline")
+    monkeypatch.setattr(pdf_report.requests, "get", offline)
+    answer = A("Can I get water?", "good", "With a **private well**.",
+               ["Water at 80 ft — §213.4 ≥ 5 acres."],
+               sources=[("TWDB", "2026-11-29")])
+    pdf = pdf_report.build_pdf({
+        "title": "Test tract", "lat": 30.0, "lon": -98.0,
+        "rings": [[[-98.001, 30.0], [-97.999, 30.0], [-97.999, 30.002],
+                   [-98.001, 30.0]]],
+        "summary_rows": [("County", "Burnet County")],
+        "verdict": {"rating": ("good", "No red flags."), "risks": [],
+                    "cost": estimate_homesite_costs(
+                        SiteInputs(state_depth_range=(100.0, 500.0))),
+                    "acres_known": False, "counts": {}},
+        "answers": [answer], "checklist": [("Call", "why", "who")],
+        "prepared_by": "Test Broker", "logo_bytes": None})
+    assert pdf[:4] == b"%PDF" and len(pdf) > 5000
+
+
+@pytest.mark.parametrize("value,ok", [("a@b.co", True), ("nope", False)])
+def test_email_pattern(value, ok):
+    import re
+    assert bool(re.match(r"[^@\s]+@[^@\s]+\.[^@\s]+$", value)) is ok

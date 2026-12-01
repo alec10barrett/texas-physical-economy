@@ -7,9 +7,13 @@ Well types come from the SYMNUM code, defined in Appendix A of the RRC
 "Digital Map Information User Guide" (saved under data/raw/external/rrc/).
 """
 
+import json
 import math
+import time
 
+import numpy as np
 import requests
+from matplotlib.path import Path as MplPath
 
 LAYER = ("https://gis.rrc.texas.gov/server/rest/services/rrc_public/"
          "RRC_Public_Viewer_Srvs/MapServer/1")
@@ -92,3 +96,93 @@ def nearby(lat, lon, miles=3.0, timeout=20):
     return {"miles": miles, "counts": counts,
             "nearest_injection_mi": nearest,
             "total": sum(counts.values())}
+
+
+# ---------------------------------------------------------
+# Pipelines and horizontal wells crossing or near a tract
+# ---------------------------------------------------------
+
+PIPELINES_LAYER = LAYER.rsplit("/", 1)[0] + "/13"
+HORIZONTAL_LAYER = LAYER.rsplit("/", 1)[0] + "/10"
+
+
+def _post_query(url, data, timeout):
+    for attempt in range(4):
+        try:
+            response = requests.post(f"{url}/query", data=data,
+                                     timeout=timeout,
+                                     headers={"User-Agent": USER_AGENT})
+            response.raise_for_status()
+            payload = response.json()
+            if "error" in payload:
+                raise requests.RequestException(str(payload["error"]))
+            return payload
+        except (requests.RequestException, ValueError):
+            if attempt == 3:
+                raise
+            time.sleep(2 * (attempt + 1))
+
+
+def _length_inside_ft(paths, rings):
+    """Length of polyline paths inside the tract, by densifying segments."""
+    shapes = [MplPath(np.asarray(r, dtype=float)[:, :2]) for r in rings]
+    lat0 = float(np.mean(np.asarray(rings[0])[:, 1]))
+    fx = 364_000.0 * math.cos(math.radians(lat0))
+    total = 0.0
+    for path in paths:
+        pts = np.asarray(path, dtype=float)[:, :2]
+        for (x1, y1), (x2, y2) in zip(pts[:-1], pts[1:]):
+            seg_ft = math.hypot((x2 - x1) * fx, (y2 - y1) * 364_000.0)
+            steps = max(2, int(seg_ft // 25) + 1)
+            xs = np.linspace(x1, x2, steps)
+            ys = np.linspace(y1, y2, steps)
+            mids = np.column_stack([(xs[:-1] + xs[1:]) / 2,
+                                    (ys[:-1] + ys[1:]) / 2])
+            inside = np.zeros(len(mids), dtype=int)
+            for shape in shapes:
+                inside += shape.contains_points(mids)
+            total += seg_ft * float(np.mean(inside % 2 == 1))
+    return total
+
+
+def surface_constraints(rings, buffer_ft=500, nearby_mi=1.0, timeout=30):
+    """Pipelines crossing (or within buffer_ft of) the tract, and horizontal
+    well paths under or near it."""
+    geometry = json.dumps({"rings": rings, "spatialReference": {"wkid": 4326}})
+    common = {"geometry": geometry, "geometryType": "esriGeometryPolygon",
+              "inSR": 4326, "spatialRel": "esriSpatialRelIntersects",
+              "f": "json"}
+    pipes = _post_query(PIPELINES_LAYER, {
+        **common, "distance": buffer_ft, "units": "esriSRUnit_Foot",
+        "outFields": "OPERATOR,COMMODITY_DESCRIPTION,DIAMETER,STATUS,"
+                     "SYSTEM_TYPE,INTERSTATE",
+        "returnGeometry": "true", "outSR": 4326}, timeout)
+    pipelines = []
+    for feature in pipes.get("features", []):
+        attrs = feature.get("attributes", {})
+        paths = (feature.get("geometry") or {}).get("paths") or []
+        inside = _length_inside_ft(paths, rings) if paths else 0.0
+        pipelines.append({
+            "operator": (attrs.get("OPERATOR") or "").strip() or None,
+            "commodity": (attrs.get("COMMODITY_DESCRIPTION") or "").strip()
+            or None,
+            "diameter_in": attrs.get("DIAMETER"),
+            "status": (attrs.get("STATUS") or "").strip() or None,
+            "system_type": (attrs.get("SYSTEM_TYPE") or "").strip() or None,
+            "interstate": attrs.get("INTERSTATE"),
+            "feet_inside": inside,
+            "paths": paths,
+        })
+    under = _post_query(HORIZONTAL_LAYER, {**common,
+                                           "returnCountOnly": "true"}, timeout)
+    near = _post_query(HORIZONTAL_LAYER, {
+        **common, "distance": nearby_mi, "units": "esriSRUnit_StatuteMile",
+        "returnCountOnly": "true"}, timeout)
+    return {
+        "pipelines": pipelines,
+        "pipeline_feet_inside": sum(p["feet_inside"] for p in pipelines),
+        "crossing": [p for p in pipelines if p["feet_inside"] > 0],
+        "horizontal_under": int(under.get("count", 0)),
+        "horizontal_nearby": int(near.get("count", 0)),
+        "buffer_ft": buffer_ft, "nearby_mi": nearby_mi,
+    }

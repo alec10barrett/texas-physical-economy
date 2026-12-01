@@ -5,6 +5,7 @@ reduced here to an owner *type* and never stored or shown, following the
 project rule against republishing personal details.
 """
 
+import math
 import re
 
 import requests
@@ -118,6 +119,9 @@ def summarize(attributes):
         "appraisal_district": attrs.get("source"),
         "county": (attrs.get("county") or "").strip().title() or None,
         "tax_year": attrs.get("tax_year"),
+        "parcel_id": (attrs.get("prop_id")
+                      if attrs.get("prop_id") not in (None, "Null", "")
+                      else None),
     }
 
 
@@ -136,34 +140,136 @@ def _contains(rings, lon, lat):
     return inside
 
 
-def identify_parcel(lat, lon, session=None, timeout=20,
-                    with_geometry=False):
-    """Parcel containing a point, as a privacy-safe summary (None if no
-    parcel contains it). with_geometry adds the outline as 'rings'
-    ([[lon, lat], ...] lists)."""
-    session = session or requests
+def _identify(lat, lon, tolerance_px, session, timeout, geometry=True):
     # The layer is hidden at very large map scales, so keep the extent
-    # ~2 km wide; tolerance 2 px of 800 is then about 5 m.
+    # ~2 km wide: one pixel of 800 is then about 2.5 m.
     pad = 0.01
     params = {
         "geometry": f"{lon},{lat}",
         "geometryType": "esriGeometryPoint",
         "sr": 4326,
         "layers": "all",
-        "tolerance": 2,
+        "tolerance": tolerance_px,
         "mapExtent": f"{lon - pad},{lat - pad},{lon + pad},{lat + pad}",
         "imageDisplay": "800,800,96",
-        "returnGeometry": "true",
+        "returnGeometry": "true" if geometry else "false",
         "f": "json",
     }
-    response = session.get(IDENTIFY_URL, params=params, timeout=timeout,
-                           headers={"User-Agent": "Mozilla/5.0"})
+    response = (session or requests).get(
+        IDENTIFY_URL, params=params, timeout=timeout,
+        headers={"User-Agent": "Mozilla/5.0"})
     response.raise_for_status()
-    for result in response.json().get("results") or []:
+    return response.json().get("results") or []
+
+
+M_PER_PX = 2.5
+
+
+def distance_to_rings_m(rings, lon, lat):
+    """Meters from a point to the nearest edge of a polygon (0 inside)."""
+    if _contains(rings, lon, lat):
+        return 0.0
+    fx = 111_320 * math.cos(math.radians(lat))
+    fy = 110_540
+    best = float("inf")
+    for ring in rings or []:
+        points = [tuple(p[:2]) for p in ring]
+        for (x1, y1), (x2, y2) in zip(points, points[1:] + points[:1]):
+            ax, ay = (x1 - lon) * fx, (y1 - lat) * fy
+            bx, by = (x2 - lon) * fx, (y2 - lat) * fy
+            dx, dy = bx - ax, by - ay
+            length = dx * dx + dy * dy
+            t = 0.0 if not length else max(0.0, min(
+                1.0, -(ax * dx + ay * dy) / length))
+            best = min(best, math.hypot(ax + t * dx, ay + t * dy))
+    return best
+
+
+def interior_point(rings):
+    """A point inside the parcel: the centroid if it's inside, otherwise
+    the inside grid point closest to it."""
+    outer = rings[0]
+    xs = [p[0] for p in outer]
+    ys = [p[1] for p in outer]
+    cx, cy = sum(xs) / len(xs), sum(ys) / len(ys)
+    if _contains(rings, cx, cy):
+        return cy, cx
+    best = None
+    steps = 25
+    for i in range(1, steps):
+        for j in range(1, steps):
+            x = min(xs) + (max(xs) - min(xs)) * i / steps
+            y = min(ys) + (max(ys) - min(ys)) * j / steps
+            if _contains(rings, x, y):
+                d = (x - cx) ** 2 + (y - cy) ** 2
+                if best is None or d < best[0]:
+                    best = (d, y, x)
+    return (best[1], best[2]) if best else (cy, cx)
+
+
+def _address_key(text):
+    """'108 Jim Bowie Dr, Georgetown, TX' -> ('108', 'JIM')."""
+    match = re.match(r"\s*(\d+[A-Z]?)\s+(?:[NSEW]\.?\s+)?([A-Z0-9]+)",
+                     (text or "").upper())
+    return (match.group(1), match.group(2)) if match else None
+
+
+def _result(result, with_geometry, match, distance_m=0.0):
+    summary = summarize(result.get("attributes"))
+    summary["match"] = match
+    summary["match_distance_m"] = round(distance_m)
+    if with_geometry:
+        summary["rings"] = (result.get("geometry") or {}).get("rings")
+    return summary
+
+
+ADDRESS_SEARCH_M = 250
+NEAREST_M = 30
+
+
+def identify_parcel(lat, lon, session=None, timeout=20,
+                    with_geometry=False):
+    """Parcel containing a point, as a privacy-safe summary. If no parcel
+    contains it (a point on a road or a property line), the nearest parcel
+    within NEAREST_M meters is used, flagged match='nearest'. None if
+    nothing is that close. with_geometry adds the outline as 'rings'
+    ([[lon, lat], ...] lists)."""
+    results = _identify(lat, lon, int(NEAREST_M / M_PER_PX), session,
+                        timeout)
+    nearest = None
+    for result in results:
         rings = (result.get("geometry") or {}).get("rings")
-        if _contains(rings, lon, lat):
-            summary = summarize(result.get("attributes"))
-            if with_geometry:
-                summary["rings"] = rings
-            return summary
+        distance = distance_to_rings_m(rings, lon, lat)
+        if distance == 0:
+            return _result(result, with_geometry, "contains")
+        if distance <= NEAREST_M and (nearest is None
+                                      or distance < nearest[0]):
+            nearest = (distance, result)
+    if nearest:
+        return _result(nearest[1], with_geometry, "nearest", nearest[0])
     return None
+
+
+def parcel_for_address(lat, lon, address, session=None, timeout=20):
+    """The parcel whose situs (site) address matches a geocoded address,
+    searched within ADDRESS_SEARCH_M meters of the geocoder's point (street
+    geocoders place addresses on the road centerline, often well outside
+    the lot). Returns (lat, lon) of a point inside it, or None."""
+    key = _address_key(address)
+    if not key:
+        return None
+    results = _identify(lat, lon, int(ADDRESS_SEARCH_M / M_PER_PX), session,
+                        timeout)
+    best = None
+    for result in results:
+        attrs = {k.upper(): v for k, v in
+                 (result.get("attributes") or {}).items()}
+        if _address_key(attrs.get("SITUS_ADDR")) != key:
+            continue
+        rings = (result.get("geometry") or {}).get("rings")
+        if not rings:
+            continue
+        distance = distance_to_rings_m(rings, lon, lat)
+        if best is None or distance < best[0]:
+            best = (distance, rings)
+    return interior_point(best[1]) if best else None

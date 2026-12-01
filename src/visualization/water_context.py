@@ -437,6 +437,61 @@ def monitored_summary(lat, lon, radius):
     }
 
 
+# Water-level trend thresholds. Both signals must agree for a confident
+# call; when they disagree the trend is "mixed" and flagged for follow-up.
+TREND_CHANGE_FT = 5.0        # median change, ft, counts as a real move
+TREND_DECLINED_HIGH = 0.65   # share of wells declining: "most declined"
+TREND_DECLINED_LOW = 0.35    # share of wells declining: "most rose"
+
+
+def water_level_trend(monitored, margin_years=None):
+    """Classify a monitored_summary() into one result used by every place
+    that talks about the trend. Returns None if there's no summary."""
+    if not monitored:
+        return None
+    change = monitored["median_change_ft"]
+    share = monitored["declined_share"]
+    big_drop = change >= TREND_CHANGE_FT
+    big_rise = change <= -TREND_CHANGE_FT
+    most_down = share >= TREND_DECLINED_HIGH
+    most_up = share <= TREND_DECLINED_LOW
+    if big_drop and most_down:
+        kind, status = "falling", ("problem" if margin_years is not None
+                                   and margin_years < 30 else "check")
+        headline = "Water levels are falling here."
+    elif big_rise and most_up:
+        kind, status, headline = "rising", "good", \
+            "Water levels have risen here."
+    elif not big_drop and not big_rise and not most_down:
+        kind, status, headline = "steady", "good", \
+            "Water levels have held roughly steady."
+    else:
+        kind, status = "mixed", "check"
+        if most_down and not big_drop:
+            headline = ("Water levels are slipping: small typical change, "
+                        "but most wells declined.")
+        elif big_drop:
+            headline = ("Water levels fell on average, but not "
+                        "everywhere.")
+        else:
+            headline = "Mixed signals on water levels."
+    direction = "deeper" if change > 0 else "shallower"
+    detail = (f"In {monitored['wells']} state-monitored wells within "
+              f"{monitored['search_mi']} mi, water is typically "
+              f"{abs(change):,.0f} ft {direction} now than in 2001–2010, "
+              f"and {share:.0%} of those wells declined.")
+    return {"kind": kind, "status": status, "headline": headline,
+            "detail": detail, "change_ft": change, "declined_share": share,
+            "wells": monitored["wells"], "search_mi": monitored["search_mi"]}
+
+
+TREND_RULE_TEXT = (
+    f"Falling = typical change at least {TREND_CHANGE_FT:g} ft deeper and at "
+    f"least {TREND_DECLINED_HIGH:.0%} of wells declined; rising = the "
+    f"reverse; steady = typical change under {TREND_CHANGE_FT:g} ft and "
+    f"under {TREND_DECLINED_HIGH:.0%} declined. Anything else is mixed.")
+
+
 def regulation_facts(lat, lon):
     layers = load_boundaries()
     systems = geo.locate(layers.get("pws_service_areas", []), lon, lat)
@@ -476,16 +531,11 @@ def render_monitored_levels(lat, lon, radius):
                 f"{search} mi.")
         return
 
-    if len(near_change) >= 3:
-        median = near_change["change_ft"].median()
-        direction = "deeper" if median > 0 else "shallower"
-        deeper_share = (near_change["change_ft"] > 0).mean()
-        st.info(
-            f"Quick read: **{len(near_change)}** monitored wells within "
-            f"{search} mi were measured in both 2001–2010 and 2017–2026. "
-            f"Water in those same wells is typically **{abs(median):,.0f} ft "
-            f"{direction}** now, and {deeper_share:.0%} of them declined."
-        )
+    trend = water_level_trend(monitored_summary(lat, lon, radius))
+    if trend:
+        icon = {"good": "🟢", "check": "🟡", "problem": "🔴"}[trend["status"]]
+        st.info(f"{icon} **{trend['headline']}** {trend['detail']}")
+        st.caption(TREND_RULE_TEXT)
 
     if not long_records.empty:
         shown = near_levels[
@@ -545,7 +595,7 @@ def county_monitored_change(min_wells=5):
 # ---------------------------------------------------------
 
 def _open_site_check_from_map():
-    """Map click on a growth hotspot: move the Site Check there and open it."""
+    """Map click on a growth hotspot: move the Land check there and open it."""
     event = st.session_state.get("growth_map")
     try:
         point = event["selection"]["points"][0]
@@ -562,7 +612,7 @@ def _open_site_check_from_map():
         st.session_state["gw_lat"], st.session_state["gw_lon"],
         "growth hotspot from the statewide map",
     )
-    st.session_state["nav_page"] = "Groundwater Site Check"
+    st.session_state["nav_page"] = "Land check"
 
 
 def render_growth_outside_utilities(latest_year):
@@ -670,7 +720,7 @@ def render_growth_outside_utilities(latest_year):
         "includes city utilities; boundaries are as reported by the systems "
         "and can lag new development. Complete years only. PUC water CCN "
         "boundaries (Water Utility Regulation Division, Public Utility "
-        "Commission of Texas) are also used in the Site Check."
+        "Commission of Texas) are also used in the Land check."
     )
 
 

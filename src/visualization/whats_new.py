@@ -94,7 +94,7 @@ def _open_site_from_hotspot():
         st.session_state[f"_kept_{key}"] = value
     st.session_state["gw_site_label"] = (round(lat, 4), round(lon, 4),
                                          "hotspot from What's New")
-    st.session_state["nav_page"] = "Groundwater Site Check"
+    st.session_state["nav_page"] = "Land check"
 
 
 def render(snapshot, momentum, exclude_location_error):
@@ -177,7 +177,7 @@ def render(snapshot, momentum, exclude_location_error):
             },
         )
         st.caption("About 7-mile areas outside every public water system. "
-                   "Select a row to open the Site check there.")
+                   "Select a row to open Land check there.")
 
     # Market movers
     st.subheader("Market movers (last 12 months)")
