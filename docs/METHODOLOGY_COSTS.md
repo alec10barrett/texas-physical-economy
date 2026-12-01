@@ -1,92 +1,137 @@
-# How "Cost to make it buildable" is estimated
+# How we estimate the cost to make a tract buildable
 
-One homesite: a house site with water, septic, power, a driveway, any flood
-or slope work, a boundary survey and a contingency. Every number is one of
-our cost assumptions, and each published price has a source.
+This is the cost of getting one homesite ready to build on: water, septic,
+power, a driveway, any flood or slope work, a boundary survey, and a
+cushion for surprises. It does not include the house.
 
-Rules:
-- Every item is a range with a High, Medium or Low confidence and a
-  "based on" note.
-- Missing data widens the range and lowers confidence. It never becomes
-  $0, and acreage is never invented.
-- The total's confidence is the lowest of its items' confidences.
+These are planning estimates from public records and published price
+guides, not quotes. Every price we use is listed, with its source, in the
+cost assumptions table on this page.
 
-## Confidence
-- **High:** the item is driven by site-specific data with a large sample
-  (for wells, at least `well_reports_high` nearby driller reports).
-- **Medium:** site-specific data with a thinner sample, or a published price
-  applied to a site fact we know (for example, soils rated for septic).
-- **Low:** we fall back to generic ranges because the site fact is unknown,
-  or the price depends on something public data can't see (distance to a
-  power line).
+## The headline number {#headline}
 
-## Water (well)
-Depth range = local 25th to 75th percentile of driller-reported well depths.
+Each line below is a range: a low price and a high price for that item at
+this site. We read each range as "about 1 in 10 jobs cost less than the low
+end, and 1 in 10 cost more than the high end."
 
-The low end is floored at the local median depth to water plus the local
-25th-percentile water column (well depth minus water level). A well
-shallower than that would likely be dry or thin at this site. Before this
-fix, valleys with shallow alluvial wells (Real County) priced 69-ft wells
-where water typically sits at ~260 ft.
+To get the headline, we simulate thousands of possible totals, letting each
+line land anywhere in its range, and add a 10-20% contingency each time. We
+then report:
 
-The high end is never below that floor.
+- **Typical:** the middle total (half the simulated totals are lower, half
+  are higher).
+- **Likely range:** the 10th to 90th percentile of the simulated totals.
 
-With too few local reports, the statewide quartiles are used and
-confidence is Low.
+This range is narrower than adding up every low price and every high price.
+It's very unlikely that every item comes in at its cheapest, or at its most
+expensive, on the same project. The simulation uses a fixed starting point,
+so the same tract always gets the same numbers.
 
-Cost = depth × (drilling + casing per ft) + pump, tank and electrical + line
-to the house.
+## Confidence {#confidence}
 
-## Water (utility)
-Inside a public water system's service area we price a connection instead of
-a well. Fees are set in each utility's tariff, so this is always Low
-confidence.
+Every line, and the total, carries a confidence:
 
-## Septic
-- Conventional when less than `very_limited_share` of the tract is rated very
-  limited for drain fields.
-- Engineered when at or above that share, or when the tract is on the Edwards
-  recharge zone (30 TAC 285.40 requires engineered planning materials).
-- When soils weren't checked, the range spans conventional-low to
-  engineered-high, at Low confidence.
-- Inside city limits, city sewer may be required instead; the septic range
-  stays, at Low confidence.
+- **High:** based on plenty of data from this exact area. For example, the
+  well price uses depths from 30 or more nearby driller reports.
+- **Medium:** based on a fact we know about this tract (its soils, slopes or
+  road frontage), priced with a published range.
+- **Low:** an important fact isn't public or didn't load, so the range is
+  wider. Examples: where the nearest power line runs, a utility's tap fees,
+  or a slope check that didn't load.
+
+The total's confidence is the lowest of its lines. Missing information never
+turns into $0: it widens the range and lowers the confidence.
+
+## The building spot {#building-spot}
+
+Driveway, power and site work depend on where the house goes, so we first
+find the best building spot:
+
+1. Within the tract, we mark every patch of ground that is under 15% slope,
+   using USGS elevation data, and outside FEMA's 100-year floodplain.
+2. We find the largest connected area of that ground. It has to be at least
+   a quarter acre, room for a house, a turnaround and a septic area.
+3. Within that area, we pick the point closest to a mapped public road.
+
+If no such area exists, we say so, and price steep-site work or fill
+instead.
+
+## Water
+
+- **Utility area:** if a public water system's service area covers the
+  tract, we price a connection: the tap fee and possible line-extension or
+  impact fees. Each utility sets its own fees, so this is Low confidence.
+  Ask the utility.
+- **Otherwise, a private well:**
+  - **Depth:** the middle half of well depths that drillers reported nearby.
+  - **Shallowest depth priced:** at least the typical depth to water plus a
+    working water column. Shallow wells in creek valleys can make an area
+    look cheaper to drill than it really is for most sites.
+  - **Price:** drilling and casing per foot, plus a pump, pressure tank,
+    electrical hookup and the line to the house.
+  - **Thin data:** with too few nearby reports, we use statewide well depths
+    and mark it Low.
+
+## Septic {#septic}
+
+USDA soil maps rate each soil for septic drain fields. We price a
+conventional system unless half or more of the tract's soil is rated "very
+limited." In that case, or on the Edwards Aquifer recharge zone, we price an
+engineered system (aerobic, drip or low-pressure dosing).
+
+If the soil maps didn't load, the range covers both kinds. Inside city
+limits, city sewer may be required instead. A licensed site evaluator's soil
+test decides the system.
 
 ## Electric
-Line length isn't public, so we use the driveway-length range: service
-usually follows the drive from the road. That length is multiplied by a
-per-foot range, plus co-op new-service fees. Always Low confidence.
 
-## Driveway
-- **The tract fronts a road:** the length runs from `min_length_ft` to the
-  side of a square of the tract's area (house at the far side).
-- **No frontage:** the nearest-road distance is added to both ends.
-- **Acreage unknown:** `unknown_length_ft` is used, at Low confidence.
+We price a power line from the road to the building spot, using the same
+route as the driveway, plus typical co-op new-service fees.
 
-## Flood
-- Any 100-year floodplain on the tract: an elevation certificate.
-- At or above `mostly_floodplain_share`: fill or a raised foundation too,
-  plus flood insurance in the annual costs.
-- Unmapped tracts get the certificate range at Low confidence.
+This stays Low confidence. Utilities don't publish where their
+neighborhood lines run, so the nearest line may not be along the road. Ask
+the provider for a quote.
 
-## Slopes
-The slope analysis (USGS 3DEP elevation) runs automatically with every
-tract check.
-- **Slope data available:** basic grading, or steep-site work when at least
-  `steep_share` of the tract is over 15%.
-- **Unavailable** (no tract outline, or the USGS service didn't respond): the
-  range spans basic grading to steep-site work, at Low confidence.
+## Driveway {#driveway}
 
-## Survey
-Priced by tract size band. With acreage unknown, the range spans the city
-lot low to the rural high, at Low confidence.
+- **Length:**
+  - **When we found a building spot:** the straight-line distance from it to
+    the nearest mapped road. Driveways rarely run straight, so the high end
+    allows up to 30% more.
+  - **Otherwise:** a range based on road frontage and the tract's size, at
+    Low confidence.
+- **Price:** gravel, per foot, at a typical 12-foot width.
+
+## Flood {#flood}
+
+- **Any of the tract in the 100-year floodplain:** we include an elevation
+  certificate. Lenders and counties often ask for one.
+- **No flood-free building spot:** we add fill or a raised foundation, and
+  flood insurance under yearly costs.
+- **No FEMA flood map for the area:** we include an elevation certificate at
+  Low confidence. Unmapped does not mean safe.
+
+## Slopes {#slopes}
+
+- **The building spot is on flat ground:** basic grading.
+- **No flat area big enough:** steep-site work (cut, fill and compaction,
+  or a stepped foundation).
+- **Slope data didn't load:** the range covers both, at Low confidence.
+
+## Survey {#survey}
+
+A boundary survey, priced by the tract's size: city lot, rural acreage, or
+100 acres and up. If we don't know the size, the range covers all three.
 
 ## Contingency
-A share of the one-time subtotal (low share × low subtotal, high share ×
-high subtotal). Its confidence is the lowest of the items it covers.
 
-## Annual
-- **Engineered septic:** a maintenance contract.
-- **Conventional septic:** pumping cost divided by the pumping interval.
-- **Septic type unknown:** both, at Low confidence.
-- **Mostly-floodplain tracts:** flood insurance.
+10-20% on top of everything else. Buyers rarely have a soil report or
+house plans yet, and price guides suggest a larger cushion when those are
+missing.
+
+## Every year
+
+- **Septic upkeep:** a maintenance contract for an engineered system (Texas
+  requires one), or pumping a conventional tank every few years, shown as a
+  yearly average.
+- **Flood insurance:** shown only if there's no flood-free place to build.

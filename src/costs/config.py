@@ -100,5 +100,6 @@ def public_method_text(text):
     names shown as plain words ("`steep_share`" -> "steep share")."""
     import re
     text = re.sub(r"^# .*\n", "", text)
+    text = re.sub(r"\s*\{#[a-z-]+\}", "", text)  # section anchors
     return re.sub(r"`([a-z_]+)`", lambda m: m.group(1).replace("_", " "),
                   text)

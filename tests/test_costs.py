@@ -238,7 +238,7 @@ def test_public_methodology_has_no_file_paths():
         assert "yaml" not in row["Source"] and "docs/" not in row["Source"]
         assert row["Value"] and row["Assumption"]
     text = public_method_text((ROOT / "docs/METHODOLOGY_COSTS.md").read_text())
-    for banned in ("yaml", "src/", "`"):
+    for banned in ("yaml", "src/", "`", "{#"):
         assert banned not in text
 
 
@@ -248,3 +248,16 @@ def test_wording_helpers():
     assert est.ft_range(50, 50.2) == "50 ft"
     assert est.ft_range(114, 148) == "114–148 ft"
     assert est._steeper_note(0) == "no part of the tract is steeper"
+
+
+def test_method_doc_has_every_anchor_the_config_cites():
+    import re
+    from costs.config import ROOT
+    doc = (ROOT / "docs/METHODOLOGY_COSTS.md").read_text()
+    anchors = set(re.findall(r"\{#([a-z-]+)\}", doc))
+    cited = {entry["source_url"].split("#", 1)[1]
+             for group in CFG.values() if isinstance(group, dict)
+             for entry in group.values()
+             if isinstance(entry, dict) and "#" in entry.get("source_url", "")
+             and not entry["source_url"].startswith("http")}
+    assert cited <= anchors, cited - anchors
