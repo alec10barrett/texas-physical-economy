@@ -59,3 +59,23 @@ def test_lot_count_text():
     import land_check
     assert land_check.lot_count_text(3, 4) == "about 3–4"
     assert land_check.lot_count_text(4, 4) == "up to 4"
+
+
+def _low(lot_acres, engineered=True):
+    return {"roads_share": 0.25, "engineered": engineered,
+            "lot_acres": lot_acres, "engineered_lot_acres": 1.25,
+            "spray_area_sqft": 8571, "well_to_line_ft": 50,
+            "cfg": {"spray_to_private_well_ft": {"value": 100},
+                    "spray_to_property_line_ft": {"value": 20}}}
+
+
+def test_assumptions_name_spray_lot_only_when_it_binds():
+    import land_check
+    private = {"gross_acres": 80, "usable_acres": 68, "lot_acres": 2.0}
+    text = land_check.lot_assumptions_text(private, _low(2.0))
+    assert "already has room" in text and "uses 1.25-acre" not in text
+    private = {"gross_acres": 5.5, "usable_acres": 4.7, "lot_acres": 1.0}
+    text = land_check.lot_assumptions_text(private, _low(1.25))
+    assert "uses 1.25-acre lots" in text and "Table X" in text
+    text = land_check.lot_assumptions_text(private, _low(1.0, False))
+    assert "spray" not in text

@@ -459,7 +459,13 @@ def lot_assumptions_text(private, low):
              "the high end assumes lots along existing roads"]
     parts.append(f"the low end keeps {low['roads_share']:.0%} for new roads "
                  "and right-of-way")
-    if low.get("engineered") is not False:
+    if low.get("engineered") is not False and \
+            low["lot_acres"] <= private["lot_acres"] + 1e-9:
+        parts.append(f"the {private['lot_acres']:,.1f}-acre lot already has "
+                     "room for an engineered septic spray area "
+                     f"({low['engineered_lot_acres']:,.2f} acres needed)")
+    if low.get("engineered") is not False and \
+            low["lot_acres"] > private["lot_acres"] + 1e-9:
         why = ("the soils point to an engineered septic system"
                if low.get("engineered") else
                "the soils weren't checked, so an engineered septic system "
@@ -509,15 +515,20 @@ def lots_answer(R, checks=None):
     acres = R["inputs"]["acres"]
     has_water = bool((R["utility"] or {}).get("inside"))
     count = lot_count_text(n_low, private["max_lots"])
-    lines = [
-        f"On private wells and septic: **{count}** "
-        f"{word(private['max_lots'], 'lot')}. At most "
-        f"{plural(private['max_lots'], 'lot')} of "
-        f"{private['lot_acres']:,.1f} acres. "
-        + private["binding_text"]
-        + (f" ({private['binding_cite']})" if private.get("binding_cite")
-           else ""),
-        lot_assumptions_text(private, low)]
+    cite = (f" ({private['binding_cite']})" if private.get("binding_cite")
+            else "")
+    if private["max_lots"]:
+        lines = [
+            f"On private wells and septic: **{count}** "
+            f"{word(private['max_lots'], 'lot')}. At most "
+            f"{plural(private['max_lots'], 'lot')} of "
+            f"{private['lot_acres']:,.1f} acres. "
+            + private["binding_text"] + cite,
+            lot_assumptions_text(private, low)]
+    else:
+        lines = [f"On private wells and septic: none. A lot needs at least "
+                 f"{private['lot_acres']:,.1f} acres. "
+                 + private["binding_text"] + cite]
     if has_water or public["max_lots"] != private["max_lots"]:
         lines.append(
             f"On public water: up to **{public['max_lots']:,}** "
