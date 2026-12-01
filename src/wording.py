@@ -36,3 +36,11 @@ def period_comparison_note(range_changed, span_years, n_early, n_recent,
     return (f"No early-vs-recent comparison: it needs at least {min_reports} "
             "water-level reports in both the first and last five years of "
             f"the range (found {n_early:,} and {n_recent:,}).")
+
+
+def and_list(items):
+    """['a'] -> 'a'; ['a', 'b', 'c'] -> 'a, b and c'."""
+    items = [str(i) for i in items if i]
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]

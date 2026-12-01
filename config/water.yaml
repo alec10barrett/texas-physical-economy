@@ -1,0 +1,103 @@
+# Thresholds for the water cards (Land check). Every entry has a source URL
+# (or "assumption: ..." when it is our own judgment) and a "based on" note.
+# Loaded and validated by src/water_rules.py; change values here, not in code.
+
+yield:
+  household_need_gpm:
+    low: 5
+    high: 10
+    kind: rule
+    source_url: https://www.health.ny.gov/environmental/water/drinking/regulations/fact_sheets/fs2_water_storage.htm
+    also: https://extensionpubs.unl.edu/publication/g2149/na/pdf/view
+    based_on: >-
+      New York State DOH recommends a private well yield of at least 5 gpm
+      (with storage below that); University of Nebraska extension cites about
+      10 gpm peak demand for a 2-bedroom, 2-bath home. Texas sets no
+      household minimum.
+
+samples:
+  min_reports:
+    value: 20
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#small-samples"
+    based_on: >-
+      Below about 20 driller reports, one or two unusual wells move the
+      median and the dry-hole rate a lot (a 90% interval on 0 of 12 runs
+      to 20%). Under this count we say "limited data" and a private-well
+      answer can't be green on its own.
+  interval_z:
+    value: 1.645
+    kind: method
+    source_url: https://en.wikipedia.org/wiki/Binomial_proportion_confidence_interval#Wilson_score_interval
+    based_on: Wilson score interval, 90% two-sided, for dry-hole rates.
+
+quality:
+  min_wells:
+    value: 5
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#water-quality"
+    based_on: >-
+      With fewer than 5 sampled wells in the aquifer, we say "limited
+      data — test the water" instead of predicting treatment.
+  flag_share:
+    value: 0.2
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#water-quality"
+    based_on: At least 1 in 5 sampled wells over a limit is worth a test.
+  often_share:
+    value: 0.5
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#water-quality"
+    based_on: >-
+      "Often" and "plan on treatment" only when half or more of the sampled
+      wells exceed, and at least often_min_wells were sampled.
+  often_min_wells:
+    value: 10
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#water-quality"
+    based_on: Enough wells that "half" isn't one or two samples.
+
+aquifer_match:
+  depth_window:
+    low: 0.5
+    high: 1.5
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#which-aquifer"
+    based_on: >-
+      Driller reports don't record the aquifer. We take GWDB wells (which
+      do) near the site whose depth is between 0.5 x the 25th percentile
+      and 1.5 x the 75th percentile of local driller-reported depths.
+  min_share:
+    value: 0.25
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#which-aquifer"
+    based_on: An aquifer counts if at least 1 in 4 depth-matched wells taps it.
+  min_wells:
+    value: 2
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#which-aquifer"
+    based_on: At least 2 depth-matched GWDB wells, so one record doesn't decide.
+  min_driller_depths:
+    value: 5
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#which-aquifer"
+    based_on: Need at least 5 local driller depths to set the depth window.
+
+monitoring:
+  radius_mi:
+    value: 10
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#monitored-wells"
+    based_on: State-monitored wells are sparse; search at least 10 mi.
+  min_trend_wells:
+    value: 3
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#monitored-wells"
+    based_on: >-
+      A trend needs at least 3 wells measured in both 2001-2010 and
+      2017-2026.
+  min_chart_readings:
+    value: 8
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#monitored-wells"
+    based_on: A chart line needs at least 8 readings since 2000.

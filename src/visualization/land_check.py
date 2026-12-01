@@ -14,7 +14,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from wording import plural, word
+from wording import and_list, plural, word
 
 import area_summary
 import buyer_checks
@@ -22,6 +22,7 @@ import edwards
 import features
 import pdf_report
 import usage
+import water_rules
 import feasibility as fz
 import feasibility_page as fzp
 import geo
@@ -124,25 +125,41 @@ def water_source_answer(facts, R):
                      f"ft down and were drilled about {facts['depth_ft']:,.0f}"
                      " ft deep")
         if facts["yield_gpm"]:
-            well_text += f", producing about {facts['yield_gpm']:,.0f} gallons"\
-                " a minute (a home needs roughly 5–10)"
-        well_text += f" — from {facts['reports']:,} driller reports."
+            need = water_rules.rule("yield.household_need_gpm")
+            well_text += (f", producing about {facts['yield_gpm']:,.0f} "
+                          f"gallons a minute (a home needs roughly "
+                          f"{need[0]:g}–{need[1]:g})")
+        well_text += f" — from {plural(facts['reports'], 'driller report')}."
+    low_yield = water_rules.yield_shortfall(facts.get("yield_gpm")) \
+        if enough else None
+    small = water_rules.small_sample_note(facts["reports"]) if enough \
+        else None
     cost = (site_report.well_cost(facts))
     cost_text = (f"A new home well typically costs {_money(cost[0])}–"
                  f"{_money(cost[1])} here, including the pump."
                  if cost else None)
-    dry_text = None
-    if facts["dry_rate"] is not None and facts["state_dry_rate"]:
+    dry_text, dry_high = None, False
+    supply_n = facts.get("supply_reports") or 0
+    dry_k = facts.get("dry_holes")
+    if facts["dry_rate"] is not None and facts["state_dry_rate"] \
+            and dry_k is not None:
+        counted = water_rules.dry_hole_text(dry_k, supply_n)
         if facts["dry_rate"] / facts["state_dry_rate"] >= 1.5:
-            dry_text = (f"Dry holes are more common than usual: "
-                        f"{facts['dry_rate']:.0%} of nearby wells were "
-                        f"abandoned right after drilling (Texas: "
-                        f"{facts['state_dry_rate']:.0%}).")
+            dry_high = True
+            dry_text = (f"Dry holes are more common than usual: {counted} "
+                        f"nearby wells were abandoned right after drilling "
+                        f"(Texas: {facts['state_dry_rate']:.0%}).")
+            if water_rules.is_small(supply_n):
+                dry_text += " That's a small sample, so it could be chance."
             if facts.get("dry_top_company"):
                 name, n, total = facts["dry_top_company"]
                 dry_text += (f" {n} of {total} {word(n, 'was', 'were')} by "
                              "one driller, so this "
                              "may reflect one company's practice.")
+        elif water_rules.is_small(supply_n):
+            dry_text = (f"Dry holes nearby: {counted} (Texas: "
+                        f"{facts['state_dry_rate']:.0%}). Too few wells to "
+                        "compare with confidence.")
 
     if systems:
         a = _answer(
@@ -164,53 +181,53 @@ def water_source_answer(facts, R):
             ["Ask two local well drillers what they find in this area before "
              "you buy. Widening the well search in the sidebar may help.",
              cost_text], tab="Water")
-    status = "check" if dry_text else "good"
-    return _answer(
-        q, status,
-        "With a private well — no public water system serves this spot.",
-        [well_text, dry_text, cost_text], tab="Water")
+    status = "check" if (low_yield or small or dry_high) else "good"
+    headline = ("With a private well, but nearby wells produce little water."
+                if low_yield else
+                "Probably with a private well, but nearby data is limited."
+                if small else
+                "With a private well — no public water system serves this "
+                "spot.")
+    a = _answer(q, status, headline,
+                [well_text, low_yield, dry_text, small, cost_text],
+                tab="Water")
+    if low_yield:
+        a["risk_text"] = ("Low well yield: nearby wells typically produce "
+                          f"about {facts['yield_gpm']:,.0f} gallons a minute")
+    return a
 
 
 def water_quality_answer(facts):
     q = "Is the water safe to drink?"
-    quality = facts.get("quality")
-    if not quality or quality["table"].empty:
-        return _answer(q, "unknown", "No lab-tested wells nearby.",
-                       ["Test any well on the property, or a new one, for "
-                        "bacteria, nitrate and arsenic before drinking it."],
-                       tab="Water")
-    table = quality["table"].sort_values("_share", ascending=False)
-    worst = table.iloc[0]
-    share = float(worst["_share"])
-    name = site_report.PLAIN_NAMES.get(worst["Constituent"],
-                                       worst["Constituent"])
-    if share >= 0.2:
-        others = [site_report.PLAIN_NAMES.get(c, c)
-                  for c, s in zip(table["Constituent"][1:],
-                                  table["_share"][1:]) if s >= 0.2]
-        return _answer(
-            q, "problem" if share >= 0.5 else "check",
-            f"Plan on treatment for {name}"
-            + (f" (and {', '.join(others)})" if others else "") + ".",
-            [f"{share:.0%} of tested wells within {quality['search_mi']} mi "
-             f"were over the drinking-water limit for {name}. Treatment "
-             "systems for a home typically cost a few thousand dollars plus "
-             "upkeep."], tab="Water")
-    return _answer(
-        q, "good", "Nearby lab tests look normal.",
-        [f"Arsenic, nitrate, fluoride and salt were mostly under drinking-"
-         f"water limits in tested wells within {quality['search_mi']} mi. "
-         "Still test the well on this property."], tab="Water")
+    f = site_report.quality_finding(facts)
+    return _answer(q, f["status"], f["headline"], f["details"], tab="Water")
 
 
 def water_future_answer(facts):
     q = "Will the water last?"
     trend = facts.get("trend")
     if not trend:
-        return _answer(q, "unknown",
-                       "No long-term monitored wells nearby.",
-                       ["Ask the groundwater district whether levels are "
-                        "falling in this area."], tab="Water")
+        M = facts.get("monitoring") or {}
+        aquifers = M.get("aquifers") or []
+        where = f" in the {and_list(aquifers)}" if aquifers else ""
+        if M.get("chart_wells"):
+            headline = f"Too few monitored wells{where} to call a trend."
+        else:
+            headline = f"No long-term monitored wells{where} nearby."
+        details = []
+        if M.get("other_wells"):
+            details.append(
+                f"{plural(M['other_wells'], 'monitored well')} in other "
+                f"aquifers ({and_list(M['other_aquifers'])}) "
+                f"{word(M['other_wells'], 'is', 'are')} within "
+                f"{M['search_mi']:g} mi, but "
+                f"{word(M['other_wells'], 'it doesn’t', 'they don’t')} track"
+                " the water a well here would draw.")
+        details.append(water_context.monitoring_rule_text(
+            M.get("search_mi")))
+        details.append("Ask the groundwater district whether levels are "
+                       "falling in this area.")
+        return _answer(q, "unknown", headline, details, tab="Water")
     details = [trend["detail"]]
     margin = facts.get("margin_years")
     if trend["kind"] in ("falling", "mixed") and margin and margin < 100:
@@ -618,17 +635,9 @@ def checklist(facts, R, N, checks=None):
             "Ask what a new home well needs here (registration, spacing, "
             "permits, fees), and whether water levels are falling.",
             _contact_text(contact) or "See the Rules & contacts tab"))
-    quality = facts.get("quality")
-    if quality and not quality["table"].empty:
-        bad = quality["table"][quality["table"]["_share"] >= 0.2]
-        if not bad.empty:
-            names = ", ".join(site_report.PLAIN_NAMES.get(c, c)
-                              for c in bad["Constituent"])
-            items.append((
-                f"Test the water for {names}",
-                "Nearby wells often exceed the limit. If the property has a "
-                "well, test it before closing; otherwise budget for "
-                "treatment.", "An accredited water lab (TCEQ list)"))
+    water_todo = site_report.quality_finding(facts)["todo"]
+    if water_todo:
+        items.append(water_todo)
     finding = edwards_finding(R)
     if finding and finding["todo"]:
         items.append(finding["todo"])

@@ -8,9 +8,10 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from wording import plural, sentence_list
+from wording import and_list, plural, sentence_list
 
 import water_context
+import water_rules
 from costs.config import load_config
 from costs.estimate import well_cost_range, well_depth_range
 from costs.inputs import inputs_from_results
@@ -102,6 +103,8 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
                         if len(depths) >= 10 else None),
         "level_ft": float(levels.median()) if len(levels) else None,
         "yield_gpm": float(yields.median()) if len(yields) else None,
+        "yield_reports": int(len(yields)),
+        "dry_holes": int(supply["plugged_within_48h"].sum()),
         "water_column_ft": (float(column.median())
                             if len(column) >= 10 else None),
         "dry_rate": dry_rate, "state_dry_rate": state_dry_rate,
@@ -128,15 +131,28 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
     facts["pct_yield"] = percentile(dists["yield"], facts["yield_gpm"])
 
     facts["regulation"] = facts["quality"] = facts["monitored"] = None
+    facts["aquifer_match"] = facts["monitoring"] = None
     facts["parcel"] = facts["oil_gas"] = None
     facts["rules"] = None
     if water_context.available():
         try:
             facts["regulation"] = water_context.regulation_facts(lat, lon)
-            table, search = water_context.quality_table(lat, lon, radius)
-            facts["quality"] = {"table": table, "search_mi": search}
-            facts["monitored"] = water_context.monitored_summary(lat, lon,
-                                                                 radius)
+            match = water_context.local_aquifers(lat, lon, radius, depths)
+            facts["aquifer_match"] = match
+            aquifers = match["aquifers"] or None
+            table, search = water_context.quality_table(lat, lon, radius,
+                                                        aquifers=aquifers)
+            others = (water_context.quality_table(
+                lat, lon, radius, aquifers=aquifers, other=True)[0]
+                if aquifers else pd.DataFrame())
+            facts["quality"] = {"table": table, "search_mi": search,
+                                "aquifers": match["aquifers"],
+                                "other": others}
+            monitoring = water_context.monitoring(lat, lon, radius,
+                                                  aquifers)
+            facts["monitored"] = monitoring["summary"]
+            facts["monitoring"] = {k: v for k, v in monitoring.items()
+                                   if k not in ("summary", "chart_levels")}
             rules, _ = water_context.load_gcd_rules()
             gcds = facts["regulation"]["gcds"]
             facts["rules"] = rules.get(gcds[0]) if gcds else None
@@ -164,6 +180,131 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
 
 
 # ---------------------------------------------------------
+# WATER QUALITY: one finding for the card, verdict, checklist and report
+# ---------------------------------------------------------
+
+LAB = "An accredited water lab (TCEQ list)"
+
+
+def _plain(constituent):
+    return PLAIN_NAMES.get(constituent, constituent)
+
+
+def quality_finding(facts):
+    """Lab-sample result in plain words, scaled to how many wells were
+    sampled and from which aquifer. Returns a dict: status, headline,
+    details, todo (checklist item or None), level ('often' | 'some' |
+    'limited' | 'ok' | 'none')."""
+    quality = facts.get("quality") or {}
+    table = quality.get("table")
+    aquifers = quality.get("aquifers") or []
+    search = quality.get("search_mi")
+    which = (f"the {and_list(aquifers)}" if aquifers else None)
+    context = []
+    other = quality.get("other")
+    if other is not None and not other.empty and (other["_above"] > 0).any():
+        hits = other[other["_above"] > 0]
+        names = and_list(sorted({a for row in hits["_aquifers"]
+                                 for a in row}))
+        first, last = int(hits["_first"].min()), int(hits["_last"].max())
+        parts = [f"{int(r['_above'])} of {int(r['_n'])} over the "
+                 f"{_plain(r['Constituent'])} limit"
+                 for _, r in hits.iterrows()]
+        context.append(
+            f"Other aquifers nearby ({names}; samples "
+            f"{water_rules.years_text(first, last)}): {and_list(parts)}. A "
+            "well on this tract probably wouldn't draw from them.")
+    caveat = (None if aquifers or table is None or table.empty else
+              "We couldn't tell which aquifer local wells tap, so these "
+              "samples may come from a different one.")
+    test_all = ("Test any well on the property, or a new one, for bacteria, "
+                "nitrate and arsenic before drinking it.")
+    if table is None or table.empty:
+        headline = (f"No lab samples from {which} (the aquifer local wells "
+                    "tap) nearby." if which else "No lab-tested wells nearby.")
+        return {"status": "unknown", "level": "none", "headline": headline,
+                "details": [test_all] + context, "todo": None}
+
+    rows = []
+    for _, r in table.iterrows():
+        row = water_context.quality_row(r)
+        row["name"] = _plain(r["Constituent"])
+        row["limit"] = r["Limit"]
+        row["call"] = water_rules.quality_call(row["n"], row["above"])
+        rows.append(row)
+    rows.sort(key=lambda r: -(r["above"] / r["n"]))
+    often = [r for r in rows if r["call"] == "often"]
+    some = [r for r in rows if r["call"] == "some"]
+    limited_hits = [r for r in rows if r["call"] == "limited" and r["above"]]
+    where = f" within {search} mi" if search else ""
+
+    def over(r):
+        return (f"{water_rules.sample_phrase(r)}{where} "
+                f"{water_rules.was_were(r['above'])} over the "
+                f"{r['name']} limit ({r['limit']}).")
+
+    if often or some:
+        flagged = often + some
+        names = and_list([r["name"] for r in flagged])
+        if often:
+            status, headline = "problem" if often[0]["above"] / often[0]["n"] \
+                >= 0.5 else "check", f"Plan on treatment for {names}."
+            detail_end = ("Treatment systems for a home typically cost a "
+                          "few thousand dollars plus upkeep.")
+            todo_detail = "Nearby wells often exceed the limit. "
+        else:
+            status = "check"
+            headline = f"Test for {names}: some nearby wells exceed the limit."
+            detail_end = ("If a test confirms it, home treatment typically "
+                          "costs a few thousand dollars plus upkeep.")
+            todo_detail = ""
+        details = [over(r) for r in flagged] + [detail_end, caveat] + context
+        todo = (f"Test the water for {names}",
+                todo_detail + over(flagged[0]) + " If the property has a well, "
+                "test it before closing; otherwise budget for treatment.",
+                LAB)
+        return {"status": status, "level": "often" if often else "some",
+                "headline": headline, "details": details, "todo": todo}
+
+    if all(r["call"] == "limited" for r in rows):
+        n = max(r["n"] for r in rows)
+        sample = rows[0] if not limited_hits else limited_hits[0]
+        span = water_rules.years_text(sample["first_year"],
+                                      sample["last_year"])
+        base = (f"Only {plural(n, 'well')} in "
+                f"{which or 'nearby aquifers'} {'was' if n == 1 else 'were'}"
+                f" lab-sampled{where} (samples {span}): too few to judge.")
+        if limited_hits:
+            names = and_list([r["name"] for r in limited_hits])
+            return {"status": "check", "level": "limited",
+                    "headline": f"Limited data — test the water for {names}.",
+                    "details": [base] + [over(r) for r in limited_hits]
+                    + [test_all, caveat] + context,
+                    "todo": (f"Test the water for {names}",
+                             "Limited data: " + over(limited_hits[0])
+                             + " Test any well before closing.", LAB)}
+        return {"status": "unknown", "level": "limited",
+                "headline": "Limited data — test the water.",
+                "details": [base + " None was over a drinking-water limit.",
+                            test_all, caveat] + context,
+                "todo": None}
+
+    n = max(r["n"] for r in rows)
+    first = min(r["first_year"] for r in rows)
+    last = max(r["last_year"] for r in rows)
+    details = [f"Arsenic, nitrate, fluoride and dissolved solids were mostly "
+               f"under drinking-water limits in {plural(n, 'sampled well')}"
+               f" in {which or 'nearby aquifers'}{where} (samples "
+               f"{water_rules.years_text(first, last)}). Still test the well "
+               "on this property."]
+    details += [over(r) for r in limited_hits] + [caveat] + context
+    return {"status": "good", "level": "ok",
+            "headline": "Nearby lab tests look normal.",
+            "details": details, "todo": None}
+
+
+
+# ---------------------------------------------------------
 # VERDICT
 # ---------------------------------------------------------
 
@@ -184,25 +325,10 @@ def verdict_lines(facts):
         lines.append(("❔", "Too few nearby wells to estimate depth to water.",
                       "Widen the search radius or ask a local driller."))
 
-    quality = facts.get("quality")
-    if quality and not quality["table"].empty:
-        table = quality["table"].sort_values("_share", ascending=False)
-        worst = table.iloc[0]
-        if worst["_share"] >= 0.2:
-            lines.append(("⚠️", f"Expect to treat for "
-                          f"{PLAIN_NAMES.get(worst['Constituent'], worst['Constituent'])}.",
-                          f"{worst['Above limit']} of lab-sampled wells within "
-                          f"{quality['search_mi']} mi exceeded the "
-                          f"{worst['Limit']} limit."))
-        else:
-            lines.append(("✅", "No common health-limit problems in nearby "
-                          "lab samples.",
-                          "Arsenic, nitrate, fluoride and dissolved solids "
-                          "were mostly under their limits. Still test a new "
-                          "well."))
-    else:
-        lines.append(("❔", "No nearby lab samples.",
-                      "Have a new well's water tested before drinking it."))
+    q = quality_finding(facts)
+    icon = {"often": "⚠️", "some": "⚠️", "ok": "✅"}.get(q["level"], "❔")
+    lines.append((icon, q["headline"],
+                  next((d for d in q["details"] if d), "")))
 
     trend = facts.get("trend")
     if trend:
@@ -283,18 +409,19 @@ def render_verdict(facts):
         )
 
 
+def percentile_parts(facts):
+    """Plain comparisons with Texas supply wells; a low percentile reads as
+    low ('Yield: lower than 97% of ...')."""
+    return [t for t in (water_rules.percentile_sentence(key, facts.get(key))
+                        for key in water_rules.PERCENTILE_WORDS) if t]
+
+
 def render_percentiles(facts):
-    parts = []
-    for key, label, word in [
-        ("pct_depth", "Well depth", "deeper than"),
-        ("pct_level", "Depth to water", "deeper than"),
-        ("pct_yield", "Yield", "higher than"),
-    ]:
-        if facts.get(key) is not None:
-            parts.append(f"{label}: {word} {facts[key]:.0%} of Texas "
-                         "water-supply wells")
+    parts = percentile_parts(facts)
     if parts:
-        st.caption(" · ".join(parts) + ".")
+        note = (" Based on few reports, so treat as rough."
+                if water_rules.is_small(facts.get("reports")) else "")
+        st.caption(" · ".join(parts) + "." + note)
 
 
 # ---------------------------------------------------------
@@ -358,9 +485,7 @@ def render_cost(facts):
         f"{d_high:,.0f} ft deep ({confidence} confidence: {note})."
     )
     extras = []
-    quality = facts.get("quality")
-    if quality and not quality["table"].empty and (
-            quality["table"]["_share"] >= 0.2).any():
+    if quality_finding(facts)["level"] in ("often", "some"):
         extras.append("water treatment (lab results above suggest it)")
     rules = facts.get("rules") or {}
     if rules.get("fields", {}).get("fees"):
@@ -464,7 +589,8 @@ def report_html(facts, cost=None, site_label=None):
     quality_html = ""
     quality = facts.get("quality")
     if quality and not quality["table"].empty:
-        qt = quality["table"].drop(columns="_share")
+        qt = quality["table"][[c for c in quality["table"].columns
+                                if not c.startswith("_")]]
         quality_html = (f"<h2>Lab water quality within "
                         f"{quality['search_mi']} mi</h2>"
                         + qt.to_html(index=False, border=0, escape=True))

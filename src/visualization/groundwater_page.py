@@ -22,6 +22,7 @@ from wording import period_comparison_note, plural, word
 
 import site_report
 import usage
+import water_rules
 from matching.parcel_index import find_parcel, normalize_id, parse_parcel_query
 from matching.parcels import parcel_for_address
 import water_context
@@ -585,6 +586,31 @@ def nearby(wells, lat, lon, radius, year_range, supply_only):
     }
 
 
+def _matched_aquifers(facts):
+    return ((facts or {}).get("aquifer_match") or {}).get("aquifers") or None
+
+
+def render_aquifer_note(facts):
+    match = (facts or {}).get("aquifer_match")
+    if not match:
+        return
+    if match["aquifers"]:
+        lo, hi = match["window"]
+        st.caption(
+            f"Aquifer: local driller wells most likely tap the "
+            f"{', '.join(match['aquifers'])}, judged from "
+            f"{plural(match['matched_wells'], 'state-recorded well')} within "
+            f"{match['search_mi']:g} mi drilled to similar depths "
+            f"({lo:,.0f}–{hi:,.0f} ft). Driller reports don't record the "
+            "aquifer, so this is an estimate. Lab samples and monitored "
+            "levels below use this aquifer.")
+    else:
+        st.caption("Aquifer: we couldn't tell which aquifer local wells "
+                   "tap (too few state-recorded wells at similar depths), "
+                   "so lab samples and monitored levels below may come "
+                   "from a different one.")
+
+
 def render_water_details(wells, lith, N, facts, lat, lon, radius,
                          year_range):
     """Everything about water at the site: wells, geology, cost, quality,
@@ -633,19 +659,31 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
              "roughly 5–10 gpm. Most tests are short estimates, not pump "
              f"tests ({plural(len(yields), 'report')}).",
     )
+    dry_k = int(supply_near["plugged_within_48h"].sum())
+    dry_n = len(supply_near)
+    small = water_rules.is_small(dry_n)
+    interval = water_rules.wilson_interval(dry_k, dry_n)
     c5.metric(
         "Dry holes",
-        f"{dry_rate:.1%}" if dry_rate is not None else "—",
+        (f"{dry_k} of {dry_n}" if small else f"{dry_rate:.1%}")
+        if dry_rate is not None else "—",
         delta=(
+            "limited data" if small else
             f"{(dry_rate - state_dry_rate) * 100:+.1f} pts vs Texas"
-            if dry_rate is not None else None
-        ),
-        delta_color="inverse",
+        ) if dry_rate is not None else None,
+        delta_color="off" if small else "inverse",
         help="Share of nearby water wells the driller plugged within 48 "
              "hours of drilling, which usually means a dry or unusable "
-             f"hole. Statewide: {state_dry_rate:.1%}.",
+             f"hole. Statewide: {state_dry_rate:.1%}."
+             + (f" 90% range for this area: {interval[0]:.0%}–"
+                f"{interval[1]:.0%} (Wilson interval on {dry_k} of {dry_n})."
+                if interval else ""),
     )
     site_report.render_percentiles(facts)
+    render_aquifer_note(facts)
+    note = water_rules.small_sample_note(len(near))
+    if note:
+        st.caption(note)
 
     st.divider()
     left, right = st.columns([3, 2])
@@ -661,14 +699,16 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     st.divider()
     if water_context.available():
         water_context.render_water_quality(
-            lat, lon, radius, near["injurious_constituents"].dropna()
+            lat, lon, radius, near["injurious_constituents"].dropna(),
+            aquifers=_matched_aquifers(facts),
         )
     else:
         render_problem_water(near)
 
     st.divider()
     if water_context.available():
-        water_context.render_monitored_levels(lat, lon, radius)
+        water_context.render_monitored_levels(
+            lat, lon, radius, aquifers=_matched_aquifers(facts))
         st.divider()
     render_local_level_trend(near, year_range)
 

@@ -20,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT / "src") not in sys.path:
     sys.path.insert(0, str(ROOT / "src"))
 from matching.parcels import identify_parcel  # noqa: E402
+import water_rules  # noqa: E402
+from wording import and_list, plural  # noqa: E402
 from common import (  # noqa: E402
     CHART_CONFIG,
     SEQUENTIAL,
@@ -96,6 +98,12 @@ def load_gcd_directory():
 @st.cache_data(show_spinner="Loading lab results…")
 def load_quality():
     return pd.read_csv(_require(CTX / "gwdb_quality.csv"),
+                       dtype={"state_well_number": str})
+
+
+@st.cache_data(show_spinner="Loading well records…")
+def load_gwdb_wells():
+    return pd.read_csv(_require(CTX / "gwdb_wells.csv"),
                        dtype={"state_well_number": str})
 
 
@@ -340,68 +348,126 @@ def render_parcel(lat, lon, in_gcd):
 # SITE CHECK: WATER QUALITY (lab samples)
 # ---------------------------------------------------------
 
-def quality_table(lat, lon, radius, include_old=False):
+def local_aquifers(lat, lon, radius, depths):
+    """Which aquifer(s) local driller wells most likely tap, by matching
+    their depths to GWDB wells nearby (water_rules.match_aquifers)."""
+    search = max(radius, MIN_QUALITY_RADIUS_MI)
+    near = _near(load_gwdb_wells(), lat, lon, search)
+    match = water_rules.match_aquifers(
+        list(depths), zip(near["aquifer"], near["well_depth_ft"]))
+    match["search_mi"] = search
+    return match
+
+
+def _split_by_aquifer(near, aquifers, other):
+    if not aquifers:
+        return near
+    mask = near["aquifer"].isin(aquifers)
+    return near[~mask] if other else near[mask]
+
+
+def quality_table(lat, lon, radius, include_old=False, aquifers=None,
+                  other=False):
     """Latest lab result per nearby GWDB well, summarized per constituent.
-    Returns (table with a numeric '_share' above the limit, search radius)."""
+    aquifers: keep only samples from these aquifers (other=True keeps the
+    rest instead). Returns (table, search radius). The table has display
+    columns plus private ones: _share, _n, _above, _first, _last,
+    _aquifers."""
     search = max(radius, MIN_QUALITY_RADIUS_MI)
     near = _near(load_quality(), lat, lon, search)
     if not include_old:
         near = near[near["sample_year"] >= QUALITY_SINCE]
+    near = _split_by_aquifer(near, aquifers, other)
     rows = []
     for constituent, (limit, unit, basis) in LIMITS.items():
         part = near[near["constituent"] == constituent]
         if part.empty:
             continue
         above = part[(part["value"] > limit) & ~part["below_detection"]]
+        names = part["aquifer"].fillna("Unassigned").value_counts()
+        first, last = (int(part["sample_year"].min()),
+                       int(part["sample_year"].max()))
         rows.append({
             "Constituent": constituent,
             "Wells sampled": len(part),
             "Typical": f"{part['value'].median():,.1f} {unit}",
-            "Above limit": f"{len(above)} ({len(above) / len(part):.0%})",
+            "Above limit": f"{len(above)} of {len(part)}",
             "Limit": f"{limit:,.0f} {unit}",
             "Nearest above limit": (
                 f"{above['distance_mi'].min():.1f} mi"
                 if not above.empty else "—"
             ),
-            "Latest sample": int(part["sample_year"].max()),
+            "Sample years": water_rules.years_text(first, last),
+            "Aquifers": ", ".join(names.index[:3]),
             "_share": len(above) / len(part),
+            "_n": len(part), "_above": len(above),
+            "_first": first, "_last": last,
+            "_aquifers": list(names.index),
+            "_above_aquifers": sorted(
+                above["aquifer"].fillna("Unassigned").unique()),
         })
     return pd.DataFrame(rows), search
 
 
-def render_water_quality(lat, lon, radius, driller_flags):
+def quality_row(row):
+    """A table row as the dict water_rules.sample_phrase expects."""
+    return {"n": int(row["_n"]), "above": int(row["_above"]),
+            "first_year": row["_first"], "last_year": row["_last"],
+            "aquifers": list(row["_aquifers"])}
+
+
+def render_water_quality(lat, lon, radius, driller_flags, aquifers=None):
     st.subheader("Water quality from lab samples nearby")
     include_old = st.toggle(f"Include samples before {QUALITY_SINCE}",
                             value=False, key="gw_quality_old")
     try:
-        table, search = quality_table(lat, lon, radius, include_old)
+        table, search = quality_table(lat, lon, radius, include_old,
+                                      aquifers)
+        others, _ = (quality_table(lat, lon, radius, include_old, aquifers,
+                                   other=True)
+                     if aquifers else (pd.DataFrame(), search))
     except FileNotFoundError as exc:
         st.caption(str(exc))
         return
 
+    which = (f"the {and_list(aquifers)} (the aquifer local driller "
+             "wells most likely tap, judged by depth)" if aquifers else
+             "any aquifer (we couldn't tell which one local wells tap)")
     if table.empty:
         st.info(
-            f"No TWDB lab samples within {search} mi"
+            f"No TWDB lab samples from {which} within {search} mi"
             f"{'' if include_old else f' since {QUALITY_SINCE}'}."
         )
     else:
-        st.dataframe(table.drop(columns="_share"), hide_index=True,
-                     width="stretch")
+        st.markdown(f"Wells in {which}:")
+        st.dataframe(table[[c for c in table.columns
+                            if not c.startswith("_")]],
+                     hide_index=True, width="stretch")
         worst = table.sort_values("_share", ascending=False).iloc[0]
-        if worst["_share"] >= 0.2:
+        row = quality_row(worst)
+        call = water_rules.quality_call(row["n"], row["above"])
+        if call in ("often", "some"):
             st.warning(
-                f"{worst['Constituent']}: {worst['Above limit']} of sampled "
-                f"wells within {search} mi exceeded "
+                f"{worst['Constituent']}: "
+                f"{water_rules.sample_phrase(row)} exceeded "
                 f"{worst['Limit']}. Test a new well for it."
             )
-        st.caption(
-            f"Latest TWDB Groundwater Database result per well within "
-            f"{search} mi (search widened to at least "
-            f"{MIN_QUALITY_RADIUS_MI} mi because lab-sampled wells are "
-            "sparse). Limits: arsenic, nitrate, fluoride = EPA drinking-water "
-            "limits; dissolved solids (TDS) = Texas secondary standard. "
-            "Sampled wells may tap a different aquifer or depth than yours."
-        )
+    if not others.empty:
+        st.markdown("Other aquifers nearby (shown for context; a well on "
+                    "this tract probably wouldn't draw from them):")
+        st.dataframe(others[[c for c in others.columns
+                             if not c.startswith("_")]],
+                     hide_index=True, width="stretch")
+    st.caption(
+        f"Latest TWDB Groundwater Database result per well within "
+        f"{search} mi (search widened to at least "
+        f"{MIN_QUALITY_RADIUS_MI} mi because lab-sampled wells are "
+        "sparse). Limits: arsenic, nitrate, fluoride = EPA drinking-water "
+        "limits; dissolved solids (TDS) = Texas secondary standard. "
+        f"With fewer than {water_rules.rule('quality.min_wells')} sampled "
+        "wells we call the data limited. Samples can be decades old; see "
+        "the sample years."
+    )
 
     if len(driller_flags):
         counts = (
@@ -421,20 +487,62 @@ def render_water_quality(lat, lon, radius, driller_flags):
 MONITOR_SPAN_YEARS = 16
 
 
-def monitored_summary(lat, lon, radius):
-    """Same wells measured in both periods, near the site."""
-    search = max(radius, MIN_MONITOR_RADIUS_MI)
-    near_change = _near(load_level_change(), lat, lon, search)
-    if len(near_change) < 3:
-        return None
-    median = float(near_change["change_ft"].median())
-    return {
-        "wells": len(near_change),
-        "median_change_ft": median,
-        "rate_ft_per_year": median / MONITOR_SPAN_YEARS,
-        "declined_share": float((near_change["change_ft"] > 0).mean()),
-        "search_mi": search,
-    }
+def monitoring(lat, lon, radius, aquifers=None):
+    """The one rule for monitored wells, used by both the card and the
+    chart: GWDB wells within the search radius, in the aquifer(s) local
+    wells tap when known. The trend needs min_trend_wells measured in both
+    periods; the chart draws wells with min_chart_readings since 2000."""
+    search = max(radius, water_rules.rule("monitoring.radius_mi"))
+    change = _near(load_level_change(), lat, lon, search)
+    levels = _near(load_levels(), lat, lon, search)
+    levels = levels[levels["decimal_year"] >= 2000]
+    in_change = _split_by_aquifer(change, aquifers, other=False)
+    in_levels = _split_by_aquifer(levels, aquifers, other=False)
+    counts = in_levels.groupby("state_well_number", observed=True).size()
+    chart = counts[counts >= water_rules.rule(
+        "monitoring.min_chart_readings")].sort_values(ascending=False)
+    summary = None
+    if len(in_change) >= water_rules.rule("monitoring.min_trend_wells"):
+        median = float(in_change["change_ft"].median())
+        summary = {
+            "wells": len(in_change),
+            "median_change_ft": median,
+            "rate_ft_per_year": median / MONITOR_SPAN_YEARS,
+            "declined_share": float((in_change["change_ft"] > 0).mean()),
+            "search_mi": search,
+            "aquifers": list(aquifers or []),
+        }
+    other_change = _split_by_aquifer(change, aquifers, other=True) \
+        if aquifers else change.iloc[0:0]
+    other_levels = _split_by_aquifer(levels, aquifers, other=True) \
+        if aquifers else levels.iloc[0:0]
+    other_ids = set(other_change["state_well_number"]) | set(
+        other_levels["state_well_number"])
+    other_names = sorted(
+        set(other_change["aquifer"].dropna().astype(str))
+        | set(other_levels["aquifer"].dropna().astype(str)))
+    return {"summary": summary, "search_mi": search,
+            "aquifers": list(aquifers or []),
+            "trend_wells": len(in_change),
+            "chart_wells": list(chart.index[:6]),
+            "chart_levels": in_levels[in_levels["state_well_number"]
+                                      .isin(chart.index[:6])],
+            "other_wells": len(other_ids), "other_aquifers": other_names}
+
+
+def monitoring_rule_text(search_mi=None):
+    search_mi = search_mi or water_rules.rule("monitoring.radius_mi")
+    return (f"Monitored wells: TWDB wells within {search_mi:g} mi in the "
+            "aquifer local wells tap (when we can tell). A trend needs at "
+            f"least {water_rules.rule('monitoring.min_trend_wells')} wells "
+            "measured in both 2001–2010 and 2017–2026; the chart shows wells "
+            f"with at least {water_rules.rule('monitoring.min_chart_readings')}"
+            " readings since 2000.")
+
+
+def monitored_summary(lat, lon, radius, aquifers=None):
+    """Same wells measured in both periods, near the site (or None)."""
+    return monitoring(lat, lon, radius, aquifers)["summary"]
 
 
 # Water-level trend thresholds. Both signals must agree for a confident
@@ -476,8 +584,10 @@ def water_level_trend(monitored, margin_years=None):
         else:
             headline = "Mixed signals on water levels."
     direction = "deeper" if change > 0 else "shallower"
-    detail = (f"In {monitored['wells']} state-monitored wells within "
-              f"{monitored['search_mi']} mi, water is typically "
+    aquifers = monitored.get("aquifers") or []
+    where = f" in the {and_list(aquifers)}" if aquifers else ""
+    detail = (f"In {monitored['wells']} state-monitored wells{where} within "
+              f"{monitored['search_mi']:g} mi, water is typically "
               f"{abs(change):,.0f} ft {direction} now than in 2001–2010, "
               f"and {share:.0%} of those wells declined.")
     return {"kind": kind, "status": status, "headline": headline,
@@ -510,39 +620,39 @@ def regulation_facts(lat, lon):
     }
 
 
-def render_monitored_levels(lat, lon, radius):
+def render_monitored_levels(lat, lon, radius, aquifers=None):
     st.subheader("Monitored water levels nearby")
-    search = max(radius, MIN_MONITOR_RADIUS_MI)
     try:
-        levels = load_levels()
-        change = load_level_change()
+        M = monitoring(lat, lon, radius, aquifers)
     except FileNotFoundError as exc:
         st.caption(str(exc))
         return
+    where = (f"in the {and_list(M['aquifers'])} " if M["aquifers"]
+             else "")
+    other = (f" {plural(M['other_wells'], 'monitored well')} in other "
+             f"aquifers ({and_list(M['other_aquifers'])}) "
+             f"{'is' if M['other_wells'] == 1 else 'are'} not used: they "
+             "don't track the water a well here would draw."
+             if M["other_wells"] else "")
 
-    near_change = _near(change, lat, lon, search)
-    near_levels = _near(levels, lat, lon, search)
-    near_levels = near_levels[near_levels["decimal_year"] >= 2000]
-    counts = near_levels.groupby("state_well_number").size()
-    long_records = counts[counts >= 8].sort_values(ascending=False).head(6)
-
-    if long_records.empty and near_change.empty:
-        st.info(f"No TWDB-monitored wells with repeated measurements within "
-                f"{search} mi.")
-        return
-
-    trend = water_level_trend(monitored_summary(lat, lon, radius))
+    trend = water_level_trend(M["summary"])
     if trend:
         icon = {"good": "🟢", "check": "🟡", "problem": "🔴"}[trend["status"]]
         st.info(f"{icon} **{trend['headline']}** {trend['detail']}")
         st.caption(TREND_RULE_TEXT)
+    elif M["chart_wells"]:
+        st.info(f"Too few monitored wells {where}for a trend "
+                f"({M['trend_wells']} measured in both periods).")
+    else:
+        st.info(f"No state-monitored wells {where}with repeated "
+                f"measurements within {M['search_mi']:g} mi.{other}")
+        st.caption(monitoring_rule_text(M["search_mi"]))
+        return
 
-    if not long_records.empty:
-        shown = near_levels[
-            near_levels["state_well_number"].isin(long_records.index)
-        ].sort_values("decimal_year")
+    if M["chart_wells"]:
+        shown = M["chart_levels"].sort_values("decimal_year").copy()
         labels = (
-            shown.groupby("state_well_number")
+            shown.groupby("state_well_number", observed=True)
             .agg(aquifer=("aquifer", "first"), dist=("distance_mi", "first"))
         )
         shown["well"] = shown["state_well_number"].map(
@@ -550,7 +660,7 @@ def render_monitored_levels(lat, lon, radius):
                       f"{labels.loc[w, 'dist']:.1f} mi"
         )
         order = [shown.loc[shown["state_well_number"] == w, "well"].iloc[0]
-                 for w in long_records.index]
+                 for w in M["chart_wells"]]
         fig = px.line(
             shown, x="decimal_year", y="depth_ft", color="well",
             markers=True, category_orders={"well": order},
@@ -567,11 +677,9 @@ def render_monitored_levels(lat, lon, radius):
                           margin=dict(t=10, l=0, r=0, b=0))
         show_chart(fig)
     st.caption(
-        f"TWDB Groundwater Database measurements, the same wells measured "
-        f"over time (search radius at least {MIN_MONITOR_RADIUS_MI} mi). "
-        "Unlike the new-well chart below, this tracks real change in the "
-        "aquifer. Up to six wells with the longest records since 2000 are "
-        "drawn."
+        "TWDB Groundwater Database measurements, the same wells measured "
+        "over time. Unlike the new-well chart below, this tracks real change "
+        "in the aquifer. " + monitoring_rule_text(M["search_mi"]) + other
     )
 
 

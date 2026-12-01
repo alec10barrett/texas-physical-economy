@@ -24,3 +24,10 @@ def test_period_note_only_when_relevant():
     assert "10 years" in note(True, 5, 40, 40)     # range too short
     text = note(True, 25, 4, 30)
     assert "found 4 and 30" in text
+
+
+def test_and_list():
+    from wording import and_list
+    assert and_list([]) == ""
+    assert and_list(["Trinity"]) == "Trinity"
+    assert and_list(["a", "b", "c"]) == "a, b and c"

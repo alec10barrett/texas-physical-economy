@@ -11,6 +11,7 @@ Outputs (data/processed/water_context/):
   well_context.csv          per SDR report: district, aquifers, inside a water CCN
   gcd_directory.csv         district names and public contact details
   boundaries/*.geojson      boundaries rounded to ~100 m, for runtime lookup
+  gwdb_wells.csv            GWDB wells: aquifer, depth, use (no owner/driller)
   gwdb_quality.csv          latest TDS / nitrate / arsenic / fluoride per GWDB well
   gwdb_levels.csv           monitored depth-to-water measurements since 1980
   gwdb_level_change.csv     per monitored well: 2001–2010 vs 2017–2026 mean depth
@@ -22,6 +23,7 @@ Privacy: GWDB owner and driller names are never read.
 Run:
   python src/visualization/build_water_context.py
   python src/visualization/build_water_context.py --growth-only   # fast rerun
+  python src/visualization/build_water_context.py --wells-only    # GWDB well list
 """
 
 import json
@@ -162,8 +164,39 @@ def build_domestic_growth():
     )
 
 
+def build_gwdb_wells():
+    """GWDB well list: location, the aquifer TWDB assigned, depth and use.
+    Written to gwdb_wells.csv so the app can tell which aquifer local
+    driller wells tap (driller reports don't record it). No owner or driller
+    fields."""
+    main_wells = pd.read_csv(
+        GWDB / "WellMain.txt",
+        usecols=["StateWellNumber", "LatitudeDD", "LongitudeDD", "Aquifer",
+                 "WellDepth", "WellUse", "County"],
+        **READ_KW,
+    ).drop_duplicates("StateWellNumber")
+    main_wells["latitude"] = pd.to_numeric(main_wells["LatitudeDD"],
+                                           errors="coerce").round(3)
+    main_wells["longitude"] = pd.to_numeric(main_wells["LongitudeDD"],
+                                            errors="coerce").round(3)
+    main_wells["well_depth_ft"] = pd.to_numeric(main_wells["WellDepth"],
+                                                errors="coerce")
+    main_wells = main_wells.rename(columns={
+        "StateWellNumber": "state_well_number", "Aquifer": "aquifer",
+        "WellUse": "well_use", "County": "county",
+    })[["state_well_number", "latitude", "longitude", "aquifer",
+        "well_depth_ft", "well_use", "county"]]
+    stats["gwdb_wells"] = len(main_wells)
+    main_wells.to_csv(OUT / "gwdb_wells.csv", index=False)
+    return main_wells
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    if "--wells-only" in sys.argv:
+        build_gwdb_wells()
+        print(json.dumps(stats, indent=2))
+        return
     if "--growth-only" in sys.argv:
         build_domestic_growth()
         print(json.dumps(stats, indent=2))
@@ -225,24 +258,7 @@ def main():
     # -----------------------------------------------------
     # GWDB WELL LOCATIONS (no owner/driller fields)
     # -----------------------------------------------------
-    main_wells = pd.read_csv(
-        GWDB / "WellMain.txt",
-        usecols=["StateWellNumber", "LatitudeDD", "LongitudeDD", "Aquifer",
-                 "WellDepth", "WellUse", "County"],
-        **READ_KW,
-    ).drop_duplicates("StateWellNumber")
-    main_wells["latitude"] = pd.to_numeric(main_wells["LatitudeDD"],
-                                           errors="coerce").round(3)
-    main_wells["longitude"] = pd.to_numeric(main_wells["LongitudeDD"],
-                                            errors="coerce").round(3)
-    main_wells["well_depth_ft"] = pd.to_numeric(main_wells["WellDepth"],
-                                                errors="coerce")
-    main_wells = main_wells.rename(columns={
-        "StateWellNumber": "state_well_number", "Aquifer": "aquifer",
-        "WellUse": "well_use", "County": "county",
-    })[["state_well_number", "latitude", "longitude", "aquifer",
-        "well_depth_ft", "well_use", "county"]]
-    stats["gwdb_wells"] = len(main_wells)
+    main_wells = build_gwdb_wells()
 
     # -----------------------------------------------------
     # WATER QUALITY: latest result per well and constituent
