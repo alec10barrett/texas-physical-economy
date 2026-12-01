@@ -225,3 +225,15 @@ def test_steep_tract_prices_steep_work_and_tiny_share_reads_well():
     flat = items(est.estimate_homesite_costs(
         site(steep_share_15=0.001, steep_share_30=0.0), CFG))["slopes"]
     assert "less than 1%" in flat.based_on
+
+
+def test_public_methodology_has_no_file_paths():
+    from costs.config import assumptions_table, public_method_text, ROOT
+    rows = assumptions_table(CFG)
+    assert len(rows) >= 25
+    for row in rows:
+        assert "yaml" not in row["Source"] and "docs/" not in row["Source"]
+        assert row["Value"] and row["Assumption"]
+    text = public_method_text((ROOT / "docs/COST_METHOD.md").read_text())
+    for banned in ("yaml", "src/", "`"):
+        assert banned not in text

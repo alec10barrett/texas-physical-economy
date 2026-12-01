@@ -53,3 +53,49 @@ def validate(data):
 def load_config(path=CONFIG_PATH):
     data = yaml.safe_load(Path(path).read_text())
     return validate(data)
+
+
+GROUP_LABELS = {"water": "Water", "septic": "Septic", "electric": "Electric",
+                "driveway": "Driveway", "flood": "Flood", "slopes": "Slopes",
+                "survey": "Survey", "contingency": "Contingency",
+                "annual": "Every year"}
+UNIT_FORMATS = {"usd": "${:,.0f}", "usd_per_ft": "${:,.0f}/ft",
+                "usd_per_year": "${:,.0f}/yr",
+                "usd_per_pumping": "${:,.0f} per pumping",
+                "share_of_subtotal": "{:.0%}", "share_of_tract": "{:.0%}",
+                "years": "{:g} years", "ft": "{:,.0f} ft",
+                "acres": "{:g} acres", "reports": "{:,.0f} reports"}
+
+
+def assumptions_table(cfg=None):
+    """Rows for the public Methodology page: what each cost assumption is,
+    its value or range, whether it's a published price or our method
+    choice, and its source. No file paths."""
+    cfg = cfg or load_config()
+    rows = []
+    for group, label in GROUP_LABELS.items():
+        for _, entry in (cfg.get(group) or {}).items():
+            fmt = UNIT_FORMATS.get(entry["unit"], "{:,}")
+            value = (fmt.format(entry["value"]) if "value" in entry else
+                     f"{fmt.format(entry['low'])}–{fmt.format(entry['high'])}"
+                     if entry["low"] != entry["high"] else
+                     fmt.format(entry["low"]))
+            source = entry["source_url"]
+            rows.append({
+                "Area": label, "Assumption": entry["based_on"],
+                "Value": value,
+                "Type": ("Published price" if entry["kind"] == "price"
+                         else "Our method"),
+                "Source": (source if source.startswith("http")
+                           else "Explained in the cost method below"),
+            })
+    return rows
+
+
+def public_method_text(text):
+    """The cost method doc for the public page: no title, and config key
+    names shown as plain words ("`steep_share`" -> "steep share")."""
+    import re
+    text = re.sub(r"^# .*\n", "", text)
+    return re.sub(r"`([a-z_]+)`", lambda m: m.group(1).replace("_", " "),
+                  text)

@@ -1,9 +1,8 @@
 # How "Cost to make it buildable" is estimated
 
 One homesite: a house site with water, septic, power, a driveway, any flood
-or slope work, a boundary survey and a contingency. Every number comes from
-`config/costs.yaml`, which records a source URL for each price. The code is
-in `src/costs/` and has no Streamlit dependency.
+or slope work, a boundary survey and a contingency. Every number is one of
+our cost assumptions, and each published price has a source.
 
 Rules:
 - Every item is a range with a High, Medium or Low confidence and a

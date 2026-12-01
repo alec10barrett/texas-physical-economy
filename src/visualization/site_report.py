@@ -18,7 +18,7 @@ from matching.oilgas import nearby as oil_gas_nearby
 
 # Consumer cost-guide ranges for Texas residential wells (2026). Sources
 # disagree and vary by region and rock; they are defaults to edit, not quotes.
-# Well rates come from config/costs.yaml (each with a source URL); the
+# Well rates come from the cost config (each with a source URL); the
 # "Adjust rates" inputs can override them for this session.
 _WATER = load_config()["water"]
 COST_DEFAULTS = {
@@ -29,12 +29,8 @@ COST_DEFAULTS = {
     "pump_and_tank": (float(_WATER["pump_tank_electrical"]["low"]),
                       float(_WATER["pump_tank_electrical"]["high"])),
 }
-COST_SOURCE = (
-    "Rates from config/costs.yaml (drilling: "
-    + _WATER["drill_per_ft"]["source_url"] + "; casing: "
-    + _WATER["casing_per_ft"]["source_url"] + "; pump, tank and hookup: "
-    + _WATER["pump_tank_electrical"]["source_url"]
-    + "). Edit them with local quotes.")
+COST_SOURCE = ("Rates are our cost assumptions (see Terms & sources → "
+               "Methodology for each source). Edit them with local quotes.")
 OIL_GAS_MILES = 3.0
 PLAIN_NAMES = {"Arsenic": "arsenic", "Nitrate (as N)": "nitrate",
                "Fluoride": "fluoride", "TDS": "dissolved solids (salty taste)"}

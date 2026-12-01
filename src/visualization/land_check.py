@@ -833,7 +833,8 @@ def render_cards(answers):
 
 CONFIDENCE_ICON = {"High": "●●●", "Medium": "●●○", "Low": "●○○"}
 COST_NOTE = ("Ranges for one homesite, from published cost guides, tariffs "
-             "and agency data (sources in config/costs.yaml), applied to "
+             "and agency data (our cost assumptions are listed under Terms "
+             "& sources → Methodology), applied to "
              "this tract's records. Not quotes. Confidence: ●●● High, ●●○ "
              "Medium, ●○○ Low.")
 

@@ -11,6 +11,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import groundwater_page  # noqa: E402
 import land_check  # noqa: E402
+from costs.config import assumptions_table, public_method_text  # noqa: E402,E501
 import batch_page  # noqa: E402
 import features  # noqa: E402
 import water_context  # noqa: E402
@@ -2296,6 +2297,17 @@ elif page == "Terms & sources":
         st.markdown("#### Methodology")
         st.markdown(DATA_NOTE)
         st.markdown(water_context.TREND_RULE_TEXT)
+        st.markdown("#### Cost assumptions")
+        st.caption("Every number behind \"Cost to make it buildable\". "
+                   "Published prices come from the linked source; \"our "
+                   "method\" values are modeling choices explained below.")
+        st.dataframe(assumptions_table(), hide_index=True, width="stretch",
+                     column_config={"Source": st.column_config.LinkColumn(
+                         "Source", display_text="source")})
+        method_path = ROOT / "docs/COST_METHOD.md"
+        if method_path.exists():
+            with st.expander("How each cost line is estimated"):
+                st.markdown(public_method_text(method_path.read_text()))
     with terms_tab:
         st.markdown(terms_path.read_text() if terms_path.exists()
                     else "Terms not found.")
