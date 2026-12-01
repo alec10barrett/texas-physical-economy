@@ -631,8 +631,9 @@ def render_monitored_levels(lat, lon, radius, aquifers=None):
              else "")
     other = (f" {plural(M['other_wells'], 'monitored well')} in other "
              f"aquifers ({and_list(M['other_aquifers'])}) "
-             f"{'is' if M['other_wells'] == 1 else 'are'} not used: they "
-             "don't track the water a well here would draw."
+             f"{'is' if M['other_wells'] == 1 else 'are'} not used: "
+             f"{'it doesn’t' if M['other_wells'] == 1 else 'they don’t'} "
+             "track the water a well here would draw."
              if M["other_wells"] else "")
 
     trend = water_level_trend(M["summary"])

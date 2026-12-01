@@ -694,7 +694,21 @@ def render_lot_yield(R):
         with col.container(border=True):
             st.markdown(f"**{title}**")
             m1, m2 = st.columns(2)
-            m1.metric("Maximum lots", f"{info['max_lots']:,}")
+            low = R.get("private_low") if info is private else None
+            if low and low["max_lots"] < info["max_lots"]:
+                m1.metric("Lots (range)",
+                          f"{low['max_lots']:,}–{info['max_lots']:,}",
+                          help="Low end: "
+                               f"{low['roads_share']:.0%} of land for new "
+                               "roads"
+                               + (f" and {low['engineered_lot_acres']:.2f}-"
+                                  "acre lots that fit an engineered septic "
+                                  "spray area and its separation distances"
+                                  if low.get("engineered") is not False
+                                  else "")
+                               + ". See the homesites card for sources.")
+            else:
+                m1.metric("Maximum lots", f"{info['max_lots']:,}")
             m2.metric("Lot size", f"{info['lot_acres']:,.2f} ac")
             cite = (f" <span style='opacity:0.7'>"
                     f"({html.escape(info['binding_cite'], quote=False)})"
