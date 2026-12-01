@@ -8,7 +8,10 @@ import streamlit as st
 
 import sys
 
+# Page modules live next to this file; shared pure packages (costs,
+# matching, wording) live in src/.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import groundwater_page  # noqa: E402
 import land_check  # noqa: E402
 from costs.config import assumptions_table, public_method_text  # noqa: E402,E501
