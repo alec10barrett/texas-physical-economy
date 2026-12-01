@@ -1,0 +1,522 @@
+"""Site Check: one set of facts, used for the verdict card, the cost range,
+and the downloadable report, so every place says the same thing."""
+
+import html
+from datetime import date
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+
+import water_context
+from matching.oilgas import nearby as oil_gas_nearby
+
+# Consumer cost-guide ranges for Texas residential wells (2026). Sources
+# disagree and vary by region and rock; they are defaults to edit, not quotes.
+COST_DEFAULTS = {
+    "drill_per_ft": (25.0, 65.0),
+    "casing_per_ft": (6.0, 16.0),       # PVC casing, full depth
+    "pump_and_tank": (1200.0, 7000.0),
+}
+COST_SOURCE = (
+    "Defaults are rough Texas ranges from consumer cost guides "
+    "(e.g. welldrillingcosts.com and Angi cost guides, 2026), which disagree "
+    "with each other. Edit them with local quotes."
+)
+OIL_GAS_MILES = 3.0
+PLAIN_NAMES = {"Arsenic": "arsenic", "Nitrate (as N)": "nitrate",
+               "Fluoride": "fluoride", "TDS": "dissolved solids (salty taste)"}
+
+
+# ---------------------------------------------------------
+# STATEWIDE COMPARISONS
+# ---------------------------------------------------------
+
+@st.cache_data
+def state_distributions(wells):
+    supply = wells[wells["water_supply_use"] & (wells["year"] >= 2001)]
+    return {
+        "depth": np.sort(supply["total_depth_ft"].dropna().to_numpy()),
+        "level": np.sort(supply.loc[~supply["artesian"], "static_level_ft"]
+                         .dropna().to_numpy()),
+        "yield": np.sort(supply["yield_gpm"].dropna().to_numpy()),
+    }
+
+
+def percentile(sorted_values, value):
+    if value is None or pd.isna(value) or len(sorted_values) == 0:
+        return None
+    return float(np.searchsorted(sorted_values, value, side="right")
+                 / len(sorted_values))
+
+
+def ordinal(p):
+    n = int(round(p * 100))
+    suffix = "th" if 10 <= n % 100 <= 20 else {1: "st", 2: "nd", 3: "rd"}.get(
+        n % 10, "th")
+    return f"{n}{suffix}"
+
+
+# ---------------------------------------------------------
+# FACTS
+# ---------------------------------------------------------
+
+@st.cache_data(ttl=24 * 3600, show_spinner=False)
+def oil_gas_at(lat, lon, miles=OIL_GAS_MILES):
+    return oil_gas_nearby(lat, lon, miles=miles, timeout=15)
+
+
+def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
+    """Everything the verdict and report need, computed once."""
+    supply = near[near["water_supply_use"]]
+    levels = near.loc[~near["artesian"], "static_level_ft"].dropna()
+    depths = near["total_depth_ft"].dropna()
+    yields = near["yield_gpm"].dropna()
+    both = near.dropna(subset=["total_depth_ft", "static_level_ft"])
+    both = both[~both["artesian"]]
+    column = (both["total_depth_ft"] - both["static_level_ft"])
+    column = column[column >= 0]
+    dists = state_distributions(wells)
+
+    facts = {
+        "lat": lat, "lon": lon, "radius": radius, "county": county,
+        "reports": len(near), "supply_reports": len(supply),
+        "depth_ft": float(depths.median()) if len(depths) else None,
+        "depth_range": ((float(depths.quantile(.25)),
+                         float(depths.quantile(.75)))
+                        if len(depths) >= 10 else None),
+        "level_ft": float(levels.median()) if len(levels) else None,
+        "yield_gpm": float(yields.median()) if len(yields) else None,
+        "water_column_ft": (float(column.median())
+                            if len(column) >= 10 else None),
+        "dry_rate": dry_rate, "state_dry_rate": state_dry_rate,
+        "artesian": int(near["artesian"].sum()),
+        "dry_top_company": None,
+    }
+    dry = supply[supply["plugged_within_48h"]]["company_name"].value_counts()
+    if len(dry) and dry.sum() >= 3 and dry.iloc[0] / dry.sum() >= 0.7:
+        facts["dry_top_company"] = (dry.index[0], int(dry.iloc[0]),
+                                    int(dry.sum()))
+    facts["pct_depth"] = percentile(dists["depth"], facts["depth_ft"])
+    facts["pct_level"] = percentile(dists["level"], facts["level_ft"])
+    facts["pct_yield"] = percentile(dists["yield"], facts["yield_gpm"])
+
+    facts["regulation"] = facts["quality"] = facts["monitored"] = None
+    facts["parcel"] = facts["oil_gas"] = None
+    facts["rules"] = None
+    if water_context.available():
+        try:
+            facts["regulation"] = water_context.regulation_facts(lat, lon)
+            table, search = water_context.quality_table(lat, lon, radius)
+            facts["quality"] = {"table": table, "search_mi": search}
+            facts["monitored"] = water_context.monitored_summary(lat, lon,
+                                                                 radius)
+            rules, _ = water_context.load_gcd_rules()
+            gcds = facts["regulation"]["gcds"]
+            facts["rules"] = rules.get(gcds[0]) if gcds else None
+        except FileNotFoundError:
+            pass
+        try:
+            facts["parcel"] = water_context.parcel_at(round(lat, 5),
+                                                      round(lon, 5))
+        except Exception:  # parcel service unavailable
+            facts["parcel"] = None
+    try:
+        facts["oil_gas"] = oil_gas_at(round(lat, 4), round(lon, 4))
+    except Exception:  # RRC service unavailable
+        facts["oil_gas"] = None
+
+    monitored = facts["monitored"]
+    rate = monitored["rate_ft_per_year"] if monitored else None
+    facts["margin_years"] = (
+        facts["water_column_ft"] / rate
+        if rate and rate > 0.2 and facts["water_column_ft"] else None
+    )
+    return facts
+
+
+# ---------------------------------------------------------
+# VERDICT
+# ---------------------------------------------------------
+
+def verdict_lines(facts):
+    """(icon, headline, detail) tuples; icons carry status with words, never
+    color alone."""
+    lines = []
+    if facts["level_ft"] is not None and facts["reports"] >= 10:
+        detail = (f"Nearby wells were typically drilled to "
+                  f"{facts['depth_ft']:,.0f} ft")
+        if facts["yield_gpm"]:
+            detail += f" and produced about {facts['yield_gpm']:,.0f} gpm"
+        detail += f" ({facts['reports']:,} driller reports)."
+        lines.append(("💧", f"Water is likely at about "
+                      f"{facts['level_ft']:,.0f} ft below the surface.",
+                      detail))
+    else:
+        lines.append(("❔", "Too few nearby wells to estimate depth to water.",
+                      "Widen the search radius or ask a local driller."))
+
+    quality = facts.get("quality")
+    if quality and not quality["table"].empty:
+        table = quality["table"].sort_values("_share", ascending=False)
+        worst = table.iloc[0]
+        if worst["_share"] >= 0.2:
+            lines.append(("⚠️", f"Expect to treat for "
+                          f"{PLAIN_NAMES.get(worst['Constituent'], worst['Constituent'])}.",
+                          f"{worst['Above limit']} of lab-sampled wells within "
+                          f"{quality['search_mi']} mi exceeded the "
+                          f"{worst['Limit']} limit."))
+        else:
+            lines.append(("✅", "No common health-limit problems in nearby "
+                          "lab samples.",
+                          "Arsenic, nitrate, fluoride and dissolved solids "
+                          "were mostly under their limits. Still test a new "
+                          "well."))
+    else:
+        lines.append(("❔", "No nearby lab samples.",
+                      "Have a new well's water tested before drinking it."))
+
+    monitored = facts.get("monitored")
+    if monitored:
+        change = monitored["median_change_ft"]
+        if change > 5:
+            detail = (f"Monitored wells nearby are about {change:,.0f} ft "
+                      f"deeper than in 2001–2010 "
+                      f"(~{monitored['rate_ft_per_year']:.1f} ft/yr; "
+                      f"{monitored['declined_share']:.0%} declined).")
+            if facts["water_column_ft"]:
+                detail += (f" A typical well here has about "
+                           f"{facts['water_column_ft']:,.0f} ft of water "
+                           "above its bottom")
+                if facts["margin_years"]:
+                    detail += (f"; at that rate the water level would reach "
+                               f"the bottom in about "
+                               f"{facts['margin_years']:,.0f} years")
+                detail += (". The pump sits above the bottom, so the usable "
+                           "margin is smaller, and local pumping can lower "
+                           "water faster than the area trend.")
+            lines.append(("📉", "The aquifer is declining here.", detail))
+        elif change < -5:
+            lines.append(("📈", "Water levels have risen here.",
+                          f"Monitored wells are about {-change:,.0f} ft "
+                          "shallower than in 2001–2010."))
+        else:
+            lines.append(("➖", "Water levels have held roughly steady.",
+                          "Monitored wells are within 5 ft of their "
+                          "2001–2010 levels."))
+
+    if facts["dry_rate"] is not None and facts["state_dry_rate"]:
+        ratio = facts["dry_rate"] / facts["state_dry_rate"]
+        if ratio >= 1.5:
+            detail = (f"{facts['dry_rate']:.1%} of nearby water wells were "
+                      f"plugged within 48 hours (Texas: "
+                      f"{facts['state_dry_rate']:.1%}).")
+            if facts.get("dry_top_company"):
+                name, n, total = facts["dry_top_company"]
+                detail += (f" {n} of {total} came from one company "
+                           f"({name}), so part of this may be one driller's "
+                           "practice rather than ground conditions.")
+            lines.append(("⚠️", "Dry holes are more common than usual here.",
+                          detail))
+
+    regulation = facts.get("regulation")
+    parcel = facts.get("parcel")
+    if regulation is not None:
+        acres = parcel.get("acres") if parcel else None
+        if regulation["gcds"]:
+            gcd = regulation["gcds"][0]
+            if acres and acres > water_context.EXEMPT_ACRES:
+                detail = (f"The {acres:,.1f}-acre tract qualifies for the "
+                          "state's home-well permit exemption, but the "
+                          "district can still require registration and "
+                          "spacing.")
+            elif acres:
+                detail = (f"The {acres:,.1f}-acre tract is too small for the "
+                          "state's automatic exemption, so the district's "
+                          "permit rules decide.")
+            else:
+                detail = "Check the district's registration and spacing rules."
+            lines.append(("🏛️", f"{gcd}'s rules apply.", detail))
+        else:
+            lines.append(("🏛️", "No groundwater district covers this site.",
+                          "No district permit is needed; state well "
+                          "standards still apply."))
+        if regulation["systems"]:
+            lines.append(("🚰", "A public water system serves this area.",
+                          f"{regulation['systems'][0].title()}: ask about "
+                          "a connection before drilling."))
+        else:
+            lines.append(("🚰", "No public water system serves this point.",
+                          "A private well is likely the only option."))
+
+    oil_gas = facts.get("oil_gas")
+    if oil_gas and oil_gas["counts"].get("Injection / disposal"):
+        n = oil_gas["counts"]["Injection / disposal"]
+        lines.append(("🛢️", f"{n} injection or disposal well(s) within "
+                      f"{oil_gas['miles']:.0f} mi.",
+                      f"Nearest about {oil_gas['nearest_injection_mi']} mi "
+                      "away (Railroad Commission records)."))
+    return lines
+
+
+def render_verdict(facts):
+    with st.container(border=True):
+        st.markdown("#### Bottom line for this site")
+        for icon, headline, detail in verdict_lines(facts):
+            st.markdown(f"{icon} **{headline}** {detail}")
+        st.caption(
+            "Summarized from public records near this point; details and "
+            "sources are below. Not a substitute for a driller's assessment "
+            "or a water test."
+        )
+
+
+def render_percentiles(facts):
+    parts = []
+    for key, label, word in [
+        ("pct_depth", "Well depth", "deeper than"),
+        ("pct_level", "Depth to water", "deeper than"),
+        ("pct_yield", "Yield", "higher than"),
+    ]:
+        if facts.get(key) is not None:
+            parts.append(f"{label}: {word} {facts[key]:.0%} of Texas "
+                         "water-supply wells")
+    if parts:
+        st.caption(" · ".join(parts) + ".")
+
+
+# ---------------------------------------------------------
+# COST
+# ---------------------------------------------------------
+
+def current_rates():
+    """Rates from the 'Adjust rates' inputs if the user changed them, else
+    the defaults (so the report matches what the page shows)."""
+    rates = {}
+    for key, (low, high) in COST_DEFAULTS.items():
+        lo = st.session_state.get(f"gw_cost_{key}_low", low)
+        hi = st.session_state.get(f"gw_cost_{key}_high", high)
+        rates[key] = (lo, max(lo, hi))
+    return rates
+
+
+def cost_range(depth_range, rates):
+    low_d, high_d = depth_range
+    low = low_d * (rates["drill_per_ft"][0] + rates["casing_per_ft"][0]) \
+        + rates["pump_and_tank"][0]
+    high = high_d * (rates["drill_per_ft"][1] + rates["casing_per_ft"][1]) \
+        + rates["pump_and_tank"][1]
+    return low, high
+
+
+def render_cost(facts):
+    st.markdown("**Rough all-in cost**")
+    if not facts.get("depth_range"):
+        st.caption("Too few nearby depth reports for a cost range.")
+        return None
+    with st.expander("Adjust rates", expanded=False):
+        rates = {}
+        for key, label, step in [
+            ("drill_per_ft", "Drilling, $/ft", 5.0),
+            ("casing_per_ft", "Casing, $/ft", 1.0),
+            ("pump_and_tank", "Pump and pressure tank, $", 250.0),
+        ]:
+            low_default, high_default = COST_DEFAULTS[key]
+            c1, c2 = st.columns(2)
+            low = c1.number_input(f"{label} low", value=low_default,
+                                  min_value=0.0, step=step,
+                                  key=f"gw_cost_{key}_low")
+            high = c2.number_input(f"{label} high", value=high_default,
+                                   min_value=0.0, step=step,
+                                   key=f"gw_cost_{key}_high")
+            rates[key] = (low, max(low, high))
+    low, high = cost_range(facts["depth_range"], rates)
+    d_low, d_high = facts["depth_range"]
+    st.markdown(
+        f"About **\\${low:,.0f}–\\${high:,.0f}** for drilling, casing and a "
+        f"pump, for a well {d_low:,.0f}–{d_high:,.0f} ft deep (the middle "
+        "half of nearby wells)."
+    )
+    extras = []
+    quality = facts.get("quality")
+    if quality and not quality["table"].empty and (
+            quality["table"]["_share"] >= 0.2).any():
+        extras.append("water treatment (lab results above suggest it)")
+    rules = facts.get("rules") or {}
+    if rules.get("fields", {}).get("fees"):
+        extras.append("district fees (see the district rules below)")
+    extras.append("electrical hookup")
+    st.caption("Not included: " + ", ".join(extras) + ". " + COST_SOURCE)
+    return low, high
+
+
+# ---------------------------------------------------------
+# OIL AND GAS
+# ---------------------------------------------------------
+
+def render_oil_gas(facts):
+    st.subheader(f"Oil and gas wells within {OIL_GAS_MILES:.0f} miles")
+    oil_gas = facts.get("oil_gas")
+    if oil_gas is None:
+        st.caption("The Railroad Commission map service didn't respond; try "
+                   "again later.")
+        return
+    if not oil_gas["total"]:
+        st.success("No Railroad Commission oil or gas wells mapped within "
+                   f"{OIL_GAS_MILES:.0f} miles.")
+        return
+    order = ["Injection / disposal", "Oil or gas (incl. shut-in)", "Plugged",
+             "Dry hole", "Permitted location", "Other"]
+    cols = st.columns(3)
+    for i, name in enumerate(order[:3]):
+        cols[i].metric(name, f"{oil_gas['counts'].get(name, 0):,}")
+    if oil_gas["nearest_injection_mi"] is not None:
+        st.info(
+            f"The nearest injection or disposal well is about "
+            f"{oil_gas['nearest_injection_mi']} mi away. Saltwater disposal "
+            "wells inject oilfield brine underground; ask the driller about "
+            "casing and cementing, and test new well water for salinity "
+            "(chloride, TDS)."
+        )
+    others = ", ".join(f"{name.lower()}: {oil_gas['counts'][name]:,}"
+                       for name in order[3:] if oil_gas["counts"].get(name))
+    st.caption(
+        (f"Also: {others}. " if others else "")
+        + "Source: Railroad Commission of Texas, Public GIS Viewer well "
+        "locations (well types per the RRC Digital Map Information User "
+        "Guide). Locations are as mapped by the RRC."
+    )
+
+
+# ---------------------------------------------------------
+# DOWNLOADABLE REPORT
+# ---------------------------------------------------------
+
+def _row(label, value):
+    return (f"<tr><th>{html.escape(label)}</th>"
+            f"<td>{html.escape(str(value))}</td></tr>")
+
+
+def report_html(facts, cost=None, site_label=None):
+    e = html.escape
+    title = site_label or f"{facts['lat']:.4f}, {facts['lon']:.4f}"
+    verdict = "".join(
+        f"<li><span class='icon'>{icon}</span> <b>{e(head)}</b> {e(detail)}"
+        "</li>" for icon, head, detail in verdict_lines(facts)
+    )
+    numbers = [
+        ("Location", f"{facts['lat']:.4f}, {facts['lon']:.4f}"
+                     + (f" ({facts['county']} County)" if facts["county"]
+                        else "")),
+        ("Search radius", f"{facts['radius']} miles"),
+        ("Driller reports nearby", f"{facts['reports']:,}"),
+    ]
+    for key, label, unit in [("depth_ft", "Typical well depth", "ft"),
+                             ("level_ft", "Typical depth to water", "ft"),
+                             ("yield_gpm", "Typical yield", "gpm"),
+                             ("water_column_ft", "Water above well bottom",
+                              "ft")]:
+        if facts.get(key) is not None:
+            numbers.append((label, f"{facts[key]:,.0f} {unit}"))
+    if facts.get("dry_rate") is not None:
+        numbers.append(("Dry-hole rate", f"{facts['dry_rate']:.1%} (Texas "
+                                         f"{facts['state_dry_rate']:.1%})"))
+    if cost:
+        numbers.append(("Rough cost (drill, casing, pump)",
+                        f"${cost[0]:,.0f}–${cost[1]:,.0f}"))
+    parcel = facts.get("parcel")
+    if parcel:
+        if parcel.get("acres"):
+            numbers.append(("Tract size", f"{parcel['acres']:,.1f} acres"))
+        numbers.append(("Owner type", parcel["owner_type"]))
+    regulation = facts.get("regulation")
+    if regulation:
+        numbers.append(("Groundwater district",
+                        ", ".join(regulation["gcds"]) or "None"))
+        numbers.append(("Aquifers", ", ".join(regulation["majors"]
+                                              + regulation["minors"])
+                        or "None mapped"))
+        numbers.append(("Public water system",
+                        ", ".join(s.title() for s in regulation["systems"])
+                        or "None"))
+    table = "".join(_row(label, value) for label, value in numbers)
+
+    quality_html = ""
+    quality = facts.get("quality")
+    if quality and not quality["table"].empty:
+        qt = quality["table"].drop(columns="_share")
+        quality_html = (f"<h2>Lab water quality within "
+                        f"{quality['search_mi']} mi</h2>"
+                        + qt.to_html(index=False, border=0, escape=True))
+
+    rules_html = ""
+    rules = facts.get("rules")
+    if rules and rules.get("fields"):
+        _, labels = water_context.load_gcd_rules()
+        items = []
+        for field, label in labels.items():
+            for item in rules["fields"].get(field, []):
+                items.append(
+                    f"<li><b>{e(label)}:</b> {e(item['value'])} "
+                    f"<span class='cite'>({e(item.get('section') or '')}) "
+                    f"“{e(item['quote'])}”</span></li>")
+        rules_html = (
+            f"<h2>{e(regulation['gcds'][0])} rules for a new home well</h2>"
+            f"<ul>{''.join(items)}</ul><p class='cite'>Source: "
+            f"{e(rules.get('rules_document_title') or '')} — "
+            f"{e(rules.get('rules_url') or '')} (checked "
+            f"{e((rules.get('retrieved_at_utc') or '')[:10])})</p>"
+        )
+
+    oil_gas_html = ""
+    oil_gas = facts.get("oil_gas")
+    if oil_gas and oil_gas["total"]:
+        rows = "".join(_row(k, v) for k, v in sorted(
+            oil_gas["counts"].items(), key=lambda kv: -kv[1]))
+        oil_gas_html = (f"<h2>Oil and gas wells within "
+                        f"{oil_gas['miles']:.0f} mi</h2><table>{rows}</table>")
+
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Site report — {e(title)}</title>
+<style>
+ body {{ font: 14px/1.5 -apple-system, Segoe UI, Roboto, sans-serif;
+        color: #1b1b1b; max-width: 780px; margin: 24px auto; padding: 0 16px; }}
+ h1 {{ font-size: 22px; margin-bottom: 0; }}
+ h2 {{ font-size: 16px; margin-top: 24px; border-bottom: 1px solid #ddd; }}
+ .sub {{ color: #555; margin-top: 4px; }}
+ .verdict {{ border: 1px solid #ccc; border-radius: 8px; padding: 8px 16px; }}
+ .verdict li {{ margin: 6px 0; list-style: none; }}
+ table {{ border-collapse: collapse; width: 100%; }}
+ th, td {{ text-align: left; padding: 4px 8px; border-bottom: 1px solid #eee;
+          vertical-align: top; }}
+ th {{ width: 40%; color: #444; font-weight: 600; }}
+ .cite, .fine {{ color: #666; font-size: 12px; }}
+ @media print {{ body {{ margin: 0; }} a {{ color: inherit; }} }}
+</style></head><body>
+<h1>Groundwater site report</h1>
+<p class="sub">{e(title)} · prepared {date.today():%B %d, %Y} ·
+Texas Physical Economy Observatory</p>
+<h2>Bottom line</h2><ul class="verdict">{verdict}</ul>
+<h2>Key numbers</h2><table>{table}</table>
+{quality_html}{rules_html}{oil_gas_html}
+<h2>About this report</h2>
+<p class="fine">Built from public records: TWDB Submitted Drillers Reports and
+Groundwater Database; TWDB district, aquifer and public water system
+boundaries; PUC water CCNs; TxGIO StratMap Land Parcels (owner names are not
+shown); Railroad Commission well locations; groundwater district rules
+(quoted). Driller-reported locations are not verified. Lab and monitored wells
+may tap a different aquifer or depth. Screening estimate from public records. It is not engineering, geoscience, hydrogeologic, surveying, appraisal or legal work, is not sealed or certified by a licensed professional, and must not be represented as such. Rules change; confirm every requirement with the agency. Use of this report is subject to the Texas Physical Economy Observatory Terms of Service. It is not a water-quality
+test; confirm district rules with the district before drilling.</p>
+</body></html>"""
+
+
+def render_report_download(facts, cost, site_label):
+    st.download_button(
+        "📄 Download site report (open it and print to PDF)",
+        data=report_html(facts, cost, site_label).encode("utf-8"),
+        file_name=f"site_report_{facts['lat']:.3f}_{facts['lon']:.3f}.html",
+        mime="text/html",
+        type="primary",
+        width="stretch",
+    )

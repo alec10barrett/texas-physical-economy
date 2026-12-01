@@ -1,0 +1,225 @@
+{
+  "_about": "Hand-curated numeric parameters for lot-yield feasibility, derived ONLY from the verified district rule fields in data/processed/gcd_rules/gcd_rules.json. Every parameter names the rule field and section it came from; null means the district rules set no such number (state rules or case-by-case review govern). Re-check whenever gcd_rules.json is rebuilt.",
+  "_curated": "2026-11-30",
+  "_fields": {
+    "exempt_tract_gt_acres": "Individual domestic well is permit-exempt on a tract LARGER than this many acres (null = no acreage condition).",
+    "small_lot_path": "What applies to a domestic well on a lot at or below exempt_tract_gt_acres: exempt | exempt_conditions | permit_by_rule | permit_required | exempt_if_platted_before_cutoff.",
+    "min_lot_acres": "Smallest tract on which the district allows a new domestic well (null = none set by the district).",
+    "one_well_per_acres": "No more than one (exempt) well per this many acres (null = not set).",
+    "property_line_setback_ft": "Minimum well distance from property lines (null = district defers to state TDLR standards).",
+    "well_spacing_ft": "Minimum distance between exempt/domestic wells (null = none set for exempt wells).",
+    "shared_well_max_households": "Households one permit-exempt shared well may serve (null = no shared-well exemption in the rules).",
+    "subdivision_wells_not_exempt": "true if the rules say a well supplying a subdivision that needs plat approval is not exempt.",
+    "exempt_gpd_limit": "Production cap for the exemption in gallons per day (null = none stated)."
+  },
+  "districts": {
+    "Bluebonnet GCD": {
+      "exempt_tract_gt_acres": null,
+      "small_lot_path": "exempt",
+      "min_lot_acres": null,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": null,
+      "well_spacing_ft": null,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": null,
+      "exempt_gpd_limit": null,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 8.3.B.1",
+        "tract": "tract_size_rules / Rule 8.3.B.1",
+        "setback": "spacing_property_line_ft / Rule 5.1.B (defers to TDLR)",
+        "spacing": "spacing_other_wells_ft / Rule 5.1.D"
+      },
+      "notes": "Domestic use on a single tract is exempt with no acreage or gallon limit; registration and district drilling approval still required."
+    },
+    "Brazoria County GCD": {
+      "exempt_tract_gt_acres": null,
+      "small_lot_path": "exempt",
+      "min_lot_acres": null,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": null,
+      "well_spacing_ft": null,
+      "shared_well_max_households": 4,
+      "subdivision_wells_not_exempt": null,
+      "exempt_gpd_limit": null,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 3.4(a)(1)",
+        "tract": "tract_size_rules / Rule 3.4(a)(3)",
+        "setback": "spacing_property_line_ft / Rule 7.6 (defers to TDLR)",
+        "spacing": "spacing_other_wells_ft / Rule 7.6",
+        "shared": "drilling_permit_required / Rule 3.4(a)(1)"
+      },
+      "notes": "One well serving up to four single-family dwellings for domestic use is exempt, with no tract-size limit."
+    },
+    "Central Texas GCD": {
+      "exempt_tract_gt_acres": 10,
+      "small_lot_path": "permit_by_rule",
+      "min_lot_acres": 2,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": 50,
+      "well_spacing_ft": 100,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": null,
+      "exempt_gpd_limit": 25000,
+      "sources": {
+        "exemption": "drilling_permit_required / §3.40(4)",
+        "tract": "tract_size_rules / §3.67(b), Appendix A",
+        "setback": "spacing_property_line_ft / Appendix A via §6.02(b)",
+        "spacing": "spacing_other_wells_ft / Appendix A via §6.02(b)"
+      },
+      "notes": "Minimum tract 2 acres applies to the Trinity Aquifer for tracts platted after 9/1/2009 (10 acres in the Northeast Burnet County Trinity zone; 1 acre in other aquifers). Wells of 10 acres or less are permitted by rule, not exempt."
+    },
+    "Evergreen UWCD": {
+      "exempt_tract_gt_acres": 10,
+      "small_lot_path": "permit_required",
+      "min_lot_acres": null,
+      "one_well_per_acres": 10,
+      "property_line_setback_ft": 50,
+      "well_spacing_ft": null,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": true,
+      "exempt_gpd_limit": 25000,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 6.1(a)(1)",
+        "tract": "tract_size_rules / Rule 7.9(e)",
+        "setback": "spacing_property_line_ft / Rule 7.9(a)(1)(A)",
+        "subdivision": "drilling_permit_required / Rule 6.2(e)"
+      },
+      "notes": "Below 10 acres a new well needs a permit and is limited to one well with a pump of 12 gpm or less. A well cemented to 100 ft may sit within 5 ft of the property line."
+    },
+    "Harris-Galveston Subsidence District": {
+      "exempt_tract_gt_acres": null,
+      "small_lot_path": "exempt_conditions",
+      "min_lot_acres": null,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": null,
+      "well_spacing_ft": null,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": true,
+      "exempt_gpd_limit": null,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 5.8(a), Rule 1.1(c)",
+        "subdivision": "other_notable / Rule 5.8(a)"
+      },
+      "notes": "Only a well under 5 in. casing serving one single-family home with no available alternative water supply is excluded from permitting. A platted-subdivision lot with an alternative supply needs a permit."
+    },
+    "High Plains UWCD #1": {
+      "exempt_tract_gt_acres": null,
+      "small_lot_path": "exempt_conditions",
+      "min_lot_acres": null,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": null,
+      "well_spacing_ft": null,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": null,
+      "exempt_gpd_limit": 25000,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 4.1(b)(1)"
+      },
+      "notes": "Exemption depends only on capacity: under 25,000 gallons per day or 17.5 gpm. Spacing tables apply to permitted wells only."
+    },
+    "Hill Country UWCD": {
+      "exempt_tract_gt_acres": 10,
+      "small_lot_path": "exempt_conditions",
+      "min_lot_acres": null,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": 75,
+      "well_spacing_ft": null,
+      "shared_well_max_households": 4,
+      "subdivision_wells_not_exempt": true,
+      "exempt_gpd_limit": 25000,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 5.2(B)(1)",
+        "tract": "tract_size_rules / Rule 5.2(D)",
+        "setback": "spacing_property_line_ft / Rule 5.6(A)(1)",
+        "shared": "tract_size_rules / Rule 5.2(D)",
+        "subdivision": "drilling_permit_required / Rule 5.2(F)"
+      },
+      "notes": "On lots of 10 acres or less, a well is exempt only if it is the only well and serves no more than four households for domestic use. The 75 ft setback also applies to public roadways."
+    },
+    "Llano Estacado UWCD": {
+      "exempt_tract_gt_acres": null,
+      "small_lot_path": "exempt_conditions",
+      "min_lot_acres": null,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": null,
+      "well_spacing_ft": null,
+      "shared_well_max_households": 10,
+      "subdivision_wells_not_exempt": null,
+      "exempt_gpd_limit": 25000,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 5.2(a)-(b)"
+      },
+      "notes": "Exempt if the well cannot produce more than 25,000 gallons per day, or if it supplies 10 or fewer households of the owner, close relatives or employees (not a general subdivision)."
+    },
+    "Lone Star GCD": {
+      "exempt_tract_gt_acres": 10,
+      "small_lot_path": "exempt_conditions",
+      "min_lot_acres": 1.5,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": 50,
+      "well_spacing_ft": null,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": null,
+      "exempt_gpd_limit": 25000,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 2.2(a)(4), 2.2(a)(9)",
+        "tract": "tract_size_rules / Rule 2.2(a)(9)",
+        "setback": "spacing_property_line_ft / Rule 3.2(a)",
+        "spacing": "spacing_other_wells_ft / Rule 3.3(a)"
+      },
+      "notes": "For wells completed on or after Jan 1, 2026, the small-well exemption needs a tract of 1.5 acres or more and inside casing of 5 in. or less (lots on the tax rolls before Dec 1, 1986 excepted)."
+    },
+    "Middle Trinity GCD": {
+      "exempt_tract_gt_acres": 10,
+      "small_lot_path": "exempt_if_platted_before_cutoff",
+      "min_lot_acres": null,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": null,
+      "well_spacing_ft": null,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": true,
+      "exempt_gpd_limit": 25000,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 5.4(a)(1)",
+        "tract": "tract_size_rules / Rule 5.4(a)(2)(A)-(B)",
+        "setback": "spacing_property_line_ft / Rule 7.3 (defers to TDLR)",
+        "spacing": "spacing_other_wells_ft / Rule 7.4(a)",
+        "subdivision": "other_notable / Rule 5.4(g)"
+      },
+      "notes": "Lots of 10 acres or less are exempt only if platted before the county cutoff (2004-2010) and not subdivided since, so new small-lot subdivisions need Operating Permits; permitted wells must be at least 300 ft from other registered wells (casing up to 4 in.)."
+    },
+    "Southeast Texas GCD": {
+      "exempt_tract_gt_acres": null,
+      "small_lot_path": "exempt_conditions",
+      "min_lot_acres": null,
+      "one_well_per_acres": null,
+      "property_line_setback_ft": null,
+      "well_spacing_ft": null,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": true,
+      "exempt_gpd_limit": 100000,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 1.1(l), 1.1(i)"
+      },
+      "notes": "Domestic use means a single-family or duplex household; the exemption caps production at 100,000 gallons per day. The rules give no separate shared-well exemption for several homes."
+    },
+    "Upper Trinity GCD": {
+      "exempt_tract_gt_acres": null,
+      "small_lot_path": "exempt",
+      "min_lot_acres": 2,
+      "one_well_per_acres": 2,
+      "property_line_setback_ft": 50,
+      "well_spacing_ft": 150,
+      "shared_well_max_households": null,
+      "subdivision_wells_not_exempt": null,
+      "exempt_gpd_limit": null,
+      "sources": {
+        "exemption": "drilling_permit_required / Rule 3.1(a)(1)",
+        "tract": "tract_size_rules / Rule 4.3(a), 4.3(d)",
+        "setback": "spacing_property_line_ft / Rule 4.3(a)",
+        "spacing": "spacing_other_wells_ft / Rule 4.3(a)"
+      },
+      "notes": "Domestic wells of any capacity are permit-exempt, but every new well needs a 2-acre tract (one well per 2 acres); setback and spacing shown are for wells under 17.36 gpm."
+    }
+  }
+}

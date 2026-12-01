@@ -1,0 +1,272 @@
+{
+  "_about": "Hand-curated septic lot parameters per county, derived ONLY from verified fields in data/processed/ossf_rules/ossf_local_normalized.json. min_lot_* in acres; gross_acres_per_lot_* caps total lots at (gross acres / value). null = the local rules set no number (state minimums apply). Re-check whenever the local data is rebuilt.",
+  "_curated": "2026-11-30 (26 counties)",
+  "counties": {
+    "Parker": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 1.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Parker County OSSF Order §10(A)",
+      "notes": "1 acre regardless of water source."
+    },
+    "Wise": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 2.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Wise County Development Rules §6.02(E)(2)-(3)",
+      "notes": "Areas within 2,000 ft of Lake Bridgeport and Eagle Mountain Lake are permitted by Tarrant Regional Water District instead."
+    },
+    "Hood": {
+      "min_lot_public_water": null,
+      "min_lot_private_well": null,
+      "source_fields": [],
+      "cite": "Hood County OSSF Order (2023)",
+      "notes": "The posted order is incomplete and the county's lot-density standards aren't posted, so state minimums are shown; septic is barred in the FEMA floodplain and within 200 ft of Lake Granbury or the Brazos for subdivisions created after 2/25/2014."
+    },
+    "Randall": {
+      "min_lot_public_water": 0.5,
+      "min_lot_private_well": 1.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Amarillo Area Public Health District OSSF page",
+      "notes": "Same as the state minimums."
+    },
+    "Lubbock": {
+      "min_lot_public_water": null,
+      "min_lot_private_well": null,
+      "source_fields": [],
+      "cite": "Lubbock County Local OSSF Order (2000, amended 2002)",
+      "notes": "The local order's list of stricter standards is blank, so state minimums apply."
+    },
+    "Burnet": {
+      "min_lot_public_water": 0.5,
+      "min_lot_private_well": 1.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Burnet County Subdivision Regulations C.2.b-c",
+      "notes": "Same as the state minimums; LCRA rules apply in its Highland Lakes water-quality zones (not in this dataset)."
+    },
+    "Gillespie": {
+      "min_lot_public_water": 2.0,
+      "min_lot_private_well": 6.0,
+      "gross_acres_per_lot_public_water": 3.0,
+      "gross_acres_per_lot_private_well": 8.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Gillespie County Subdivision Regulations §4.1(L)(4)(d)(ii), as amended Dec 23, 2024",
+      "notes": "Lots on individual wells: 6 acres minimum and no more than total acres ÷ 8 lots. On a community or public water system: 2 acres and total acres ÷ 3."
+    },
+    "Comal": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 5.01,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Comal County OSSF Order §10.2-10.3 (2013)",
+      "caution": "From a 2016 archived copy of the order; a 2026 county order may have raised septic lot sizes. Confirm with the county.",
+      "notes": "Edwards Aquifer contributing and recharge zone plans can also be required."
+    },
+    "Hays": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 1.5,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Hays County OSSF Regulations §10(D)(1), Table 10-1",
+      "caution": "Shown: the smallest lots allowed outside the Edwards zones with advanced treatment. Conventional systems need more (1.5 ac public water / 2.0 ac private well), the Edwards zones up to 4.5 / 5.0 ac, and new subdivisions on private wells in the Priority Groundwater Management Area 6 ac.",
+      "notes": "Lot-size averaging is allowed for platted developments."
+    },
+    "Kendall": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 3.0,
+      "gross_acres_per_lot_private_well": 10.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Kendall County Development Rules §5.2(A)(1), Table 5-1 (amended Aug 28, 2023)",
+      "notes": "Lots on wells: 3 acres minimum and no more than one lot per 10 acres overall; 250 ft road frontage (100 ft on public water)."
+    },
+    "Williamson": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 2.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Williamson County OSSF Order §10(D)(2)",
+      "notes": "Per lot and per living unit; creek beds and banks, water bodies and road easements don't count toward lot area."
+    },
+    "Bastrop": {
+      "min_lot_public_water": 0.5,
+      "min_lot_private_well": 1.0,
+      "gross_acres_per_lot_private_well": 2.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Bastrop County Subdivision Regulations §II(55), §V.2",
+      "caution": "Rural subdivisions on wells must average more than 2 acres per lot, excluding the 100-year floodplain and slopes over 10%, so the real cap can be lower than shown.",
+      "notes": "1/2-acre lots apply to 'Suburban' subdivisions on a community water system."
+    },
+    "Caldwell": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 1.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Caldwell County OSSF Order §10(D); Development Ordinance App. A.2",
+      "notes": "1 acre regardless of water source; one habitable structure per 1-acre lot."
+    },
+    "Guadalupe": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 1.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Guadalupe County OSSF Order §10(A); Subdivision Regulations C.7.b",
+      "notes": "Multi-family: 1/2 acre per 240-gpd unit on public water, 1 acre per unit on private water. San Marcos, Seguin and New Braunfels run their own programs."
+    },
+    "Blanco": {
+      "min_lot_public_water": 3.0,
+      "min_lot_private_well": 5.0,
+      "gross_acres_per_lot_public_water": 4.0,
+      "gross_acres_per_lot_private_well": 6.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Blanco County Development Rules §300.240 (rev. Oct 13, 2026)",
+      "notes": "Wells are also subject to Blanco-Pedernales GCD rules (not in this dataset)."
+    },
+    "Bandera": {
+      "min_lot_public_water": 5.0,
+      "min_lot_private_well": 10.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Bandera County Subdivision Regulations §8.1.1-8.1.2",
+      "notes": "Lot areas exclude any floodway; 150 ft frontage on public water, 200 ft with a well."
+    },
+    "Kerr": {
+      "min_lot_public_water": 0.5,
+      "min_lot_private_well": 10.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Kerr County OSSF Order (2026) Exhibit B, citing Headwaters GCD Rule 5",
+      "caution": "The 10-acre figure is Headwaters GCD's rule for new wells on tracts subdivided or platted on or after Aug 10, 2023, as cited in the county's order; the county's own septic minimum is the state's. Confirm with Headwaters GCD.",
+      "notes": "Kerr County also administers the City of Kerrville's septic program."
+    },
+    "Gaines": {
+      "min_lot_public_water": 0.5,
+      "min_lot_private_well": 1.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Gaines County Subdivision Regulations (Feb 12, 2025), Design Standards - Lots",
+      "notes": "Same as the state minimums; administered by South Plains Public Health District."
+    },
+    "Johnson": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 2.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Johnson County OSSF Order §10(B)-(C)",
+      "notes": "The minimum lot area must lie outside any floodway; one residence per lot. Cleburne, Burleson, Fort Worth and Joshua run their own programs."
+    },
+    "Ellis": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 2.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Ellis County OSSF Order §9(b)(1)-(2)",
+      "caution": "Prairielands GCD can approve private-well lots smaller than 2 acres, but never under 1 acre.",
+      "notes": "Subdivision standards also require 150 ft of paved frontage."
+    },
+    "Erath": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 2.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Erath County OSSF Order §10",
+      "notes": "Gross surface area; well-served subdivisions of more than 10 lots must submit a groundwater availability study."
+    },
+    "Montague": {
+      "min_lot_public_water": 2.0,
+      "min_lot_private_well": 2.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Montague County OSSF Order §9(C) (Aug 11, 2025)",
+      "notes": "2 acres per lot regardless of water source."
+    },
+    "Jack": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 2.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Jack County OSSF Permit Process sheet",
+      "caution": "These lot sizes come from the county's permit-process sheet, not the 2024 order itself.",
+      "notes": "Possum Kingdom Lake and the Lake Bridgeport buffer are permitted by river authorities instead."
+    },
+    "Montgomery": {
+      "min_lot_public_water": 0.75,
+      "min_lot_private_well": 1.5,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Montgomery County OSSF Order §10(e)",
+      "notes": "1.5 acres also applies to a public-water lot that adds a private well. No septic systems in the floodway; aerobic only in the floodplain. Within 2,075 ft of Lake Conroe the San Jacinto River Authority permits septic instead."
+    },
+    "Brazoria": {
+      "min_lot_public_water": 0.5,
+      "min_lot_private_well": 1.0,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Brazoria County Subdivision Regulations §4.02.E.1",
+      "notes": "The 1 acre must be clear of easements, roads, ponds and lakes; the county can require more."
+    },
+    "Waller": {
+      "min_lot_public_water": 1.0,
+      "min_lot_private_well": 1.5,
+      "source_fields": [
+        "min_lot_size_septic_public_water",
+        "min_lot_size_septic_private_well"
+      ],
+      "cite": "Waller County Subdivision and Development Regulations App. A §2.1",
+      "notes": "Net acres per dwelling, easements excluded. No septic systems in the floodway; only aerobic surface-application systems in the floodplain."
+    }
+  }
+}
