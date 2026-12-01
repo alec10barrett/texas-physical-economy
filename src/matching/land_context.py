@@ -12,7 +12,15 @@ Sources (all public, no key):
   TxDOT City Boundaries
     https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/
       TxDOT_City_Boundaries/FeatureServer/0
-  HIFLD Electric Retail Service Territories (EIA-861 based; PNNL host)
+  PUC of Texas certified electric service areas (CCN), "unofficial" GIS
+  layers for co-ops, investor-owned and municipal utilities (the official
+  maps are county mylars on file at the PUC)
+    https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/rest/services/
+      COOP_DIST/FeatureServer/310, IOU/FeatureServer/300,
+      MUNI/FeatureServer/320
+  HIFLD Electric Retail Service Territories (EIA-861 based; PNNL host),
+  only when the PUC layers return nothing: its shapes are often whole
+  counties.
     https://eedgis.pnnl.gov/arcgis/rest/services/Hosted/
       Electric_Service_Territories/FeatureServer/0
   USFWS Final Critical Habitat
@@ -36,6 +44,14 @@ ROADS = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"
          "TxDOT_Roadways/FeatureServer/0")
 CITIES = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"
           "TxDOT_City_Boundaries/FeatureServer/0")
+PUC_ELECTRIC = {
+    "cooperative": ("https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/"
+                    "rest/services/COOP_DIST/FeatureServer/310"),
+    "investor-owned": ("https://services6.arcgis.com/N6Lzvtb46cpxThhu/"
+                       "arcgis/rest/services/IOU/FeatureServer/300"),
+    "municipal": ("https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/"
+                  "rest/services/MUNI/FeatureServer/320"),
+}
 ELECTRIC = ("https://eedgis.pnnl.gov/arcgis/rest/services/Hosted/"
             "Electric_Service_Territories/FeatureServer/0")
 HABITAT = ("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/"
@@ -204,18 +220,65 @@ def city_status(lat, lon, timeout=20):
             "nearest_city": nearest[2] if nearest else None}
 
 
+HIFLD_TYPES = {"COOPERATIVE": "cooperative",
+               "INVESTOR OWNED": "investor-owned",
+               "MUNICIPAL": "municipal", "MUNICIPAL MKTG AUTHORITY":
+               "municipal", "POLITICAL SUBDIVISION": "municipal"}
+
+
+def _puc_electric(lat, lon, timeout):
+    """Providers from the PUC layers; raises only if every layer fails."""
+    providers, failures = [], 0
+    for kind, url in PUC_ELECTRIC.items():
+        try:
+            data = _query(url, {**_geometry(lat, lon, None),
+                                "spatialRel": "esriSpatialRelIntersects",
+                                "outFields": "COMPANY_NAME,COMPANY_WEBSITE,"
+                                             "MAIN_PHONE,INDEPENDENT_SYSTEM_"
+                                             "OPERATOR_REGIONAL_TRANSMISSION_"
+                                             "ORGANIZATION,DATA_SOURCE_DATE",
+                                "returnGeometry": "false"}, timeout)
+        except (requests.RequestException, ValueError):
+            failures += 1
+            continue
+        for feature in data.get("features", []):
+            a = feature["attributes"]
+            providers.append({
+                "name": a.get("COMPANY_NAME"), "type": kind,
+                "phone": a.get("MAIN_PHONE"),
+                "website": a.get("COMPANY_WEBSITE"),
+                "grid": "/".join(
+                    part.strip() for part in
+                    (a.get("INDEPENDENT_SYSTEM_OPERATOR_REGIONAL_"
+                           "TRANSMISSION_ORGANIZATION") or "").split(",")
+                    if part.strip()) or None,
+                "source": "puc"})
+    if failures == len(PUC_ELECTRIC):
+        raise requests.RequestException("PUC electric layers failed")
+    return providers
+
+
 def electric_provider(lat, lon, timeout=20):
+    """Electric utilities certified to serve the point (PUC service areas),
+    or HIFLD territories when the PUC layers have nothing here. Each:
+    name, type (cooperative / investor-owned / municipal), phone, website,
+    grid (ERCOT, SPP, MISO, WECC; PUC only), source ('puc' or 'hifld')."""
+    providers = _puc_electric(lat, lon, timeout)
+    if providers:
+        return providers
     data = _query(ELECTRIC, {**_geometry(lat, lon, None),
                              "spatialRel": "esriSpatialRelIntersects",
                              "outFields": "name,type,telephone,website,"
                                           "sourcedate",
                              "returnGeometry": "false"}, timeout)
-    providers = []
     for feature in data.get("features", []):
         a = feature["attributes"]
-        providers.append({"name": a.get("name"), "type": a.get("type"),
+        providers.append({"name": a.get("name"),
+                          "type": HIFLD_TYPES.get((a.get("type") or "")
+                                                  .upper(), "other"),
                           "phone": a.get("telephone"),
-                          "website": a.get("website")})
+                          "website": a.get("website"), "grid": None,
+                          "source": "hifld"})
     return providers
 
 

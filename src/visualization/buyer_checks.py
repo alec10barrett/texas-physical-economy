@@ -117,13 +117,49 @@ SOURCES = {
     "road": ("TxDOT Roadways (updated monthly)", TODAY),
     "city": ("TxDOT City Boundaries; ETJ estimated from population, "
              "Tex. Loc. Gov't Code §42.021", TODAY),
-    "electric": ("HIFLD Electric Retail Service Territories (EIA-861)",
+    "electric": ("PUC of Texas electric service areas (unofficial GIS)",
                  TODAY),
+    "electric_fallback": ("HIFLD Electric Retail Service Territories "
+                          "(EIA-861; whole-county shapes in places)", TODAY),
     "habitat": ("USFWS Final Critical Habitat", TODAY),
     "wildfire": ("USDA Forest Service Wildfire Hazard Potential 2023",
                  TODAY),
     "parcel": ("TxGIO StratMap Land Parcels (appraisal roll)", TODAY),
 }
+
+
+UPPER = {"Llc": "LLC", "Inc": "Inc.", "Coop": "Co-op", "Elec": "Electric",
+         "Tx": "TX", "Wsc": "WSC", "Sud": "SUD", "Of": "of"}
+
+
+def provider_name(name):
+    """Readable utility name. All-caps names (HIFLD) are title-cased;
+    'INC.' becomes 'Inc.' exactly once (never 'Inc..')."""
+    name = (name or "").strip()
+    if name.isupper():
+        name = re.sub(r"\b([A-Za-z]+)\b\.?",
+                      lambda m: UPPER.get(m.group(1).title(),
+                                          m.group(1).title())
+                      + ("." if m.group(0).endswith(".")
+                         and not UPPER.get(m.group(1).title(), "")
+                         .endswith(".") else ""),
+                      name)
+    return re.sub(r"\s+", " ", name).rstrip(",")
+
+
+def describe_provider(p):
+    kind = {"cooperative": "co-op", "investor-owned": "investor-owned",
+            "municipal": "city-owned"}.get(p.get("type"), "utility")
+    return f"{kind}, {p['grid']}" if p.get("grid") else kind
+
+
+def retail_choice(providers):
+    """ERCOT retail choice applies where an investor-owned utility in ERCOT
+    delivers power; not to co-ops, city utilities, or utilities outside
+    ERCOT (e.g. Entergy Texas in MISO)."""
+    return any(p.get("type") == "investor-owned"
+               and "ERCOT" in (p.get("grid") or "").split("/")
+               for p in providers)
 
 
 def _err(result):
@@ -246,29 +282,37 @@ def utilities_answer(checks, answer):
         lines.append("Ask neighbors or the county which utility serves the "
                      "area, and what a new line extension costs.")
     else:
-        def nice(name):
-            return re.sub(r"\b(Llc|Inc)\b", lambda m: {"Llc": "LLC",
-                                                         "Inc": "Inc."}[
-                m.group(1)], (name or "").title()).replace("Inc.,", "Inc.")
-        names = [nice(p["name"]) + (f", {p['phone']}" if p.get("phone")
-                                    else "") for p in electric]
         status = "good"
+        puc = all(p.get("source") == "puc" for p in electric)
+        names = [f"{provider_name(p['name'])} ({describe_provider(p)})"
+                 + (f", {p['phone']}" if p.get("phone") else "")
+                 for p in electric]
         if len(electric) == 1:
-            headline = f"Electric service: {nice(electric[0]['name'])}"
+            headline = f"Electric service: {provider_name(electric[0]['name'])}"
             lines.append(f"Provider: {names[0]}.")
         else:
-            headline = "Electric service available (several providers mapped)"
-            lines.append("Possible providers: " + "; ".join(names[:4])
-                         + ". The territory map uses whole-county shapes in "
-                           "places, so confirm which one serves the tract.")
+            headline = ("Electric service available (two or more utilities "
+                        "mapped)")
+            lines.append(
+                "Mapped providers: " + "; ".join(names[:4]) + ". "
+                + ("Where service areas overlap, more than one utility may "
+                   "have the right to serve; ask each which has lines near "
+                   "the tract." if puc else
+                   "This territory map uses whole-county shapes in places, "
+                   "so confirm which one serves the tract."))
         headline = headline.rstrip(".") + "."
-        if any((p.get("type") or "").upper() == "INVESTOR OWNED"
-               for p in electric):
-            lines.append("In ERCOT's competitive areas the utility above "
-                         "owns the wires and you choose a retail electric "
-                         "provider.")
+        if retail_choice(electric):
+            lines.append("In ERCOT's competitive areas the investor-owned "
+                         "utility owns the wires and you choose a retail "
+                         "electric provider.")
         lines.append("A line extension to a building site can cost thousands "
-                     "of dollars; ask the provider for a quote.")
+                      "of dollars; ask the provider for a quote.")
+        if puc:
+            lines.append("The PUC calls these maps unofficial (its official "
+                         "maps are on file by county), so confirm with the "
+                         "provider.")
+        else:
+            src = [SOURCES["electric_fallback"]]
     internet = internet_line(checks.get("block"))
     lines.append(internet[1])
     if internet[0] == "check" and status == "good":

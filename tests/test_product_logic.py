@@ -137,3 +137,56 @@ def test_road_beside_lot_line_with_far_vertices_measures_close():
     road = [[[-0.0001, -0.01], [-0.0001, 0.011]]]
     d = land_context._path_to_tract_m(road, 0.0005, 0.0005, [ring])
     assert d < 15
+
+
+# --- electric providers (PUC service areas)
+
+def _utilities(electric):
+    import buyer_checks
+    return buyer_checks.utilities_answer(
+        {"electric": electric},
+        lambda q, s, h, lines, sources=None: {"status": s, "headline": h,
+                                              "lines": lines,
+                                              "sources": sources})
+
+
+def test_provider_name_never_doubles_the_period():
+    import buyer_checks
+    assert buyer_checks.provider_name("ENTERGY TEXAS INC.") == \
+        "Entergy Texas Inc."
+    assert buyer_checks.provider_name("NAVASOTA VALLEY ELEC COOP, INC") == \
+        "Navasota Valley Electric Co-op, Inc."
+    assert buyer_checks.provider_name(
+        "Oncor Electric Delivery Company LLC") == \
+        "Oncor Electric Delivery Company LLC"
+
+
+def test_ercot_choice_note_only_for_ercot_investor_owned():
+    coop = {"name": "Pedernales Electric Cooperative, Inc.",
+            "type": "cooperative", "grid": "ERCOT", "source": "puc"}
+    oncor = {"name": "Oncor Electric Delivery Company LLC",
+             "type": "investor-owned", "grid": "ERCOT", "source": "puc"}
+    entergy = {"name": "Entergy Texas, Inc.", "type": "investor-owned",
+               "grid": "MISO", "source": "puc"}
+    sps = {"name": "Southwestern Public Service Company",
+           "type": "investor-owned", "grid": "SPP", "source": "puc"}
+
+    def has_note(providers):
+        return any("retail electric provider" in line
+                   for line in _utilities(providers)["lines"])
+    assert has_note([coop, oncor])
+    assert not has_note([coop])
+    assert not has_note([entergy])
+    assert not has_note([sps])
+
+
+def test_puc_card_says_maps_are_unofficial_and_hifld_fallback_is_labeled():
+    puc = _utilities([{"name": "X Co-op", "type": "cooperative",
+                       "grid": "ERCOT", "source": "puc"}])
+    assert any("unofficial" in line for line in puc["lines"])
+    hifld = _utilities([{"name": "A", "type": "cooperative", "grid": None,
+                         "source": "hifld"},
+                        {"name": "B", "type": "cooperative", "grid": None,
+                         "source": "hifld"}])
+    assert any("whole-county" in line for line in hifld["lines"])
+    assert "HIFLD" in hifld["sources"][0][0]

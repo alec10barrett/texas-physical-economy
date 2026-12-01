@@ -37,6 +37,16 @@
 - Census 2020 county Gazetteer: https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_Gaz_counties_national.zip
 - Census BPS county files: https://www2.census.gov/econ/bps/County/
 - Census Building Permits Survey: https://www.census.gov/construction/bps/
+- PUC of Texas electric service areas (live lookup; the PUC labels these
+  GIS layers "unofficial", and the official certified maps are county mylars
+  on file at the PUC):
+  co-ops https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/rest/services/COOP_DIST/FeatureServer/310,
+  investor-owned https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/rest/services/IOU/FeatureServer/300,
+  municipal https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/rest/services/MUNI/FeatureServer/320.
+  Each record names the grid (ERCOT, SPP, MISO, WECC), which decides
+  whether ERCOT retail choice applies. HIFLD Electric Retail Service
+  Territories are used only where the PUC layers have nothing; their shapes
+  are often whole counties.
 
 TWDB describes the Submitted Drillers Report database as reports submitted from February 2001 onward. Its well locations are not verified by state staff and may be inaccurate. It is not a complete inventory of all wells in Texas.
 
@@ -69,6 +79,9 @@ keeps the latest result per well for arsenic, nitrate (converted to mg/L as
 N), fluoride, and dissolved solids (TDS), compared against EPA limits and the
 Texas secondary standard for TDS. Monitored water levels use only
 "Publishable" measurements. GWDB owner and driller names are never read.
+`gwdb_wells.csv` lists every GWDB well's aquifer and depth; the app uses it
+to estimate which aquifer local driller wells tap (driller reports don't
+record it). See docs/METHODOLOGY_WATER.md.
 
 The dry-hole rate uses the driller's "plugged within 48 hours" flag on each
 well report. Plugging reports (`PlugData.txt`) are counted as well retirements;

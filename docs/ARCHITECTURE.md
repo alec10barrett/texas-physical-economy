@@ -126,7 +126,8 @@ render()
 - USGS 3DEP elevation
 - RRC wells and pipelines
 - TxDOT roads and city limits
-- HIFLD electric territories (PNNL host)
+- PUC of Texas electric service areas (co-op, investor-owned, municipal;
+  "unofficial" GIS), with HIFLD territories (PNNL host) as a fallback
 - USFWS critical habitat
 - USFS wildfire hazard
 - USGS imagery (PDF map)

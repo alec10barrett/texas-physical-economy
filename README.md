@@ -111,8 +111,8 @@ from a CSV and compares 2-5 side by side.
     Rule quotes live in `data/curated/edwards_rules.json` and are checked
     with `python src/profiling/check_edwards_rules.py`.
   - Live lookups in `src/matching/land_context.py`: TxDOT roads and city
-    limits, HIFLD electric territories, USFWS critical habitat, and USFS
-    wildfire hazard.
+    limits, PUC electric service areas (HIFLD territories as a fallback),
+    USFWS critical habitat, and USFS wildfire hazard.
   - Broadband isn't pulled yet. The FCC map has no keyless API.
 - **Feature flags and plans** live in `src/visualization/features.py`. They
   are set with env vars `TPEO_<FLAG>` or a `[features]` table in
