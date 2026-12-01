@@ -1,10 +1,135 @@
 {
+  "anderson_review": {
+    "point": [
+      31.821,
+      -95.66
+    ],
+    "parcel_match": "contains",
+    "parcel_id": "849736.000",
+    "cards": {
+      "Can I get water?": {
+        "status": "good",
+        "headline": "Probably — Norwood WSC serves this area."
+      },
+      "Is there road access?": {
+        "status": "good",
+        "headline": "Fronts a public road: County Road 403, County Road 408."
+      },
+      "How many homesites could it hold?": {
+        "status": "check",
+        "headline": "Up to 81 homesites on wells and septic."
+      },
+      "Will it take a septic system?": {
+        "status": "check",
+        "headline": "Yes, but probably an engineered system, not a basic one."
+      },
+      "Flood, slopes, pipelines?": {
+        "status": "check",
+        "headline": "Some land constraints to look into."
+      },
+      "Is the water safe to drink?": {
+        "status": "good",
+        "headline": "Nearby lab tests look normal."
+      },
+      "Will the water last?": {
+        "status": "check",
+        "headline": "Water levels are falling here."
+      },
+      "City rules and property taxes?": {
+        "status": "good",
+        "headline": "Outside city limits and probably outside any ETJ."
+      },
+      "Power and internet?": {
+        "status": "good",
+        "headline": "Electric service available (several providers mapped)."
+      },
+      "Wildfire and protected species?": {
+        "status": "good",
+        "headline": "No major wildfire or habitat flags."
+      },
+      "Oil, gas and mineral rights?": {
+        "status": "good",
+        "headline": "Little or no oil and gas activity nearby."
+      }
+    },
+    "verdict": {
+      "rating": [
+        "check",
+        "No deal-killers found, but some items to check."
+      ],
+      "risks": [
+        "Homesites: Up to 81 homesites on wells and septic.",
+        "Land: Some land constraints to look into.",
+        "Septic: Yes, but probably an engineered system, not a basic one."
+      ]
+    },
+    "cost": {
+      "total": [
+        22100,
+        279700
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          900,
+          15000,
+          "Low"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Medium"
+        ],
+        "electric": [
+          600,
+          56800,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          81300,
+          "Medium"
+        ],
+        "slopes": [
+          5000,
+          50000,
+          "Medium"
+        ],
+        "survey": [
+          3000,
+          10000,
+          "Medium"
+        ],
+        "contingency": [
+          2000,
+          46600,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ]
+      }
+    },
+    "checklist": [
+      "Order a title search that covers the minerals",
+      "Call Norwood WSC about a water connection",
+      "Call Neches & Trinity Valleys GCD",
+      "Have a site evaluator test the soil for septic",
+      "If you plan to split it, ask the county about platting",
+      "Get a boundary survey"
+    ]
+  },
   "austin_city_hall": {
     "point": [
       30.265,
       -97.7467
     ],
     "parcel_match": "nearest",
+    "parcel_id": "192779",
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -51,6 +176,68 @@
         "headline": "Little or no oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "check",
+        "No deal-killers found, but some items to check."
+      ],
+      "risks": [
+        "Homesites: Set by Austin's zoning.",
+        "Septic: Yes, but probably an engineered system, not a basic one.",
+        "Water quality: Plan on treatment for dissolved solids (salty taste)."
+      ]
+    },
+    "cost": {
+      "total": [
+        15800,
+        72100
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          900,
+          15000,
+          "Low"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Low"
+        ],
+        "electric": [
+          600,
+          7200,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          9900,
+          "Medium"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          1500,
+          5000,
+          "Medium"
+        ],
+        "contingency": [
+          1400,
+          12000,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Call City of Austin Water & Wastewater about a water connection",
@@ -66,6 +253,7 @@
       -98.3525
     ],
     "parcel_match": "contains",
+    "parcel_id": "49628",
     "cards": {
       "Can I get water?": {
         "status": "check",
@@ -112,6 +300,73 @@
         "headline": "Little or no oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "check",
+        "No deal-killers found, but some items to check."
+      ],
+      "risks": [
+        "Water supply: With a private well — no public water system serves this spot.",
+        "Land: Some land constraints to look into.",
+        "Septic: Yes, but probably an engineered system, not a basic one."
+      ]
+    },
+    "cost": {
+      "total": [
+        28200,
+        163800
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          7600,
+          31700,
+          "High"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Medium"
+        ],
+        "electric": [
+          600,
+          12100,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          17000,
+          "Medium"
+        ],
+        "flood": [
+          400,
+          800,
+          "Medium"
+        ],
+        "slopes": [
+          5000,
+          50000,
+          "Medium"
+        ],
+        "survey": [
+          1500,
+          5000,
+          "Medium"
+        ],
+        "contingency": [
+          2600,
+          27300,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Ask a local well driller what they'd expect here",
@@ -128,6 +383,7 @@
       -97.7604
     ],
     "parcel_match": "contains",
+    "parcel_id": "R531317",
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -178,6 +434,68 @@
         "headline": "Little or no oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "check",
+        "No deal-killers found, but some items to check."
+      ],
+      "risks": [
+        "Homesites: Too small for its own well and septic, but it could work on public water.",
+        "Septic: Yes, but probably an engineered system, not a basic one.",
+        "Edwards Aquifer: Over the Edwards Aquifer recharge zone: extra TCEQ rules for building and septic."
+      ]
+    },
+    "cost": {
+      "total": [
+        15800,
+        72100
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          900,
+          15000,
+          "Low"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Medium"
+        ],
+        "electric": [
+          600,
+          7200,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          9900,
+          "Medium"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          1500,
+          5000,
+          "Medium"
+        ],
+        "contingency": [
+          1400,
+          12000,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Call City of Georgetown about a water connection",
@@ -193,6 +511,7 @@
       -97.972
     ],
     "parcel_match": "contains",
+    "parcel_id": "0",
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -239,6 +558,78 @@
         "headline": "There's oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "problem",
+        "1 possible deal-killer — look closely before you buy."
+      ],
+      "risks": [
+        "Land: A significant share of the land is constrained.",
+        "Homesites: Set by Seguin's zoning.",
+        "Septic: Yes, but probably an engineered system, not a basic one."
+      ]
+    },
+    "cost": {
+      "total": [
+        23300,
+        296000
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          900,
+          15000,
+          "Low"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Low"
+        ],
+        "electric": [
+          600,
+          60800,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          87100,
+          "Medium"
+        ],
+        "flood": [
+          5400,
+          50800,
+          "Medium"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          3000,
+          10000,
+          "Medium"
+        ],
+        "contingency": [
+          2100,
+          49300,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ],
+        "flood_insurance": [
+          1000,
+          1200,
+          "Low"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Call City of Seguin about a water connection",
@@ -256,6 +647,7 @@
       -98.42
     ],
     "parcel_match": null,
+    "parcel_id": null,
     "cards": {
       "Can I get water?": {
         "status": "check",
@@ -302,6 +694,73 @@
         "headline": "Little or no oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "problem",
+        "1 possible deal-killer — look closely before you buy."
+      ],
+      "risks": [
+        "Access: No public road within about a mile — possibly landlocked.",
+        "Water supply: With a private well — no public water system serves this spot.",
+        "Water levels: Water levels are slipping: small typical change, but most wells declined."
+      ]
+    },
+    "cost": {
+      "total": [
+        14100,
+        197100
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          6400,
+          27200,
+          "High"
+        ],
+        "septic": [
+          3600,
+          20000,
+          "Low"
+        ],
+        "electric": [
+          600,
+          25300,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          36000,
+          "Low"
+        ],
+        "flood": [
+          400,
+          800,
+          "Low"
+        ],
+        "slopes": [
+          800,
+          50000,
+          "Low"
+        ],
+        "survey": [
+          400,
+          5000,
+          "Low"
+        ],
+        "contingency": [
+          1300,
+          32900,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          100,
+          600,
+          "Low"
+        ]
+      }
+    },
     "checklist": [
       "Confirm legal access before anything else",
       "Order a title search that covers the minerals",
@@ -316,6 +775,7 @@
       -102.05
     ],
     "parcel_match": "contains",
+    "parcel_id": "16262",
     "cards": {
       "Can I get water?": {
         "status": "check",
@@ -362,6 +822,73 @@
         "headline": "There's oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "problem",
+        "1 possible deal-killer — look closely before you buy."
+      ],
+      "risks": [
+        "Water quality: Plan on treatment for dissolved solids (salty taste) (and arsenic, nitrate).",
+        "Water supply: With a private well — no public water system serves this spot.",
+        "Land: Some land constraints to look into."
+      ]
+    },
+    "cost": {
+      "total": [
+        13600,
+        127100
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          5000,
+          18700,
+          "High"
+        ],
+        "septic": [
+          3600,
+          12400,
+          "Medium"
+        ],
+        "electric": [
+          600,
+          27200,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          38800,
+          "Medium"
+        ],
+        "flood": [
+          400,
+          800,
+          "Low"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          1500,
+          5000,
+          "Medium"
+        ],
+        "contingency": [
+          1200,
+          21200,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          100,
+          200,
+          "Medium"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Get copies of the pipeline easements",
@@ -380,6 +907,7 @@
       -94.83
     ],
     "parcel_match": "contains",
+    "parcel_id": "114275",
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -426,6 +954,78 @@
         "headline": "There's oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "problem",
+        "2 possible deal-killers — look closely before you buy."
+      ],
+      "risks": [
+        "Land: A significant share of the land is constrained.",
+        "Water quality: Plan on treatment for arsenic (and dissolved solids (salty taste)).",
+        "Homesites: Set by Galveston's zoning."
+      ]
+    },
+    "cost": {
+      "total": [
+        21700,
+        139100
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          900,
+          15000,
+          "Low"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Low"
+        ],
+        "electric": [
+          600,
+          9200,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          12900,
+          "Medium"
+        ],
+        "flood": [
+          5400,
+          50800,
+          "Medium"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          1500,
+          5000,
+          "Medium"
+        ],
+        "contingency": [
+          2000,
+          23200,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ],
+        "flood_insurance": [
+          1000,
+          1200,
+          "Low"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Call City of Galveston about a water connection",
@@ -443,6 +1043,7 @@
       -95.45
     ],
     "parcel_match": "contains",
+    "parcel_id": "154690",
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -489,6 +1090,78 @@
         "headline": "There's oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "problem",
+        "1 possible deal-killer — look closely before you buy."
+      ],
+      "risks": [
+        "Land: A significant share of the land is constrained.",
+        "Homesites: Set by Lake Jackson's zoning.",
+        "Septic: Yes, but probably an engineered system, not a basic one."
+      ]
+    },
+    "cost": {
+      "total": [
+        23300,
+        375100
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          900,
+          15000,
+          "Low"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Low"
+        ],
+        "electric": [
+          600,
+          87800,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          126000,
+          "Medium"
+        ],
+        "flood": [
+          5400,
+          50800,
+          "Medium"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          3000,
+          10000,
+          "Medium"
+        ],
+        "contingency": [
+          2100,
+          62500,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ],
+        "flood_insurance": [
+          1000,
+          1200,
+          "Low"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Call City of Lake Jackson about a water connection",
@@ -506,6 +1179,7 @@
       -98.33
     ],
     "parcel_match": "contains",
+    "parcel_id": "102438",
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -556,6 +1230,68 @@
         "headline": "Little or no oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "check",
+        "No deal-killers found, but some items to check."
+      ],
+      "risks": [
+        "Homesites: Too small for its own well and septic, but it could work on public water.",
+        "Septic: Yes, but probably an engineered system, not a basic one.",
+        "Water levels: Water levels are falling here."
+      ]
+    },
+    "cost": {
+      "total": [
+        15800,
+        77400
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          900,
+          15000,
+          "Low"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Medium"
+        ],
+        "electric": [
+          600,
+          9000,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          12500,
+          "Medium"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          1500,
+          5000,
+          "Medium"
+        ],
+        "contingency": [
+          1400,
+          12900,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Call CLWSC Canyon Lake Shores about a water connection",
@@ -570,6 +1306,7 @@
       -101.95
     ],
     "parcel_match": "contains",
+    "parcel_id": "6917",
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -616,6 +1353,68 @@
         "headline": "There's oil and gas activity nearby."
       }
     },
+    "verdict": {
+      "rating": [
+        "problem",
+        "1 possible deal-killer — look closely before you buy."
+      ],
+      "risks": [
+        "Water quality: Plan on treatment for arsenic (and dissolved solids (salty taste), fluoride, nitrate).",
+        "Homesites: One homesite on a well and septic.",
+        "Water levels: Water levels are falling here."
+      ]
+    },
+    "cost": {
+      "total": [
+        15600,
+        76000
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          7100,
+          23700,
+          "High"
+        ],
+        "septic": [
+          3600,
+          12400,
+          "Medium"
+        ],
+        "electric": [
+          600,
+          8100,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          11200,
+          "Medium"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          1500,
+          5000,
+          "Medium"
+        ],
+        "contingency": [
+          1400,
+          12700,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          100,
+          200,
+          "Medium"
+        ]
+      }
+    },
     "checklist": [
       "Order a title search that covers the minerals",
       "Ask a local well driller what they'd expect here",
@@ -632,6 +1431,7 @@
       -99.14
     ],
     "parcel_match": "nearest",
+    "parcel_id": "36247",
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -676,6 +1476,68 @@
       "Oil, gas and mineral rights?": {
         "status": "good",
         "headline": "Little or no oil and gas activity nearby."
+      }
+    },
+    "verdict": {
+      "rating": [
+        "check",
+        "No deal-killers found, but some items to check."
+      ],
+      "risks": [
+        "Homesites: Set by Kerrville's zoning.",
+        "Septic: Yes, but probably an engineered system, not a basic one.",
+        "Water levels: Water levels are falling here."
+      ]
+    },
+    "cost": {
+      "total": [
+        14600,
+        54800
+      ],
+      "confidence": "Low",
+      "items": {
+        "water": [
+          900,
+          15000,
+          "Low"
+        ],
+        "septic": [
+          10000,
+          20000,
+          "Low"
+        ],
+        "electric": [
+          600,
+          2700,
+          "Low"
+        ],
+        "driveway": [
+          600,
+          3400,
+          "Medium"
+        ],
+        "slopes": [
+          800,
+          3000,
+          "Medium"
+        ],
+        "survey": [
+          400,
+          1500,
+          "Medium"
+        ],
+        "contingency": [
+          1300,
+          9100,
+          "Low"
+        ]
+      },
+      "annual": {
+        "septic_maintenance": [
+          200,
+          600,
+          "Medium"
+        ]
       }
     },
     "checklist": [

@@ -16,7 +16,14 @@ logging.getLogger("streamlit").setLevel(logging.ERROR)
 SNAPSHOT = ROOT / "tests/snapshots/land_check.json"
 
 # name -> (search text, what the case covers)
+# The three review fixtures (docs/ARCHITECTURE.md build plan):
+#   anderson_review (a), burnet_rural (b), midland_permian (c: West Texas,
+#   no utility water service).
+FIXTURES = ("anderson_review", "burnet_rural", "midland_permian")
+
 SITES = {
+    "anderson_review": ("31.8210, -95.6600",
+                        "Anderson Co. parcel 849736.000, 117 acres"),
     "austin_city_hall": ("301 W 2nd St, Austin, TX", "in-city, address"),
     "burnet_rural": ("1200 CO RD 140, Burnet, TX",
                      "rural, district lot minimum, mixed water trend"),
@@ -49,12 +56,32 @@ def run_site(query, wells):
     lat, lon, _ = batch_page.locate(row, cols)
     lat, lon = round(lat, 4), round(lon, 4)
     facts, R, N, answers, items = land_check.evaluate_site(wells, lat, lon)
+    v = land_check.verdict(answers, facts, R, R.get("checks") or {})
+    cost = v["cost"]
+
+    def money(x):
+        return int(round(x, -2))
     return {
         "point": [lat, lon],
         "parcel_match": (R["parcel"] or {}).get("match"),
+        "parcel_id": (R["parcel"] or {}).get("parcel_id"),
         "cards": {a["question"]: {"status": a["status"],
                                   "headline": a["headline"]}
                   for a in answers},
+        "verdict": {key: value for key, value in v.items()
+                    if key in ("rating",)} | {
+            "risks": [land_check.risk_text(a) for a in v["risks"]],
+            **({"opportunities": [land_check.risk_text(a)
+                                  for a in v["opportunities"]]}
+               if "opportunities" in v else {})},
+        "cost": {
+            "total": [money(x) for x in cost["total"]],
+            "confidence": cost["confidence"],
+            "items": {i.key: [money(i.low), money(i.high), i.confidence]
+                      for i in cost["items"]},
+            "annual": {i.key: [money(i.low), money(i.high), i.confidence]
+                       for i in cost["annual"]},
+        },
         "checklist": [task for task, _, _ in items],
     }
 

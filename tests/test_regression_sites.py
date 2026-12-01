@@ -45,10 +45,20 @@ def test_site_matches_snapshot(name, wells, snapshot):
                if expected["cards"].get(q, {}).get("headline")
                != c["headline"]}
     assert not changed, f"headlines changed for {name}: {changed}"
+    assert got["verdict"] == expected["verdict"], f"verdict changed: {name}"
+    assert got["cost"] == expected["cost"], f"cost changed: {name}"
 
 
 def test_snapshot_covers_every_site(snapshot):
     assert set(snapshot) == set(rs.SITES)
+
+
+def test_snapshot_has_the_three_review_fixtures(snapshot):
+    assert set(rs.FIXTURES) <= set(snapshot)
+    assert snapshot["anderson_review"]["parcel_id"] == "849736.000"
+    assert snapshot["burnet_rural"]["parcel_id"] == "49628"
+    assert snapshot["midland_permian"]["cards"]["Can I get water?"][
+        "headline"].startswith("With a private well")
 
 
 def test_snapshot_covers_required_cases(snapshot):
