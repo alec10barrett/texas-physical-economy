@@ -15,3 +15,12 @@ def test_sentence_list_hides_empty():
     assert sentence_list("Not included", []) == ""
     assert sentence_list("Not included", ["", None]) == ""
     assert sentence_list("Not included", ["a", "b"]) == "Not included: a, b."
+
+
+def test_period_note_only_when_relevant():
+    from wording import period_comparison_note as note
+    assert note(False, 25, 2, 3) is None           # default range: no note
+    assert note(True, 25, 40, 40) is None          # comparison shown
+    assert "10 years" in note(True, 5, 40, 40)     # range too short
+    text = note(True, 25, 4, 30)
+    assert "found 4 and 30" in text

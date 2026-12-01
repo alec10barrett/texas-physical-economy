@@ -18,7 +18,7 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 
-from wording import plural, word
+from wording import period_comparison_note, plural, word
 
 import site_report
 import usage
@@ -478,6 +478,7 @@ def site_settings(wells):
     """Sidebar controls for the exact point and the well search. Returns
     (lat, lon, radius, year_range, supply_only)."""
     max_year = int(wells["year"].max())
+    st.session_state["gw_years_default"] = (CORE_START_YEAR, max_year)
     with st.sidebar.expander("Exact coordinates"):
         lat = st.number_input(
             "Latitude", min_value=TX_BOUNDS["lat"][0],
@@ -958,10 +959,11 @@ def render_local_level_trend(near, year_range):
             f"{early.median():,.0f} → {recent.median():,.0f} ft."
         )
     else:
-        st.caption(
-            "A period comparison needs at least 10 water-level reports in "
-            "both the first and last five years of the selected range."
-        )
+        note = period_comparison_note(
+            tuple(year_range) != st.session_state.get("gw_years_default"),
+            y1 - y0, len(early), len(recent))
+        if note:
+            st.caption(note)
     st.caption(
         "Each point is a different, newly drilled well measured once at "
         "completion, so this is not a monitoring record of a single well. "
