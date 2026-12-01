@@ -55,7 +55,17 @@ def run_site(query, wells):
         cols = {"lat": None, "lon": None, "address": "address"}
     lat, lon, _ = batch_page.locate(row, cols)
     lat, lon = round(lat, 4), round(lon, 4)
-    facts, R, N, answers, items = land_check.evaluate_site(wells, lat, lon)
+    # Retry when a public service failed, so a transient outage isn't
+    # recorded as the site's answer.
+    for attempt in range(3):
+        facts, R, N, answers, items = land_check.evaluate_site(wells, lat,
+                                                               lon)
+        failed = land_check.failed_lookups(R)
+        if not failed:
+            break
+        land_check.fzp.flood_for.clear()
+        land_check.fzp.constraints_for.clear()
+        land_check.fzp.soils_for.clear()
     v = land_check.verdict(answers, facts, R, R.get("checks") or {})
     cost = v["cost"]
 
@@ -65,6 +75,7 @@ def run_site(query, wells):
         "point": [lat, lon],
         "parcel_match": (R["parcel"] or {}).get("match"),
         "parcel_id": (R["parcel"] or {}).get("parcel_id"),
+        "failed_lookups": failed,
         "cards": {a["question"]: {"status": a["status"],
                                   "headline": a["headline"]}
                   for a in answers},
@@ -73,7 +84,8 @@ def run_site(query, wells):
             "risks": [land_check.risk_text(a) for a in v["risks"]],
             "opportunities": list(v.get("opportunities") or [])},
         "cost": {
-            "total": [money(x) for x in cost["total"]],
+            "headline": [money(cost["p10"]), money(cost["typical"]),
+                         money(cost["p90"])],
             "confidence": cost["confidence"],
             "items": {i.key: [money(i.low), money(i.high), i.confidence]
                       for i in cost["items"]},

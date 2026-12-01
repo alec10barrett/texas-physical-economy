@@ -2,11 +2,13 @@
 
 Pure functions over SiteInputs and the validated config. Each item is a
 range with a confidence and a "based on" note; missing facts widen the
-range and lower confidence, never produce $0. See docs/COST_METHOD.md.
+range and lower confidence, never produce $0. See docs/METHODOLOGY_COSTS.md.
 """
 
 import math
 from dataclasses import asdict, dataclass, field
+
+import numpy as np
 
 from costs.config import load_config
 
@@ -50,13 +52,23 @@ def format_money(value):
 
 
 SMALL_WORDS = {"of", "the", "and", "at"}
+UPPER_WORDS = {"WSC", "SUD", "MUD", "WCID", "FWSD", "PUD", "CLWSC", "LLC",
+               "II", "III"}
 
 
 def nice_name(name):
-    """'CITY OF GEORGETOWN' -> 'City of Georgetown'."""
+    """'NORWOOD WSC' -> 'Norwood WSC'; 'CITY OF GEORGETOWN' -> 'City of
+    Georgetown'."""
     words = str(name).split()
-    return " ".join(w.lower() if i and w.lower() in SMALL_WORDS
+    return " ".join(w.upper() if w.upper() in UPPER_WORDS else
+                    w.lower() if i and w.lower() in SMALL_WORDS
                     else w.capitalize() for i, w in enumerate(words))
+
+
+def ft_range(low, high):
+    """'50 ft' when both ends round the same, else '114–148 ft'."""
+    return (f"{low:,.0f} ft" if round(low) == round(high)
+            else f"{low:,.0f}–{high:,.0f} ft")
 
 
 # ---------------------------------------------------------
@@ -200,9 +212,25 @@ def septic_item(inputs, cfg):
 # ---------------------------------------------------------
 
 def access_length_ft(inputs, cfg):
-    """(low_ft, high_ft, confidence, note) from road frontage and tract
-    size; generic range when either is unknown."""
+    """(low_ft, high_ft, confidence, note) for the driveway (and the power
+    line that usually follows it). Measured from the best building spot to
+    the nearest road when slopes and roads are known; otherwise from road
+    frontage and tract size; otherwise a generic range."""
     d = cfg["driveway"]
+    minimum = _val(d["min_length_ft"])
+    if inputs.homesite_found and inputs.homesite_road_ft is not None:
+        route = _rng(d["route_factor"])
+        straight = inputs.homesite_road_ft
+        low = max(minimum, straight * route[0])
+        high = max(low, straight * route[1])
+        max_slope = _val(cfg["homesite"]["max_slope_pct"])
+        return (low, high, "Medium",
+                f"best building spot is in a "
+                f"{inputs.homesite_area_acres:,.1f}-acre area under "
+                f"{max_slope:g}% slope, outside the floodplain, about "
+                f"{straight:,.0f} ft in a straight line from "
+                f"{inputs.homesite_road_name or 'the nearest road'}; "
+                f"driveways run {route[0]:g}–{route[1]:g}× that")
     side = (math.sqrt(inputs.acres * SQFT_PER_ACRE)
             if inputs.acres else None)
     if inputs.fronts_road is None or side is None:
@@ -212,17 +240,22 @@ def access_length_ft(inputs, cfg):
             missing.append("tract size unknown")
         if inputs.fronts_road is None:
             missing.append("road access not checked")
+        if inputs.homesite_found is None:
+            missing.append("slope data unavailable to find a building spot")
         return low, high, "Low", ", ".join(missing)
-    minimum = _val(d["min_length_ft"])
+    why = ("no flat, flood-free building area found"
+           if inputs.homesite_found is False else
+           "slope data unavailable to find a building spot")
     if inputs.fronts_road:
-        return (min(minimum, side), max(min(minimum, side), side), "Medium",
-                f"tract fronts a road; up to {side:,.0f} ft to the far side")
+        return (min(minimum, side), max(min(minimum, side), side), "Low",
+                f"{why}; tract fronts a road, up to {side:,.0f} ft to the "
+                "far side")
     nearest = inputs.nearest_road_ft
     if nearest is None:
         low, high = _rng(d["unknown_length_ft"])
         return low, high, "Low", "no road found within the search distance"
-    return (nearest + minimum, nearest + side, "Medium",
-            f"no frontage; nearest road about {nearest:,.0f} ft away")
+    return (nearest + minimum, nearest + side, "Low",
+            f"{why}; no frontage, nearest road about {nearest:,.0f} ft away")
 
 
 def driveway_item(inputs, cfg):
@@ -232,7 +265,7 @@ def driveway_item(inputs, cfg):
     return CostItem(
         "driveway", "Driveway", low_ft * per[0], high_ft * per[1],
         confidence,
-        f"{low_ft:,.0f}–{high_ft:,.0f} ft of gravel driveway ({note}) at "
+        f"{ft_range(low_ft, high_ft)} of gravel driveway ({note}) at "
         f"${per[0]:,.0f}–{per[1]:,.0f}/ft.",
         [d["per_ft"]["source_url"]])
 
@@ -249,10 +282,12 @@ def electric_item(inputs, cfg):
     return CostItem(
         "electric", "Electric service", low_ft * per[0] + fees[0],
         high_ft * per[1] + fees[1], "Low",
-        provider + f"Distance to the nearest power line isn't public, so "
-        f"the line is priced over the driveway length ({low_ft:,.0f}–"
-        f"{high_ft:,.0f} ft) at ${per[0]:,.0f}–{per[1]:,.0f}/ft, plus "
-        "new-service fees. Ask the provider for a quote.",
+        provider + f"Priced as a line from the road to the building spot "
+        f"({ft_range(low_ft, high_ft)}; {note}) at "
+        f"${per[0]:,.0f}–{per[1]:,.0f}/ft (overhead to underground), plus "
+        "new-service fees. Still Low confidence: where the nearest power "
+        "line runs isn't public, so it may not be along the road. Ask the "
+        "provider for a quote.",
         [e["line_per_ft"]["source_url"], e["coop_fees"]["source_url"]])
 
 
@@ -279,7 +314,8 @@ def flood_item(inputs, cfg):
     share = inputs.sfha_share or 0.0
     if share <= 0:
         return None
-    if share >= _val(f["mostly_floodplain_share"]):
+    if (share >= _val(f["mostly_floodplain_share"])
+            and inputs.homesite_found is not True):
         fill = _rng(f["fill_or_raised_foundation"])
         return CostItem(
             "flood", "Flood: build above flood level",
@@ -291,9 +327,11 @@ def flood_item(inputs, cfg):
              f["fill_or_raised_foundation"]["source_url"]])
     return CostItem(
         "flood", "Flood: elevation certificate", cert[0], cert[1], "Medium",
-        f"{share:.0%} of the tract is in the 100-year floodplain; build "
-        "outside it, and expect lenders or the county to ask for an "
-        "elevation certificate.",
+        f"{share:.0%} of the tract is in the 100-year floodplain"
+        + ("; the building spot is outside it, but " if inputs.homesite_found
+           else "; build outside it, and ")
+        + "expect lenders or the county to ask for an elevation "
+        "certificate.",
         [f["elevation_certificate"]["source_url"]])
 
 
@@ -316,6 +354,11 @@ def _pct(share):
     return "less than 1%" if 0 < share < 0.005 else f"{share:.0%}"
 
 
+def _steeper_note(share):
+    return ("no part of the tract is steeper" if not share else
+            f"{_pct(share)} of the whole tract is steeper")
+
+
 def slopes_item(inputs, cfg):
     s = cfg["slopes"]
     basic = _rng(s["basic_grading"])
@@ -330,11 +373,24 @@ def slopes_item(inputs, cfg):
             [s["basic_grading"]["source_url"],
              s["steep_site_work"]["source_url"]])
     share = inputs.steep_share_15
+    max_slope = _val(cfg["homesite"]["max_slope_pct"])
+    if inputs.homesite_found:
+        return CostItem(
+            "slopes", "Site grading", basic[0], basic[1], "Medium",
+            f"The best building spot is in a "
+            f"{inputs.homesite_area_acres:,.1f}-acre area under "
+            f"{max_slope:g}% slope ({_steeper_note(share)}), so basic "
+            "grading.",
+            [s["basic_grading"]["source_url"]])
     kind = slope_class({15: share, 30: inputs.steep_share_30 or 0.0}, cfg)
     if kind in ("steep", "very_steep"):
+        pad = _val(cfg["homesite"]["pad_acres"])
+        why = (f"No flat, flood-free area of at least {pad:g} acre"
+               if inputs.homesite_found is False else
+               "No flat building area was confirmed")
         return CostItem(
             "slopes", "Steep-site work", steep[0], steep[1], "Medium",
-            f"{_pct(share)} of the tract is steeper than 15%; "
+            f"{why}; {_pct(share)} of the tract is steeper than 15%. "
             + s["steep_site_work"]["based_on"] + ".",
             [s["steep_site_work"]["source_url"]])
     return CostItem(
@@ -399,8 +455,9 @@ def annual_items(inputs, cfg):
             [a["septic_pumping"]["source_url"],
              a["aerobic_contract"]["source_url"]]))
     share = inputs.sfha_share or 0.0
-    if inputs.flood_checked and inputs.flood_mapped and share >= _val(
-            f["mostly_floodplain_share"]):
+    if (inputs.flood_checked and inputs.flood_mapped
+            and share >= _val(f["mostly_floodplain_share"])
+            and inputs.homesite_found is not True):
         items.append(CostItem(
             "flood_insurance", "Flood insurance", *_rng(f["insurance_annual"]),
             "Low", f["insurance_annual"]["based_on"] + "; your premium "
@@ -412,6 +469,41 @@ def annual_items(inputs, cfg):
 # ---------------------------------------------------------
 # TOTAL
 # ---------------------------------------------------------
+
+def _draws(item, n, rng, p_low, p_high):
+    """Simulated values for one line: lognormal with its low and high at
+    the configured percentiles (a constant when low == high)."""
+    if item.high <= item.low:
+        return np.full(n, item.low)
+    z_low = _z(p_low)
+    z_high = _z(p_high)
+    mu_low, mu_high = math.log(item.low), math.log(item.high)
+    sigma = (mu_high - mu_low) / (z_high - z_low)
+    mu = mu_low - z_low * sigma
+    return rng.lognormal(mu, sigma, n)
+
+
+def _z(percentile):
+    from statistics import NormalDist
+    return NormalDist().inv_cdf(percentile / 100)
+
+
+def headline(items, cfg):
+    """Typical (P50) one-time total and its P10-P90, simulating each line
+    within its range (independently) plus the contingency share. Fixed
+    seed, so the same inputs always give the same numbers."""
+    dist = cfg["distribution"]
+    p_low, p_high = _rng(dist["item_percentiles"])
+    n = int(_val(dist["draws"]))
+    rng = np.random.default_rng(0)
+    subtotal = np.zeros(n)
+    for item in items:
+        subtotal += _draws(item, n, rng, p_low, p_high)
+    share = _rng(cfg["contingency"]["share"])
+    total = subtotal * (1 + rng.uniform(share[0], share[1], n))
+    p10, p50, p90 = np.percentile(total, [10, 50, 90])
+    return float(p10), float(p50), float(p90)
+
 
 def estimate_homesite_costs(inputs, cfg=None, rates=None):
     cfg = cfg or load_config()
@@ -427,6 +519,7 @@ def estimate_homesite_costs(inputs, cfg=None, rates=None):
     sub_high = sum(i.high for i in items)
     share = _rng(cfg["contingency"]["share"])
     confidence = lowest(*(i.confidence for i in items))
+    p10, typical, p90 = headline(items, cfg)
     contingency = CostItem(
         "contingency", "Contingency", sub_low * share[0],
         sub_high * share[1], confidence,
@@ -437,7 +530,11 @@ def estimate_homesite_costs(inputs, cfg=None, rates=None):
     annual = annual_items(inputs, cfg)
     return {
         "items": items,
-        "total": (sum(i.low for i in items), sum(i.high for i in items)),
+        # Headline: typical one-time total and the P10-P90 range.
+        "typical": typical, "p10": p10, "p90": p90,
+        # Every line at its low / every line at its high (very unlikely
+        # together); kept for the detailed table and CSV.
+        "bounds": (sum(i.low for i in items), sum(i.high for i in items)),
         "confidence": confidence,
         "annual": annual,
         "annual_total": ((sum(i.low for i in annual),

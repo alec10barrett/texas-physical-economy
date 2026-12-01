@@ -2309,7 +2309,7 @@ elif page == "Terms & sources":
         st.dataframe(assumptions_table(), hide_index=True, width="stretch",
                      column_config={"Source": st.column_config.LinkColumn(
                          "Source", display_text="source")})
-        method_path = ROOT / "docs/COST_METHOD.md"
+        method_path = ROOT / "docs/METHODOLOGY_COSTS.md"
         if method_path.exists():
             with st.expander("How each cost line is estimated"):
                 st.markdown(public_method_text(method_path.read_text()))

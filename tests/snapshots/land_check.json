@@ -6,6 +6,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "849736.000",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -68,9 +69,10 @@
       ]
     },
     "cost": {
-      "total": [
-        22100,
-        279700
+      "headline": [
+        28200,
+        37300,
+        53100
       ],
       "confidence": "Low",
       "items": {
@@ -85,18 +87,18 @@
           "Medium"
         ],
         "electric": [
-          600,
-          56800,
+          900,
+          4000,
           "Low"
         ],
         "driveway": [
-          600,
-          81300,
+          1400,
+          5300,
           "Medium"
         ],
         "slopes": [
-          5000,
-          50000,
+          800,
+          3000,
           "Medium"
         ],
         "survey": [
@@ -105,8 +107,8 @@
           "Medium"
         ],
         "contingency": [
-          2000,
-          46600,
+          1700,
+          11500,
           "Low"
         ]
       },
@@ -134,6 +136,7 @@
     ],
     "parcel_match": "nearest",
     "parcel_id": "192779",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -195,9 +198,10 @@
       ]
     },
     "cost": {
-      "total": [
-        15800,
-        72100
+      "headline": [
+        22300,
+        30100,
+        44300
       ],
       "confidence": "Low",
       "items": {
@@ -213,12 +217,12 @@
         ],
         "electric": [
           600,
-          7200,
+          1600,
           "Low"
         ],
         "driveway": [
           600,
-          9900,
+          1800,
           "Medium"
         ],
         "slopes": [
@@ -233,7 +237,7 @@
         ],
         "contingency": [
           1400,
-          12000,
+          9300,
           "Low"
         ]
       },
@@ -261,6 +265,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "49628",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "check",
@@ -322,9 +327,10 @@
       ]
     },
     "cost": {
-      "total": [
-        28200,
-        163800
+      "headline": [
+        32300,
+        43600,
+        63400
       ],
       "confidence": "Low",
       "items": {
@@ -340,12 +346,12 @@
         ],
         "electric": [
           600,
-          12100,
+          1600,
           "Low"
         ],
         "driveway": [
           600,
-          17000,
+          1800,
           "Medium"
         ],
         "flood": [
@@ -354,8 +360,8 @@
           "Medium"
         ],
         "slopes": [
-          5000,
-          50000,
+          800,
+          3000,
           "Medium"
         ],
         "survey": [
@@ -364,8 +370,8 @@
           "Medium"
         ],
         "contingency": [
-          2600,
-          27300,
+          2100,
+          12800,
           "Low"
         ]
       },
@@ -394,6 +400,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "R531317",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -412,8 +419,8 @@
         "headline": "Yes, but probably an engineered system, not a basic one."
       },
       "Flood, slopes, pipelines?": {
-        "status": "unknown",
-        "headline": "Partly checked."
+        "status": "good",
+        "headline": "Nothing major found."
       },
       "Edwards Aquifer rules?": {
         "status": "check",
@@ -459,9 +466,10 @@
       ]
     },
     "cost": {
-      "total": [
-        16200,
-        73000
+      "headline": [
+        22300,
+        30100,
+        44300
       ],
       "confidence": "Low",
       "items": {
@@ -477,18 +485,13 @@
         ],
         "electric": [
           600,
-          7200,
+          1600,
           "Low"
         ],
         "driveway": [
           600,
-          9900,
+          1800,
           "Medium"
-        ],
-        "flood": [
-          400,
-          800,
-          "Low"
         ],
         "slopes": [
           800,
@@ -501,8 +504,8 @@
           "Medium"
         ],
         "contingency": [
-          1500,
-          12200,
+          1400,
+          9300,
           "Low"
         ]
       },
@@ -530,6 +533,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "0",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -591,9 +595,10 @@
       ]
     },
     "cost": {
-      "total": [
-        23300,
-        296000
+      "headline": [
+        25600,
+        34200,
+        49600
       ],
       "confidence": "Low",
       "items": {
@@ -609,17 +614,17 @@
         ],
         "electric": [
           600,
-          60800,
+          1600,
           "Low"
         ],
         "driveway": [
           600,
-          87100,
+          1800,
           "Medium"
         ],
         "flood": [
-          5400,
-          50800,
+          400,
+          800,
           "Medium"
         ],
         "slopes": [
@@ -633,8 +638,8 @@
           "Medium"
         ],
         "contingency": [
-          2100,
-          49300,
+          1600,
+          10400,
           "Low"
         ]
       },
@@ -643,11 +648,6 @@
           200,
           600,
           "Medium"
-        ],
-        "flood_insurance": [
-          1000,
-          1200,
-          "Low"
         ]
       }
     },
@@ -669,6 +669,7 @@
     ],
     "parcel_match": null,
     "parcel_id": null,
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "check",
@@ -728,9 +729,10 @@
       "opportunities": []
     },
     "cost": {
-      "total": [
-        14100,
-        197100
+      "headline": [
+        35900,
+        65700,
+        155000
       ],
       "confidence": "Low",
       "items": {
@@ -798,6 +800,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "16262",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "check",
@@ -859,9 +862,10 @@
       ]
     },
     "cost": {
-      "total": [
-        13600,
-        127100
+      "headline": [
+        20600,
+        28600,
+        41300
       ],
       "confidence": "Low",
       "items": {
@@ -877,12 +881,12 @@
         ],
         "electric": [
           600,
-          27200,
+          1600,
           "Low"
         ],
         "driveway": [
           600,
-          38800,
+          1900,
           "Medium"
         ],
         "flood": [
@@ -902,7 +906,7 @@
         ],
         "contingency": [
           1200,
-          21200,
+          8700,
           "Low"
         ]
       },
@@ -933,6 +937,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "114275",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -994,9 +999,10 @@
       ]
     },
     "cost": {
-      "total": [
-        21700,
-        139100
+      "headline": [
+        39000,
+        60300,
+        107700
       ],
       "confidence": "Low",
       "items": {
@@ -1018,7 +1024,7 @@
         "driveway": [
           600,
           12900,
-          "Medium"
+          "Low"
         ],
         "flood": [
           5400,
@@ -1072,6 +1078,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "154690",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -1133,9 +1140,10 @@
       ]
     },
     "cost": {
-      "total": [
-        23300,
-        375100
+      "headline": [
+        26400,
+        35200,
+        50500
       ],
       "confidence": "Low",
       "items": {
@@ -1151,17 +1159,17 @@
         ],
         "electric": [
           600,
-          87800,
+          2200,
           "Low"
         ],
         "driveway": [
-          600,
-          126000,
+          700,
+          2800,
           "Medium"
         ],
         "flood": [
-          5400,
-          50800,
+          400,
+          800,
           "Medium"
         ],
         "slopes": [
@@ -1175,8 +1183,8 @@
           "Medium"
         ],
         "contingency": [
-          2100,
-          62500,
+          1600,
+          10700,
           "Low"
         ]
       },
@@ -1185,11 +1193,6 @@
           200,
           600,
           "Medium"
-        ],
-        "flood_insurance": [
-          1000,
-          1200,
-          "Low"
         ]
       }
     },
@@ -1211,6 +1214,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "102438",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -1277,9 +1281,10 @@
       ]
     },
     "cost": {
-      "total": [
-        15800,
-        77400
+      "headline": [
+        22800,
+        30600,
+        45100
       ],
       "confidence": "Low",
       "items": {
@@ -1295,12 +1300,12 @@
         ],
         "electric": [
           600,
-          9000,
+          2000,
           "Low"
         ],
         "driveway": [
           600,
-          12500,
+          2500,
           "Medium"
         ],
         "slopes": [
@@ -1315,7 +1320,7 @@
         ],
         "contingency": [
           1400,
-          12900,
+          9500,
           "Low"
         ]
       },
@@ -1342,6 +1347,7 @@
     ],
     "parcel_match": "contains",
     "parcel_id": "6917",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -1401,9 +1407,10 @@
       "opportunities": []
     },
     "cost": {
-      "total": [
-        15600,
-        76000
+      "headline": [
+        22700,
+        31700,
+        46000
       ],
       "confidence": "Low",
       "items": {
@@ -1419,12 +1426,12 @@
         ],
         "electric": [
           600,
-          8100,
+          1600,
           "Low"
         ],
         "driveway": [
           600,
-          11200,
+          1800,
           "Medium"
         ],
         "slopes": [
@@ -1439,7 +1446,7 @@
         ],
         "contingency": [
           1400,
-          12700,
+          9500,
           "Low"
         ]
       },
@@ -1468,6 +1475,7 @@
     ],
     "parcel_match": "nearest",
     "parcel_id": "36247",
+    "failed_lookups": [],
     "cards": {
       "Can I get water?": {
         "status": "good",
@@ -1529,9 +1537,10 @@
       ]
     },
     "cost": {
-      "total": [
-        14600,
-        54800
+      "headline": [
+        21200,
+        28900,
+        43400
       ],
       "confidence": "Low",
       "items": {
@@ -1553,7 +1562,7 @@
         "driveway": [
           600,
           3400,
-          "Medium"
+          "Low"
         ],
         "slopes": [
           800,

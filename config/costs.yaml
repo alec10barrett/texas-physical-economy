@@ -9,20 +9,20 @@
 
 version: 1
 retrieved: "2026-12-01"
-methods_doc: "docs/COST_METHOD.md"
+methods_doc: "docs/METHODOLOGY_COSTS.md"
 
 confidence:
   well_reports_high:
     value: 30
     unit: reports
     kind: method
-    source_url: "docs/COST_METHOD.md#confidence"
+    source_url: "docs/METHODOLOGY_COSTS.md#confidence"
     based_on: "30+ nearby driller reports give a stable local depth range"
   well_reports_medium:
     value: 10
     unit: reports
     kind: method
-    source_url: "docs/COST_METHOD.md#confidence"
+    source_url: "docs/METHODOLOGY_COSTS.md#confidence"
     based_on: "Matches the app's existing minimum for showing local well figures"
 
 water:
@@ -81,7 +81,7 @@ septic:
     value: 0.5
     unit: share_of_tract
     kind: method
-    source_url: "docs/COST_METHOD.md#septic"
+    source_url: "docs/METHODOLOGY_COSTS.md#septic"
     based_on: "If half or more of the tract's soil is rated very limited for drain fields, price an engineered system"
 
 electric:
@@ -100,7 +100,28 @@ electric:
     source_url: "https://mypec.com/wp-content/uploads/2025/05/ApplicationForService_residential_JC.pdf"
     based_on: "Typical co-op new-service fees (PEC: system impact $200 + establishment $50 + membership $50)"
 
+homesite:
+  max_slope_pct:
+    value: 15
+    unit: percent_slope
+    kind: method
+    source_url: "docs/METHODOLOGY_COSTS.md#building-spot"
+    based_on: "A building spot must be under this slope (the same line the slope check uses for 'steep')"
+  pad_acres:
+    value: 0.25
+    unit: acres
+    kind: method
+    source_url: "docs/METHODOLOGY_COSTS.md#building-spot"
+    based_on: "Smallest connected flat, flood-free area that counts as a building spot (house, drive turnaround and septic area)"
+
 driveway:
+  route_factor:
+    low: 1.0
+    high: 1.3
+    unit: multiplier
+    kind: method
+    source_url: "docs/METHODOLOGY_COSTS.md#driveway"
+    based_on: "A driveway is at least the straight-line distance and rarely more than 30% longer"
   per_ft:
     low: 12
     high: 36
@@ -112,14 +133,14 @@ driveway:
     value: 50
     unit: ft
     kind: method
-    source_url: "docs/COST_METHOD.md#driveway"
+    source_url: "docs/METHODOLOGY_COSTS.md#driveway"
     based_on: "Shortest driveway assumed when the tract fronts a road (house set back from the road)"
   unknown_length_ft:
     low: 50
     high: 1000
     unit: ft
     kind: method
-    source_url: "docs/COST_METHOD.md#driveway"
+    source_url: "docs/METHODOLOGY_COSTS.md#driveway"
     based_on: "Length range used when the tract size or road distance is unknown"
 
 flood:
@@ -141,7 +162,7 @@ flood:
     value: 0.5
     unit: share_of_tract
     kind: method
-    source_url: "docs/COST_METHOD.md#flood"
+    source_url: "docs/METHODOLOGY_COSTS.md#flood"
     based_on: "If half or more of the tract is in the 100-year floodplain, assume the house site needs fill or a raised foundation"
   insurance_annual:
     low: 1021
@@ -170,13 +191,13 @@ slopes:
     value: 0.25
     unit: share_of_tract
     kind: method
-    source_url: "docs/COST_METHOD.md#slopes"
+    source_url: "docs/METHODOLOGY_COSTS.md#slopes"
     based_on: "If a quarter or more of the tract is over 15% slope, price steep-site work"
   very_steep_share:
     value: 0.10
     unit: share_of_tract
     kind: method
-    source_url: "docs/COST_METHOD.md#slopes"
+    source_url: "docs/METHODOLOGY_COSTS.md#slopes"
     based_on: "If 10% or more of the tract is over 30% slope (TCEQ's limit for standard septic fields), flag it as very steep"
 
 survey:
@@ -205,7 +226,7 @@ survey:
     value: 1
     unit: acres
     kind: method
-    source_url: "docs/COST_METHOD.md#survey"
+    source_url: "docs/METHODOLOGY_COSTS.md#survey"
     based_on: "Tracts up to this size are priced as a city/suburban lot"
   large_tract_min_acres:
     value: 100
@@ -245,3 +266,18 @@ annual:
     kind: price
     source_url: "https://ossf.tamu.edu/files/2023/01/B-6171-10.08-OSSF-Homeowners-guide-to-evaluate-service-contracts.pdf"
     based_on: "Required aerobic maintenance contract (30 TAC 285.7); AgriLife cites about $300/yr, quotes run $200-600"
+
+distribution:
+  item_percentiles:
+    low: 10
+    high: 90
+    unit: percentile
+    kind: method
+    source_url: "docs/METHODOLOGY_COSTS.md#headline"
+    based_on: "Each line's low and high are read as its 10th and 90th percentile for the headline estimate"
+  draws:
+    value: 4000
+    unit: draws
+    kind: method
+    source_url: "docs/METHODOLOGY_COSTS.md#headline"
+    based_on: "Number of simulated totals behind the typical value and P10-P90 range (fixed seed, so results repeat)"

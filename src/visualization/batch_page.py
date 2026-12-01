@@ -117,7 +117,8 @@ def render_compare(results):
                   "depth_to_water_ft", "well_cost_low", "well_cost_high",
                   "floodplain_share", "road_access", "homesites_wells",
                   "homesites_public_water", "edwards_zone",
-                  "buildable_cost_low", "buildable_cost_high",
+                  "buildable_cost_typical", "buildable_cost_p10",
+                  "buildable_cost_p90",
                   "buildable_cost_confidence", "annual_cost_low",
                   "annual_cost_high", "top_risks"]
                  + status_cols].copy()

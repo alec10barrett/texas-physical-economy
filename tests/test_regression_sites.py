@@ -36,6 +36,9 @@ def snapshot():
 def test_site_matches_snapshot(name, wells, snapshot):
     expected = snapshot[name]
     got = rs.run_site(rs.SITES[name][0], wells)
+    if got["failed_lookups"]:
+        pytest.skip(f"public service failed during the test: "
+                    f"{got['failed_lookups']}")
     assert got["parcel_match"] == expected["parcel_match"]
     flips = {q: (expected["cards"].get(q, {}).get("status"), c["status"])
              for q, c in got["cards"].items()

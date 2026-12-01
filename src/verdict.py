@@ -49,13 +49,23 @@ def opportunities(answers):
     return [a["opportunity"] for a in answers if a.get("opportunity")]
 
 
-def rating(answers):
+def rating(answers, failed=0):
+    """Overall verdict. failed = number of lookups that didn't complete
+    (service errors); the verdict then says it covers only what ran, so a
+    failed flood or road check can't read as "no deal-killers"."""
     counts = {k: sum(a["status"] == k for a in answers)
               for k in ("good", "check", "problem", "unknown")}
+    caveat = (f" ({plural(failed, 'check')} couldn't run — reload to retry)"
+              if failed else "")
     if counts["problem"]:
         return ("problem", f"{plural(counts['problem'], 'possible deal-killer')}"
-                " — look closely before you buy."), counts
+                " — look closely before you buy." + caveat), counts
     if counts["check"]:
-        return ("check", "No deal-killers found, but some items to "
-                         "check."), counts
+        text = ("No deal-killers found in the checks that completed, but "
+                "some items to check." if failed else
+                "No deal-killers found, but some items to check.")
+        return ("check", text + caveat), counts
+    if failed:
+        return ("unknown", "No red flags in the checks that completed."
+                + caveat), counts
     return ("good", "No red flags found in public records."), counts

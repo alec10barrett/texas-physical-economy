@@ -33,6 +33,8 @@ from verdict import TOPIC, opportunities, rating, risk_text, top_risks
 from costs import estimate_homesite_costs, inputs_from_results
 from costs.estimate import format_money, slope_class
 from matching.soils import plain_reason
+from matching.homesite import best_homesite
+from costs.config import load_config
 
 PAGE_NAME = "Land check"
 ROOT = Path(__file__).resolve().parents[2]
@@ -737,8 +739,25 @@ def homesite_costs(facts, R, checks):
                                    rates=site_report.current_rates())
 
 
+def failed_lookups(R):
+    """Lookups that errored (service down or timed out) for this site."""
+    failed = [name for name, result in (R.get("checks") or {}).items()
+              if isinstance(result, dict) and result.get("error")]
+    if R.get("parcel_error"):
+        failed.append("parcel")
+    if (R.get("flood") or {}).get("error"):
+        failed.append("flood")
+    if (R.get("constraints") or {}).get("error"):
+        failed.append("pipelines")
+    if R.get("soils_error"):
+        failed.append("soils")
+    if R.get("terrain_error"):
+        failed.append("slopes")
+    return failed
+
+
 def verdict(answers, facts, R, checks):
-    rated, counts = rating(answers)
+    rated, counts = rating(answers, len(failed_lookups(R)))
     return {"rating": rated, "counts": counts,
             "risks": top_risks(answers),
             "opportunities": opportunities(answers),
@@ -814,7 +833,9 @@ def render_cards(answers):
 
 
 CONFIDENCE_ICON = {"High": "●●●", "Medium": "●●○", "Low": "●○○"}
-COST_NOTE = ("Ranges for one homesite, from published cost guides, tariffs "
+COST_NOTE = ("Typical = middle estimate; likely range = 10th to 90th "
+             "percentile of the line items combined. Lines are ranges for "
+             "one homesite, from published cost guides, tariffs "
              "and agency data (our cost assumptions are listed under Terms "
              "& sources → Methodology), applied to "
              "this tract's records. Not quotes. Confidence: ●●● High, ●●○ "
@@ -846,7 +867,6 @@ def render_verdict(v):
                       for k in ["problem", "check", "good", "unknown"]
                       if v["counts"][k])
     cost = v["cost"]
-    total = cost["total"]
     annual = cost["annual_total"]
     acres_note = ("" if v["acres_known"] else
                   "<div class='lc-d'>Tract size unknown: enter acreage below "
@@ -860,7 +880,9 @@ def render_verdict(v):
         + (f"<div class='lc-q'>Opportunities</div><ul>{opps}</ul>"
            if opps else "")
         + "<div class='lc-q'>Cost to make it buildable (one homesite)</div>"
-        f"<div class='lc-total'><b>{_range(*total)}</b> one-time "
+        f"<div class='lc-total'>Typically <b>{_money(cost['typical'])}"
+        f"</b> one-time <span class='lc-d'>(likely range "
+        f"{_range(cost['p10'], cost['p90'])})</span> "
         f"<span class='lc-conf' title='{cost['confidence']} confidence'>"
         f"{CONFIDENCE_ICON[cost['confidence']]} {cost['confidence']}"
         "</span></div>" + acres_note
@@ -986,8 +1008,9 @@ def key_fields(facts, R, answers):
                                    if R["lots_ready"] else None),
         "edwards_zone": ", ".join(sorted(edwards.SHORT.get(k, k) for k in
                                          (R.get("edwards_shares") or {}))),
-        "buildable_cost_low": round(v["cost"]["total"][0], -2),
-        "buildable_cost_high": round(v["cost"]["total"][1], -2),
+        "buildable_cost_typical": round(v["cost"]["typical"], -2),
+        "buildable_cost_p10": round(v["cost"]["p10"], -2),
+        "buildable_cost_p90": round(v["cost"]["p90"], -2),
         "buildable_cost_confidence": v["cost"]["confidence"],
         "annual_cost_low": (round(v["cost"]["annual_total"][0], -1)
                             if v["cost"]["annual_total"] else None),
@@ -1152,6 +1175,17 @@ def buyer_report_html(facts, R, answers, items, site_label):
 </body></html>"""
 
 
+def find_homesite(R, checks):
+    """Best building spot (largest flat, flood-free area, nearest a road),
+    from the slope grid, flood map and road lines already fetched."""
+    cfg = load_config()["homesite"]
+    road = checks.get("road") or {}
+    return best_homesite(
+        R.get("terrain"), (R.get("flood") or {}).get("flood_rings"),
+        road.get("named_paths") if not road.get("error") else None,
+        cfg["max_slope_pct"]["value"], cfg["pad_acres"]["value"])
+
+
 def evaluate_site(wells, lat, lon, radius=5, year_range=(2001, 2100),
                   supply_only=True):
     """Every fact, answer and checklist item for one site. No rendering, so
@@ -1165,6 +1199,7 @@ def evaluate_site(wells, lat, lon, radius=5, year_range=(2001, 2100),
     checks = buyer_checks.run_all(
         lat, lon, fzp.rings_key(parcel) if parcel.get("rings") else None)
     R["checks"] = checks
+    R["homesite"] = find_homesite(R, checks)
     return (facts, R, N, all_answers(facts, R, checks),
             checklist(facts, R, N, checks))
 
@@ -1181,14 +1216,7 @@ DETAIL_VIEWS = ["Water", "Septic & soils", "Flood, slopes & pipelines",
 
 def log_site(R, answers):
     parcel = R["parcel"] or {}
-    failed = [name for name, result in (R.get("checks") or {}).items()
-              if isinstance(result, dict) and result.get("error")]
-    if R["parcel_error"]:
-        failed.append("parcel")
-    if (R["flood"] or {}).get("error"):
-        failed.append("flood")
-    if (R["constraints"] or {}).get("error"):
-        failed.append("pipelines")
+    failed = failed_lookups(R)
     statuses = {k: sum(a["status"] == k for a in answers) for k in STATUS}
     match = parcel.get("match") or ("error" if R["parcel_error"] else "none")
     usage.log_once(f"site_{R['lat']}_{R['lon']}", "site_checked",

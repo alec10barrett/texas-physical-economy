@@ -38,6 +38,12 @@ class SiteInputs:
     # slopes
     steep_share_15: float | None = None    # None = slope data unavailable
     steep_share_30: float | None = None
+    # best building spot (matching/homesite.py); None = slopes unavailable
+    homesite_found: bool | None = None
+    homesite_area_acres: float | None = None
+    homesite_road_ft: float | None = None
+    homesite_road_name: str | None = None
+    flat_acres: float | None = None
 
 
 def _ok(result):
@@ -91,4 +97,9 @@ def inputs_from_results(facts, R, checks=None):
         if terrain else None,
         steep_share_30=((terrain or {}).get("steep_share") or {}).get(30)
         if terrain else None,
+        homesite_found=(R.get("homesite") or {}).get("found"),
+        homesite_area_acres=(R.get("homesite") or {}).get("area_acres"),
+        homesite_road_ft=(R.get("homesite") or {}).get("road_distance_ft"),
+        homesite_road_name=(R.get("homesite") or {}).get("road_name"),
+        flat_acres=(R.get("homesite") or {}).get("flat_acres"),
     )

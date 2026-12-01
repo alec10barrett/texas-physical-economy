@@ -110,32 +110,59 @@ def _distance_to_paths_m(paths, lat, lon, rings=None):
     return best
 
 
+MAX_ROADS = 40
+
+
+def _path_to_tract_m(paths, lat, lon, rings):
+    """Meters between a road and the tract: road vertices to the outline,
+    and outline vertices to the road segments (so a straight road running
+    beside a lot line, with vertices far apart, still measures close)."""
+    best = _distance_to_paths_m(paths, lat, lon, rings)
+    if rings:
+        for ring in rings:
+            for x, y in ring:
+                for path in paths:
+                    for (ax, ay), (bx, by) in zip(path, path[1:]):
+                        best = min(best, _segment_distance_m(
+                            x, y, ax, ay, bx, by, y))
+    return best
+
+
 def road_access(lat, lon, rings=None, timeout=20):
-    """Public roads touching the tract, else the nearest one."""
+    """Public roads touching the tract, else the nearest one. Frontage is
+    the map server's own 30 m buffer test. Also returns the nearby road
+    lines ("named_paths": [(name, paths)], paths as [[lon, lat], ...]) so
+    the driveway to the best building spot can be measured."""
     base = {**_geometry(lat, lon, rings),
             "spatialRel": "esriSpatialRelIntersects",
-            "outFields": "MAP_LBL,RTE_NM,RDBD_TYPE", "outSR": 4326,
+            "outFields": "MAP_LBL,RTE_NM", "outSR": 4326,
             "units": "esriSRUnit_Meter"}
     near = _query(ROADS, {**base, "distance": FRONTAGE_M,
                           "returnGeometry": "false"}, timeout)
-    names = sorted({(f["attributes"].get("MAP_LBL")
-                     or f["attributes"].get("RTE_NM") or "unnamed road")
-                    .title() for f in near.get("features", [])})
-    if names:
-        return {"fronts_road": True, "roads": names[:4],
-                "nearest_m": 0.0}
+    fronting = sorted({(f["attributes"].get("MAP_LBL")
+                        or f["attributes"].get("RTE_NM") or "unnamed road")
+                       .title() for f in near.get("features", [])})
     wider = _query(ROADS, {**base, "distance": ROAD_SEARCH_M,
                            "returnGeometry": "true"}, timeout)
-    best = None
+    roads = []
     for feature in wider.get("features", []):
         paths = (feature.get("geometry") or {}).get("paths") or []
-        d = _distance_to_paths_m(paths, lat, lon, rings)
-        if best is None or d < best[0]:
-            best = (d, (feature["attributes"].get("MAP_LBL")
-                        or "unnamed road").title())
-    return {"fronts_road": False, "roads": [best[1]] if best else [],
-            "nearest_m": best[0] if best else None,
-            "search_m": ROAD_SEARCH_M}
+        if not paths:
+            continue
+        name = (feature["attributes"].get("MAP_LBL")
+                or feature["attributes"].get("RTE_NM")
+                or "unnamed road").title()
+        roads.append((_path_to_tract_m(paths, lat, lon, rings), name, paths))
+    roads.sort(key=lambda r: r[0])
+    roads = roads[:MAX_ROADS]
+    result = {"named_paths": [(name, paths) for _, name, paths in roads],
+              "search_m": ROAD_SEARCH_M}
+    if fronting:
+        return {**result, "fronts_road": True, "roads": fronting[:4],
+                "nearest_m": 0.0}
+    return {**result, "fronts_road": False,
+            "roads": [roads[0][1]] if roads else [],
+            "nearest_m": roads[0][0] if roads else None}
 
 
 def etj_miles(population):

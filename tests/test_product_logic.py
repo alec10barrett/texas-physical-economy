@@ -127,3 +127,13 @@ def test_pdf_builds_without_network(monkeypatch):
 def test_email_pattern(value, ok):
     import re
     assert bool(re.match(r"[^@\s]+@[^@\s]+\.[^@\s]+$", value)) is ok
+
+
+def test_road_beside_lot_line_with_far_vertices_measures_close():
+    # 0.001 deg (~100 m) square lot; road runs north-south 0.0001 deg
+    # (~10 m) west of it, with vertices 0.01 deg (~1 km) beyond each corner
+    ring = [[0.0, 0.0], [0.001, 0.0], [0.001, 0.001], [0.0, 0.001],
+            [0.0, 0.0]]
+    road = [[[-0.0001, -0.01], [-0.0001, 0.011]]]
+    d = land_context._path_to_tract_m(road, 0.0005, 0.0005, [ring])
+    assert d < 15

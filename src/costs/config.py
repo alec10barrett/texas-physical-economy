@@ -55,16 +55,19 @@ def load_config(path=CONFIG_PATH):
     return validate(data)
 
 
-GROUP_LABELS = {"water": "Water", "septic": "Septic", "electric": "Electric",
+GROUP_LABELS = {"homesite": "Building spot", "water": "Water",
+                "septic": "Septic", "electric": "Electric",
                 "driveway": "Driveway", "flood": "Flood", "slopes": "Slopes",
                 "survey": "Survey", "contingency": "Contingency",
-                "annual": "Every year"}
+                "annual": "Every year", "distribution": "Headline estimate"}
 UNIT_FORMATS = {"usd": "${:,.0f}", "usd_per_ft": "${:,.0f}/ft",
                 "usd_per_year": "${:,.0f}/yr",
                 "usd_per_pumping": "${:,.0f} per pumping",
                 "share_of_subtotal": "{:.0%}", "share_of_tract": "{:.0%}",
                 "years": "{:g} years", "ft": "{:,.0f} ft",
-                "acres": "{:g} acres", "reports": "{:,.0f} reports"}
+                "acres": "{:g} acres", "reports": "{:,.0f} reports",
+                "percent_slope": "{:g}% slope", "multiplier": "×{:g}",
+                "percentile": "P{:g}", "draws": "{:,.0f}"}
 
 
 def assumptions_table(cfg=None):

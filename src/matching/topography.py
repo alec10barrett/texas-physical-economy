@@ -94,4 +94,9 @@ def terrain(rings, timeout=60, retries=3):
                         for pct in THRESHOLDS_PCT},
         "cell_m": float((dx + dy) / 2),
         "cells": int(mask.sum()),
+        # For finding the best building spot (matching/homesite.py): slope
+        # per cell inside the tract (NaN outside), and the grid's extent.
+        "slope_grid": np.where(mask, slope_pct, np.nan).astype(np.float32),
+        "bbox": (float(x0), float(y0), float(x1), float(y1)),
+        "cell_dx_m": float(dx), "cell_dy_m": float(dy),
     }

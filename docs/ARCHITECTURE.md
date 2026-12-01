@@ -87,7 +87,7 @@ render()
 | District, septic and Edwards rules | `water_context.py` (GCD directory and rules), `feasibility.septic_rules_for`, `edwards.py` (zones + `assess`) |
 | Buyer checks | `matching/land_context.py` (live services) → `buyer_checks.py` (cards) |
 | Cards, verdict, risks | `land_check.py`: `*_answer` functions, `top_risks` (line 726), `verdict`, `render_verdict` (line 846), `card_html`, `CARD_CSS` |
-| Buildable cost | `src/costs/`: `inputs_from_results` → `estimate_homesite_costs` → `CostItem`s; `slope_class`, `well_depth_range`, `format_money`; defaults in `config/costs.yaml`; method in `docs/COST_METHOD.md` |
+| Buildable cost | `src/costs/`: `inputs_from_results` → `estimate_homesite_costs` → `CostItem`s; `slope_class`, `well_depth_range`, `format_money`; defaults in `config/costs.yaml`; method in `docs/METHODOLOGY_COSTS.md` |
 | PDF | `land_check.report_payload` → `pdf_report.build_pdf` (ReportLab, DejaVu fonts, USGS imagery map) |
 | Batch & compare | `batch_page.py`: `locate` (address/coords → point), `run_batch` (calls `evaluate_site`), `render_compare`; uses `land_check.key_fields` |
 | Feature flags, plans | `features.py`: `flag()` (env `TPEO_<NAME>` or secrets), `TIERS`, `allowed()`; `PAYWALL` is off by default |

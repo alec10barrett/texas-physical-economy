@@ -249,9 +249,10 @@ def build_pdf(report):
     story.append(Spacer(1, 6))
     cost = v["cost"]
     story.append(_p("Cost to make it buildable (one homesite)", st["h2"]))
-    story.append(_p(f"**{_money(cost['total'][0])}–"
-                    f"{_money(cost['total'][1])} one-time** · "
-                    f"{cost['confidence']} confidence", st["body"]))
+    story.append(_p(f"**Typically {_money(cost['typical'])} one-time** "
+                    f"(likely range {_money(cost['p10'])}–"
+                    f"{_money(cost['p90'])}) · {cost['confidence']} "
+                    "confidence", st["body"]))
     if not v.get("acres_known", True):
         story.append(_p("Tract size unknown: driveway, power and survey "
                         "ranges are wide.", st["small"]))

@@ -174,8 +174,11 @@ def test_contingency_and_total():
     share = CFG["contingency"]["share"]
     assert by["contingency"].low == pytest.approx(
         sum(i.low for i in others) * share["low"])
-    assert result["total"][0] == pytest.approx(
+    assert result["bounds"][0] == pytest.approx(
         sum(i.low for i in result["items"]))
+    assert result["p10"] < result["typical"] < result["p90"]
+    assert result["bounds"][0] < result["p10"]
+    assert result["p90"] < result["bounds"][1]
     assert result["confidence"] == est.lowest(*(i.confidence
                                                 for i in others))
 
@@ -234,6 +237,14 @@ def test_public_methodology_has_no_file_paths():
     for row in rows:
         assert "yaml" not in row["Source"] and "docs/" not in row["Source"]
         assert row["Value"] and row["Assumption"]
-    text = public_method_text((ROOT / "docs/COST_METHOD.md").read_text())
+    text = public_method_text((ROOT / "docs/METHODOLOGY_COSTS.md").read_text())
     for banned in ("yaml", "src/", "`"):
         assert banned not in text
+
+
+def test_wording_helpers():
+    assert est.nice_name("NORWOOD WSC") == "Norwood WSC"
+    assert est.nice_name("CITY OF GEORGETOWN") == "City of Georgetown"
+    assert est.ft_range(50, 50.2) == "50 ft"
+    assert est.ft_range(114, 148) == "114–148 ft"
+    assert est._steeper_note(0) == "no part of the tract is steeper"

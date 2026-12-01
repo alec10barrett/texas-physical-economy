@@ -63,3 +63,15 @@ def test_rating_pluralizes():
 def test_single_lot_unknown_rules_wording():
     card = land_check.lots_answer(lots_R(1, "Mesa UWCD", None))
     assert "confirm a new home well is allowed" in verdict.risk_text(card)
+
+
+def test_failed_checks_qualify_the_verdict():
+    answers = [A("q", "check", "h"), A("r", "unknown", "Partly checked.")]
+    rated, _ = verdict.rating(answers, failed=1)
+    assert rated[1].startswith("No deal-killers found in the checks that "
+                               "completed")
+    assert "1 check couldn't run" in rated[1]
+    rated, _ = verdict.rating([A("q", "good", "h")], failed=2)
+    assert rated[0] == "unknown"
+    rated, _ = verdict.rating([A("q", "good", "h")])
+    assert rated == ("good", "No red flags found in public records.")
