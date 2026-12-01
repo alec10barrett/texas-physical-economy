@@ -2,6 +2,7 @@
 
 import html
 from datetime import date
+from pathlib import Path
 
 import numpy as np
 import plotly.graph_objects as go
@@ -11,6 +12,7 @@ from wording import plural, word
 
 import edwards
 import feasibility as fz
+import lot_range
 import geo
 import water_context
 from common import CHART_CONFIG, run_in_threads
@@ -19,6 +21,7 @@ from matching.oilgas import surface_constraints
 from matching.topography import terrain
 from matching.parcels import identify_parcel
 from matching.soils import CLASSES, plain_reason, septic_suitability
+from costs.config import load_config
 
 HIGH_CAPACITY_USES = ["Public Supply", "Irrigation", "Industrial"]
 YIELD_SEARCH_MI = 5
@@ -512,7 +515,8 @@ def compute(wells, lat, lon, radius, within_radius):
     if not R["lots_ready"]:
         R.update({"sfha_used": sfha, "steep_used": steep,
                   "easement_acres": easement_acres, "buildable": None,
-                  "private": None, "public": None, "strategies": []})
+                  "private": None, "public": None, "strategies": [],
+                  "private_low": None})
         return R
     buildable = max(0.0, acres * (1 - sfha) * (1 - steep) - easement_acres)
     R.update({"sfha_used": sfha, "steep_used": steep,
@@ -521,7 +525,45 @@ def compute(wells, lat, lon, radius, within_radius):
         buildable, inputs["target"], R["district"], state, R["local"],
         R["utility"], assumptions, inputs["homes_per_well"],
         R["district_name"], R["septic_rules"])
+    R["private_low"] = low_end_lots(R, buildable, inputs["target"], state,
+                                    assumptions)
     return R
+
+
+LOTS_CFG = Path(__file__).resolve().parents[2] / "config/lots.yaml"
+COSTS_CFG = Path(__file__).resolve().parents[2] / "config/costs.yaml"
+
+
+def low_end_lots(R, buildable, target, state, assumptions):
+    """Conservative homesite count on wells and septic: more land for roads
+    and, when soils point to (or may need) an engineered septic system, a
+    lot big enough for a spray area and its separation distances
+    (config/lots.yaml). The high end is R["private"]."""
+    cfg = load_config(LOTS_CFG)
+    soils = R.get("soils") or {}
+    very = (soils.get("summary") or {}).get("Very limited", 0.0) \
+        if soils else None
+    engineered = lot_range.needs_engineered(
+        very, load_config(COSTS_CFG)["septic"]["very_limited_share"]["value"],
+        bool(R["edwards_shares"].get(edwards.RECHARGE)))
+    well_line = (state or {}).get("private_well_property_line_ft")
+    lot, usable = lot_range.low_end_settings(cfg, engineered, well_line,
+                                             target)
+    low_assumptions = fz.Assumptions(
+        min(usable, assumptions.usable_share),
+        assumptions.persons_per_home, assumptions.gpd_per_person)
+    info = fz.lot_yield(buildable, lot, R["district"], state,
+                        low_assumptions, "private", R["septic_rules"])
+    info["max_lots"] = min(info["max_lots"], R["private"]["max_lots"])
+    info.update({"engineered": engineered,
+                 "engineered_lot_acres": lot_range.engineered_lot_acres(
+                     cfg, well_line),
+                 "spray_area_sqft": lot_range.spray_area_sqft(cfg),
+                 "roads_share": 1 - low_assumptions.usable_share,
+                 "well_to_line_ft": well_line,
+                 "cfg": {k: cfg["septic_footprint"][k]
+                         for k in cfg["septic_footprint"]}})
+    return info
 
 
 def render_map(R, height=360):

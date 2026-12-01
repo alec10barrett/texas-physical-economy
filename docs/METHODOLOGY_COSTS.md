@@ -150,3 +150,30 @@ road frontage, for splitting the tract without building new roads:
 
 Building an internal road can add frontage, but that means a platted
 subdivision. Check your county's subdivision rules.
+
+## How many homesites {#lots}
+
+We show a range of homesites on private wells and septic, not one number.
+
+- **High end:** the largest count the rules allow: the biggest of your
+  target lot size, the septic minimum lot (30 TAC §285.4) and any
+  groundwater district minimum. It keeps 15% of the land for roads and
+  drainage.
+- **Low end:** two more cautious assumptions.
+  - **Roads:** 25% of the land goes to new roads and right-of-way, as in a
+    subdivision that builds internal roads.
+  - **Engineered septic:** if the soils point to an engineered system
+    (half or more rated "very limited", or the Edwards recharge zone), or
+    weren't checked, each lot must fit a spray area. We size it for a
+    3-bedroom home: up to 300 gallons a day (30 TAC §285.91(3) Table III)
+    at the lowest spray rate in Texas, 0.035 gallons per square foot per
+    day (§285.90(1)). That's about 8,600 sq ft.
+  - **Separation distances:** the spray area stays 100 ft from the well and
+    20 ft from lot lines (§285.91(10) Table X). The well stays 50 ft from
+    lot lines (16 TAC §76.100). On a square lot that takes about 1.25
+    acres.
+
+Drip and low-pressure systems need less room, and western Texas allows a
+higher spray rate, so the low end is cautious on purpose. A licensed
+designer, the county's plat rules and the road layout decide the real
+number. The 15% and 25% road shares are our assumptions.

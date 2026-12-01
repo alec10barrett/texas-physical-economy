@@ -442,6 +442,42 @@ def frontage_line(f, acreage_lots=None):
     return text + "."
 
 
+def lot_count_text(low, high):
+    """'about 3–4' or 'up to 4'."""
+    if low < high:
+        return f"about {low:,}–{high:,}"
+    return f"up to {high:,}"
+
+
+def lot_assumptions_text(private, low):
+    """The assumptions behind the homesite range, in one sentence."""
+    if not low:
+        return None
+    parts = [f"the high end keeps {1 - private['usable_acres'] / private['gross_acres']:.0%}"
+             " of the land for roads" if private["gross_acres"]
+             and private["usable_acres"] < private["gross_acres"] else
+             "the high end assumes lots along existing roads"]
+    parts.append(f"the low end keeps {low['roads_share']:.0%} for new roads "
+                 "and right-of-way")
+    if low.get("engineered") is not False:
+        why = ("the soils point to an engineered septic system"
+               if low.get("engineered") else
+               "the soils weren't checked, so an engineered septic system "
+               "is possible")
+        parts.append(
+            f"and, because {why}, uses {low['engineered_lot_acres']:,.2f}-acre"
+            f" lots: room for a spray area of up to "
+            f"{low['spray_area_sqft']:,.0f} sq ft for a 3-bedroom home, kept "
+            f"{low['cfg']['spray_to_private_well_ft']['value']:g} ft from the "
+            f"well and {low['cfg']['spray_to_property_line_ft']['value']:g} ft"
+            f" from lot lines, with the well "
+            f"{low['well_to_line_ft'] or 0:g} ft from lot lines (30 TAC "
+            "§285.91(3) and (10) Table X; spray rates per §285.90(1); "
+            "well setback 16 TAC §76.100)")
+    return ("Assumptions: " + "; ".join(parts) + ". Setbacks, road layout "
+            "and the county's plat rules decide the real number.")
+
+
 def lots_answer(R, checks=None):
     q = "How many homesites could it hold?"
     city = ((checks or {}).get("city") or {}).get("inside_city")
@@ -467,15 +503,21 @@ def lots_answer(R, checks=None):
         a["acres_input"] = True
         return a
     private, public = R["private"], R["public"]
+    low = R.get("private_low") or {}
+    n_low = min(low.get("max_lots", private["max_lots"]),
+                private["max_lots"])
     acres = R["inputs"]["acres"]
     has_water = bool((R["utility"] or {}).get("inside"))
+    count = lot_count_text(n_low, private["max_lots"])
     lines = [
-        f"On private wells and septic: up to **{private['max_lots']:,}** "
-        f"{word(private['max_lots'], 'lot')} of "
+        f"On private wells and septic: **{count}** "
+        f"{word(private['max_lots'], 'lot')}. At most "
+        f"{plural(private['max_lots'], 'lot')} of "
         f"{private['lot_acres']:,.1f} acres. "
         + private["binding_text"]
         + (f" ({private['binding_cite']})" if private.get("binding_cite")
-           else "")]
+           else ""),
+        lot_assumptions_text(private, low)]
     if has_water or public["max_lots"] != private["max_lots"]:
         lines.append(
             f"On public water: up to **{public['max_lots']:,}** "
@@ -500,8 +542,9 @@ def lots_answer(R, checks=None):
     n = private["max_lots"]
     risk = None
     if n:
-        headline = (f"Up to {n:,} homesites on wells and septic." if n > 1
-                    else "One homesite on a well and septic.")
+        headline = (f"{count[0].upper() + count[1:]} homesites on wells and "
+                    "septic." if n > 1 else
+                    "One homesite on a well and septic.")
         # Lot potential is upside; it's a risk only when a real limit
         # applies to it.
         if R["district_name"] and not R["district"]:
@@ -528,7 +571,7 @@ def lots_answer(R, checks=None):
         along_road = (f" — about {f['lots_most']:,} along existing road "
                       "frontage without new roads"
                       if f and f["lots_most"] < n else "")
-        a["opportunity"] = (f"Room for up to {n:,} homesites on wells and "
+        a["opportunity"] = (f"Room for {count} homesites on wells and "
                             f"septic{along_road} (rough count; see Lots & "
                             "water systems)")
     elif has_water and public["max_lots"] >= 2:
@@ -1088,6 +1131,8 @@ def key_fields(facts, R, answers):
                         if road.get("fronts_road") else
                         "no frontage" if road and not road.get("error")
                         else "not checked"),
+        "homesites_wells_low": ((R.get("private_low") or {}).get("max_lots")
+                                if R["lots_ready"] else None),
         "homesites_wells": ((R["private"] or {}).get("max_lots")
                             if R["lots_ready"] else None),
         "homesites_public_water": ((R["public"] or {}).get("max_lots")

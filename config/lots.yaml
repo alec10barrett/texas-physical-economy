@@ -16,3 +16,42 @@ frontage:
     kind: method
     source_url: "docs/METHODOLOGY_COSTS.md#frontage"
     based_on: "A boundary counts as road frontage within 30 m of a mapped road centerline (lot lines sit at the edge of the right-of-way)"
+
+# Low end of the homesite range (docs/METHODOLOGY_COSTS.md#lots). The high
+# end is the rule-minimum count from src/visualization/feasibility.py.
+septic_footprint:
+  wastewater_gpd:
+    low: 240
+    high: 300
+    unit: gallons/day
+    kind: method
+    source_url: "https://www.tceq.texas.gov/downloads/rules/adoptions/21030285_ado.pdf"
+    based_on: "30 TAC §285.91(3) Table III: single-family home, 3 bedrooms, under 2,500 sq ft: 240 gpd with water-saving devices, 300 without"
+  spray_rate_gal_sqft_day:
+    low: 0.035
+    high: 0.115
+    unit: gal/sq ft/day
+    kind: method
+    source_url: "https://ossf.tamu.edu/files/2023/01/L-5303-9.08-Spray-Distribution-System.pdf"
+    based_on: "Maximum spray application rate by region (30 TAC §285.90(1) Figure 1, reproduced in Texas A&M AgriLife L-5303 Fig. 2): lowest in East Texas (0.035), highest in far West Texas (0.115). Spray area = daily flow / rate (30 TAC §285.33(d)(2)(E))"
+  spray_to_private_well_ft:
+    value: 100
+    unit: ft
+    kind: method
+    source_url: "https://www.tceq.texas.gov/downloads/rules/adoptions/21030285_ado.pdf"
+    based_on: "30 TAC §285.91(10) Table X: surface application (edge of spray area) to wells and underground cisterns, 100 ft"
+  spray_to_property_line_ft:
+    value: 20
+    unit: ft
+    kind: method
+    source_url: "https://www.tceq.texas.gov/downloads/rules/adoptions/21030285_ado.pdf"
+    based_on: "30 TAC §285.91(10) Table X: surface application to property lines, 20 ft"
+
+roads:
+  share_of_land:
+    low: 0.15
+    high: 0.25
+    unit: share of acreage
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_COSTS.md#lots"
+    based_on: "Our assumption: lots along existing roads lose little land (15%, the app's long-standing default); a subdivision with new internal roads and right-of-way commonly gives up a quarter of its land"
