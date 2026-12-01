@@ -26,6 +26,7 @@ import groundwater_page as gw
 import site_report
 import water_context
 from common import sync_url
+from verdict import TOPIC, opportunities, rating, risk_text, top_risks
 from costs import estimate_homesite_costs, inputs_from_results
 from costs.estimate import format_money, slope_class
 from matching.soils import plain_reason
@@ -138,7 +139,7 @@ def water_source_answer(facts, R):
                              "may reflect one company's practice.")
 
     if systems:
-        return _answer(
+        a = _answer(
             q, "good",
             f"Probably — {utility_name(systems[0])} serves this area.",
             ["Being inside a utility's service area doesn't guarantee a "
@@ -146,6 +147,9 @@ def water_source_answer(facts, R):
              "what the tap and impact fees are, and how long it takes.",
              ("If you'd rather drill: " + well_text[0].lower() + well_text[1:])
              if well_text else None, cost_text], tab="Water")
+        a["opportunity"] = (f"Public water: {utility_name(systems[0])} "
+                            "serves this area, so you may not need a well")
+        return a
     if not enough:
         return _answer(
             q, "unknown",
@@ -445,11 +449,20 @@ def lots_answer(R, checks=None):
         lines.append("Splitting land usually means a county plat, and the "
                      "county can require a water availability study.")
     n = private["max_lots"]
+    risk = None
     if n:
         headline = (f"Up to {n:,} homesites on wells and septic." if n > 1
                     else "One homesite on a well and septic.")
-        status = ("check" if R["district_name"] and not R["district"]
-                  else "good")
+        # Lot potential is upside; it's a risk only when a real limit
+        # applies to it.
+        if R["district_name"] and not R["district"]:
+            status = "check"
+            risk = (f"{R['district_name']}'s well rules aren't in our "
+                    "dataset, so "
+                    + ("the lot count may be high." if n > 1 else
+                       "confirm a new home well is allowed here."))
+        else:
+            status = "good"
     elif has_water and public["max_lots"]:
         headline = ("Too small for its own well and septic, but it could "
                     "work on public water.")
@@ -459,6 +472,14 @@ def lots_answer(R, checks=None):
         status = "problem"
     a = _answer(q, status, headline, lines, tab="Lots & water systems")
     a["acres_input"] = not R["parcel_acres"]
+    if risk:
+        a["risk_text"] = risk
+    if n >= 2:
+        a["opportunity"] = (f"Room for up to {n:,} homesites on wells and "
+                            "septic (rough count; see Lots & water systems)")
+    elif has_water and public["max_lots"] >= 2:
+        a["opportunity"] = (f"Room for up to {public['max_lots']:,} "
+                            "homesites on public water (rough count)")
     return a
 
 
@@ -706,41 +727,6 @@ def card_sources(question):
 # VERDICT: overall rating, biggest risks, extra cost
 # ---------------------------------------------------------
 
-RISK_ORDER = ["Is there road access?", "Can I get water?",
-              "How many homesites could it hold?",
-              "Flood, slopes, pipelines?", "Will it take a septic system?",
-              "Edwards Aquifer rules?", "Is the water safe to drink?",
-              "Will the water last?", "City rules and property taxes?",
-              "Wildfire and protected species?",
-              "Oil, gas and mineral rights?", "Power and internet?"]
-
-
-TOPIC = {"Is there road access?": "Access",
-         "Can I get water?": "Water supply",
-         "How many homesites could it hold?": "Homesites",
-         "Flood, slopes, pipelines?": "Land",
-         "Will it take a septic system?": "Septic",
-         "Edwards Aquifer rules?": "Edwards Aquifer",
-         "Is the water safe to drink?": "Water quality",
-         "Will the water last?": "Water levels",
-         "City rules and property taxes?": "City & taxes",
-         "Wildfire and protected species?": "Wildfire & habitat",
-         "Oil, gas and mineral rights?": "Minerals",
-         "Power and internet?": "Power"}
-
-
-def risk_text(a):
-    return f"{TOPIC.get(a['question'], a['question'])}: {a['headline']}"
-
-
-def top_risks(answers, n=3):
-    rank = {q: i for i, q in enumerate(RISK_ORDER)}
-    flagged = [a for a in answers if a["status"] in ("problem", "check")]
-    flagged.sort(key=lambda a: (a["status"] != "problem",
-                                rank.get(a["question"], 99)))
-    return flagged[:n]
-
-
 def homesite_costs(facts, R, checks):
     """Itemized cost to make one homesite buildable (src/costs), with any
     well rates the user edited in the Water details."""
@@ -749,17 +735,10 @@ def homesite_costs(facts, R, checks):
 
 
 def verdict(answers, facts, R, checks):
-    counts = {k: sum(a["status"] == k for a in answers) for k in STATUS}
-    if counts["problem"]:
-        rating = ("problem", f"{counts['problem']} possible deal-killer"
-                  + ("s" if counts["problem"] > 1 else "")
-                  + " — look closely before you buy.")
-    elif counts["check"]:
-        rating = ("check", "No deal-killers found, but some items to check.")
-    else:
-        rating = ("good", "No red flags found in public records.")
-    return {"rating": rating, "counts": counts,
+    rated, counts = rating(answers)
+    return {"rating": rated, "counts": counts,
             "risks": top_risks(answers),
+            "opportunities": opportunities(answers),
             "cost": homesite_costs(facts, R, checks),
             "acres_known": bool(R["parcel_acres"]
                                 or R["inputs"]["acres"])}
@@ -858,6 +837,8 @@ def render_verdict(v):
     icon = STATUS[v["rating"][0]][0]
     risks = "".join(f"<li>{STATUS[a['status']][0]} "
                     f"{_md_inline(risk_text(a))}</li>" for a in v["risks"])
+    opps = "".join(f"<li>➕ {_md_inline(text)}</li>"
+                   for text in v.get("opportunities") or [])
     counts = " ".join(f"{STATUS[k][0]} {v['counts'][k]}"
                       for k in ["problem", "check", "good", "unknown"]
                       if v["counts"][k])
@@ -873,6 +854,8 @@ def render_verdict(v):
         f"<div class='lc-d'>{counts}</div>"
         + (f"<div class='lc-q'>Biggest risks</div><ul>{risks}</ul>"
            if risks else "")
+        + (f"<div class='lc-q'>Opportunities</div><ul>{opps}</ul>"
+           if opps else "")
         + "<div class='lc-q'>Cost to make it buildable (one homesite)</div>"
         f"<div class='lc-total'><b>{_range(*total)}</b> one-time "
         f"<span class='lc-conf' title='{cost['confidence']} confidence'>"

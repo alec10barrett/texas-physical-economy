@@ -58,9 +58,13 @@
         "No deal-killers found, but some items to check."
       ],
       "risks": [
-        "Homesites: Up to 81 homesites on wells and septic.",
+        "Homesites: Neches & Trinity Valleys GCD's well rules aren't in our dataset, so the lot count may be high.",
         "Land: Some land constraints to look into.",
         "Septic: Yes, but probably an engineered system, not a basic one."
+      ],
+      "opportunities": [
+        "Public water: Norwood WSC serves this area, so you may not need a well",
+        "Room for up to 81 homesites on wells and septic (rough count; see Lots & water systems)"
       ]
     },
     "cost": {
@@ -185,6 +189,9 @@
         "Homesites: Set by Austin's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
         "Water quality: Plan on treatment for dissolved solids (salty taste)."
+      ],
+      "opportunities": [
+        "Public water: City of Austin Water & Wastewater serves this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -309,6 +316,9 @@
         "Water supply: With a private well — no public water system serves this spot.",
         "Land: Some land constraints to look into.",
         "Septic: Yes, but probably an engineered system, not a basic one."
+      ],
+      "opportunities": [
+        "Room for up to 2 homesites on wells and septic (rough count; see Lots & water systems)"
       ]
     },
     "cost": {
@@ -402,8 +412,8 @@
         "headline": "Yes, but probably an engineered system, not a basic one."
       },
       "Flood, slopes, pipelines?": {
-        "status": "good",
-        "headline": "Nothing major found."
+        "status": "unknown",
+        "headline": "Partly checked."
       },
       "Edwards Aquifer rules?": {
         "status": "check",
@@ -443,12 +453,15 @@
         "Homesites: Too small for its own well and septic, but it could work on public water.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
         "Edwards Aquifer: Over the Edwards Aquifer recharge zone: extra TCEQ rules for building and septic."
+      ],
+      "opportunities": [
+        "Public water: City of Georgetown serves this area, so you may not need a well"
       ]
     },
     "cost": {
       "total": [
-        15800,
-        72100
+        16200,
+        73000
       ],
       "confidence": "Low",
       "items": {
@@ -472,6 +485,11 @@
           9900,
           "Medium"
         ],
+        "flood": [
+          400,
+          800,
+          "Low"
+        ],
         "slopes": [
           800,
           3000,
@@ -483,8 +501,8 @@
           "Medium"
         ],
         "contingency": [
-          1400,
-          12000,
+          1500,
+          12200,
           "Low"
         ]
       },
@@ -567,6 +585,9 @@
         "Land: A significant share of the land is constrained.",
         "Homesites: Set by Seguin's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one."
+      ],
+      "opportunities": [
+        "Public water: City of Seguin serves this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -703,7 +724,8 @@
         "Access: No public road within about a mile — possibly landlocked.",
         "Water supply: With a private well — no public water system serves this spot.",
         "Water levels: Water levels are slipping: small typical change, but most wells declined."
-      ]
+      ],
+      "opportunities": []
     },
     "cost": {
       "total": [
@@ -831,6 +853,9 @@
         "Water quality: Plan on treatment for dissolved solids (salty taste) (and arsenic, nitrate).",
         "Water supply: With a private well — no public water system serves this spot.",
         "Land: Some land constraints to look into."
+      ],
+      "opportunities": [
+        "Room for up to 22 homesites on wells and septic (rough count; see Lots & water systems)"
       ]
     },
     "cost": {
@@ -963,6 +988,9 @@
         "Land: A significant share of the land is constrained.",
         "Water quality: Plan on treatment for arsenic (and dissolved solids (salty taste)).",
         "Homesites: Set by Galveston's zoning."
+      ],
+      "opportunities": [
+        "Public water: City of Galveston serves this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -1099,6 +1127,9 @@
         "Land: A significant share of the land is constrained.",
         "Homesites: Set by Lake Jackson's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one."
+      ],
+      "opportunities": [
+        "Public water: City of Lake Jackson serves this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -1239,6 +1270,10 @@
         "Homesites: Too small for its own well and septic, but it could work on public water.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
         "Water levels: Water levels are falling here."
+      ],
+      "opportunities": [
+        "Public water: CLWSC Canyon Lake Shores serves this area, so you may not need a well",
+        "Room for up to 2 homesites on public water (rough count)"
       ]
     },
     "cost": {
@@ -1360,9 +1395,10 @@
       ],
       "risks": [
         "Water quality: Plan on treatment for arsenic (and dissolved solids (salty taste), fluoride, nitrate).",
-        "Homesites: One homesite on a well and septic.",
+        "Homesites: Mesa UWCD's well rules aren't in our dataset, so confirm a new home well is allowed here.",
         "Water levels: Water levels are falling here."
-      ]
+      ],
+      "opportunities": []
     },
     "cost": {
       "total": [
@@ -1487,6 +1523,9 @@
         "Homesites: Set by Kerrville's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
         "Water levels: Water levels are falling here."
+      ],
+      "opportunities": [
+        "Public water: City of Kerrville serves this area, so you may not need a well"
       ]
     },
     "cost": {

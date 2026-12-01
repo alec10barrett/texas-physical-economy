@@ -242,6 +242,10 @@ def build_pdf(report):
         for a in v["risks"]:
             story.append(_p(f"• {report.get('risk_text', lambda x: x['headline'])(a)}",
                             st["body"]))
+    if v.get("opportunities"):
+        story.append(_p("Opportunities:", st["q"]))
+        for text in v["opportunities"]:
+            story.append(_p(f"+ {text}", st["body"]))
     story.append(Spacer(1, 6))
     cost = v["cost"]
     story.append(_p("Cost to make it buildable (one homesite)", st["h2"]))

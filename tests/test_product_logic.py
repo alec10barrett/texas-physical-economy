@@ -10,6 +10,7 @@ import features
 import land_check
 import pdf_report
 import usage
+import verdict
 from costs import SiteInputs, estimate_homesite_costs
 from matching import land_context
 
@@ -21,9 +22,9 @@ def test_top_risks_puts_problems_first_and_orders_by_importance():
                A("Will it take a septic system?", "check", "s"),
                A("Is there road access?", "problem", "r"),
                A("Can I get water?", "check", "w")]
-    risks = land_check.top_risks(answers)
+    risks = verdict.top_risks(answers)
     assert [a["headline"] for a in risks] == ["r", "w", "s"]
-    assert land_check.risk_text(risks[0]).startswith("Access: ")
+    assert verdict.risk_text(risks[0]).startswith("Access: ")
 
 
 def test_access_card_states():

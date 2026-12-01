@@ -71,9 +71,7 @@ def run_site(query, wells):
         "verdict": {key: value for key, value in v.items()
                     if key in ("rating",)} | {
             "risks": [land_check.risk_text(a) for a in v["risks"]],
-            **({"opportunities": [land_check.risk_text(a)
-                                  for a in v["opportunities"]]}
-               if "opportunities" in v else {})},
+            "opportunities": list(v.get("opportunities") or [])},
         "cost": {
             "total": [money(x) for x in cost["total"]],
             "confidence": cost["confidence"],

@@ -1,0 +1,65 @@
+"""Risks vs opportunities: lot potential is upside, not a risk, unless a
+real limit applies."""
+
+import land_check
+import verdict
+
+A = land_check._answer
+
+
+def lots_R(max_lots, district_name=None, district=None, public_lots=None,
+           inside=None):
+    lot = {"max_lots": max_lots, "lot_acres": 1.0,
+           "binding_text": "Your target lot size of 1 acre is above every "
+                           "rule minimum.", "binding_cite": ""}
+    pub = {**lot, "max_lots": public_lots if public_lots is not None
+           else max_lots}
+    return {"lots_ready": True, "private": lot, "public": pub,
+            "parcel_acres": 117.0, "inputs": {"acres": 117.0},
+            "buildable": 117.0, "district_name": district_name,
+            "district": district,
+            "utility": {"inside": inside or []}}
+
+
+def test_lot_potential_is_an_opportunity_not_a_risk():
+    card = land_check.lots_answer(lots_R(81, "Some GCD", {"min_lot_acres": 2}))
+    assert card["status"] == "good"
+    assert "81 homesites" in card["opportunity"]
+    assert card not in verdict.top_risks([card])
+
+
+def test_unknown_district_rules_make_it_a_risk_that_names_the_limit():
+    card = land_check.lots_answer(
+        lots_R(81, "Neches & Trinity Valleys GCD", None))
+    assert card["status"] == "check"
+    assert card["opportunity"]  # the upside still shows
+    text = verdict.risk_text(card)
+    assert text.startswith("Homesites: Neches & Trinity Valleys GCD's well "
+                           "rules aren't in our dataset")
+    assert "81" not in text
+
+
+def test_single_homesite_is_not_an_opportunity():
+    card = land_check.lots_answer(lots_R(1))
+    assert "opportunity" not in card
+
+
+def test_public_water_is_an_opportunity():
+    facts = {"regulation": {"systems": ["CITY OF SEGUIN"]}, "reports": 50,
+             "level_ft": 40.0, "depth_ft": 120.0, "yield_gpm": 20.0,
+             "depth_range": None, "dry_rate": None, "state_dry_rate": 0.02}
+    card = land_check.water_source_answer(facts, {"utility": {}})
+    assert "City of Seguin" in card["opportunity"]
+    assert verdict.opportunities([card]) == [card["opportunity"]]
+
+
+def test_rating_pluralizes():
+    rated, counts = verdict.rating([A("q", "problem", "h")])
+    assert rated[1].startswith("1 possible deal-killer —")
+    rated, _ = verdict.rating([A("q", "problem", "h"), A("r", "problem", "h")])
+    assert rated[1].startswith("2 possible deal-killers")
+
+
+def test_single_lot_unknown_rules_wording():
+    card = land_check.lots_answer(lots_R(1, "Mesa UWCD", None))
+    assert "confirm a new home well is allowed" in verdict.risk_text(card)
