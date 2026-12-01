@@ -19,3 +19,9 @@ def test_page_modules_import_without_test_paths():
     result = subprocess.run([sys.executable, "-I", "-c", code], cwd="/",
                             capture_output=True, text=True, timeout=120)
     assert result.returncode == 0, result.stderr[-2000:]
+
+
+def test_every_page_module_compiles():
+    import py_compile
+    for path in (ROOT / "src/visualization").glob("*.py"):
+        py_compile.compile(str(path), doraise=True)

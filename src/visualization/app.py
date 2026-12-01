@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import groundwater_page  # noqa: E402
 import land_check  # noqa: E402
+import methodology_page  # noqa: E402
 from costs.config import assumptions_table, public_method_text  # noqa: E402,E501
 import batch_page  # noqa: E402
 import features  # noqa: E402
@@ -2302,6 +2303,7 @@ elif page == "Terms & sources":
         st.markdown("#### Methodology")
         st.markdown(DATA_NOTE)
         st.markdown(water_context.TREND_RULE_TEXT)
+        methodology_page.render_district_coverage()
         st.markdown("#### Cost assumptions")
         st.caption("Every number behind \"Cost to make it buildable\". "
                    "Published prices come from the linked source; \"our "

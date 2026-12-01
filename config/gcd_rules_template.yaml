@@ -1,0 +1,45 @@
+# Add one groundwater district's rules. Copy this file, fill it in, and run:
+#   python src/profiling/add_gcd_rules.py path/to/district.yaml
+#
+# Rules for every entry:
+# - district_name must match the TWDB district name exactly (see
+#   data/processed/gcd_rules/coverage.csv).
+# - Every quote must appear word for word in the rules PDF; quotes that
+#   don't are dropped, and parameters citing them are refused.
+# - Put the PDF at data/raw/external/gcd_rules/pdf/<slug>.pdf (extra PDFs,
+#   such as a fee schedule, can be named <slug>-<anything>.pdf).
+
+district_name: Example GCD
+slug: example-gcd
+rules_document_title: Example Groundwater Conservation District Rules
+rules_url: https://example.org/rules.pdf
+rules_page_url: https://example.org/rules
+rules_adopted_or_amended: "Amended March 1, 2026"
+extraction_notes: >
+  Anything a reviewer should know (zones, exceptions, page numbering).
+
+# Fields: registration_required, drilling_permit_required, tract_size_rules,
+# spacing_property_line_ft, spacing_other_wells_ft,
+# application_before_drilling, production_limits, fees, other_notable.
+fields:
+  tract_size_rules:
+    - value: "A new domestic well needs a tract of at least 2 acres."
+      quote: "exact sentence copied from the PDF"
+      section: "Rule 5.1(b)"
+      page: 12
+
+# Numbers Land check uses for lot yield. Each one cites the field it comes
+# from ("<field> / <section>"). Leave a number null if the rules don't set it.
+feasibility:
+  exempt_tract_gt_acres: null
+  small_lot_path: exempt
+  min_lot_acres: 2
+  one_well_per_acres: null
+  property_line_setback_ft: null
+  well_spacing_ft: null
+  shared_well_max_households: null
+  subdivision_wells_not_exempt: null
+  exempt_gpd_limit: null
+  sources:
+    tract: "tract_size_rules / Rule 5.1(b)"
+  notes: "Plain-language summary of what applies to a new home well."
