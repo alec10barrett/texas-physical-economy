@@ -13,6 +13,9 @@ import zipfile
 import pandas as pd
 import streamlit as st
 
+from matching.parcel_index import (available_counties, find_parcel,
+                                   normalize_id)
+
 import feasibility_page as fzp
 import features
 import groundwater_page as gw
@@ -21,9 +24,10 @@ import pdf_report
 import usage
 
 MAX_ROWS = 25
-TEMPLATE = ("label,address,lat,lon,acres\n"
-            "Tract A,\"1200 County Road 140, Burnet, TX\",,,\n"
-            "Tract B,,30.6624,-97.7604,\n")
+TEMPLATE = ("label,address,lat,lon,parcel_id,county,acres\n"
+            "Tract A,\"1200 County Road 140, Burnet, TX\",,,,,\n"
+            "Tract B,,30.6624,-97.7604,,,\n"
+            "Tract C,,,,849736.000,Anderson,\n")
 
 
 def _columns(df):
@@ -33,7 +37,10 @@ def _columns(df):
             "address": pick("address", "site address", "street"),
             "lat": pick("lat", "latitude"),
             "lon": pick("lon", "lng", "long", "longitude"),
-            "acres": pick("acres", "acreage")}
+            "acres": pick("acres", "acreage"),
+            "parcel_id": pick("parcel_id", "parcel", "prop_id", "apn",
+                              "parcel id"),
+            "county": pick("county")}
 
 
 def locate(row, cols):
@@ -45,6 +52,19 @@ def locate(row, cols):
         if not gw._in_texas(lat, lon):
             raise ValueError("coordinates are outside Texas")
         return lat, lon, f"{lat:.4f}, {lon:.4f}"
+    parcel_id = row.get(cols.get("parcel_id")) if cols.get("parcel_id") \
+        else None
+    county = row.get(cols.get("county")) if cols.get("county") else None
+    if pd.notna(parcel_id) and str(parcel_id).strip() and pd.notna(county):
+        try:
+            found = find_parcel(str(county), str(parcel_id))
+        except LookupError as exc:
+            raise ValueError(str(exc)) from None
+        if not found:
+            raise ValueError(f"parcel {parcel_id} not found in {county} "
+                             "County")
+        return found[0], found[1], (f"Parcel {normalize_id(parcel_id)}, "
+                                    f"{str(county).title()} County")
     address = str(row.get(cols["address"]) or "").strip() \
         if cols["address"] else ""
     if not address or address.lower() == "nan":
@@ -140,9 +160,13 @@ def render():
         return
     st.download_button("Download a CSV template", TEMPLATE.encode(),
                        "land_check_template.csv", "text/csv")
-    st.caption("Parcel IDs alone can't be looked up yet: the state parcel "
-               "service doesn't allow searching by ID. Use the site "
-               "address or coordinates.")
+    counties = available_counties()
+    st.caption(
+        "Parcel IDs work with a 'county' column for counties in our parcel "
+        "index"
+        + (f" ({', '.join(c.title() for c in counties)})." if counties else
+           " (none loaded yet).")
+        + " Elsewhere, use the site address or coordinates.")
     upload = st.file_uploader("CSV of tracts", type=["csv"], key="bc_file")
     make_pdfs = st.checkbox("Also make a PDF report for each tract "
                             "(slower)", key="bc_pdfs")
@@ -153,9 +177,10 @@ def render():
             st.error("Couldn't read that CSV.")
             return
         cols = _columns(df)
-        if not (cols["address"] or (cols["lat"] and cols["lon"])):
-            st.error("The CSV needs an 'address' column or 'lat' and 'lon' "
-                     "columns.")
+        if not (cols["address"] or (cols["lat"] and cols["lon"])
+                or (cols["parcel_id"] and cols["county"])):
+            st.error("The CSV needs an 'address' column, 'lat' and 'lon' "
+                     "columns, or 'parcel_id' and 'county' columns.")
             return
         if len(df) > MAX_ROWS:
             st.warning(f"Only the first {MAX_ROWS} rows will be checked.")

@@ -22,6 +22,7 @@ from wording import period_comparison_note, plural, word
 
 import site_report
 import usage
+from matching.parcel_index import find_parcel, normalize_id, parse_parcel_query
 from matching.parcels import parcel_for_address
 import water_context
 from common import (
@@ -311,6 +312,30 @@ def _on_search(centers):
     st.session_state["gw_search_error"] = None
     if not query:
         return
+    # 0. "parcel <id> <county>" (local parcel-ID index)
+    parcel_query = parse_parcel_query(query)
+    if parcel_query:
+        county, parcel_id = parcel_query
+        try:
+            found = find_parcel(county, parcel_id)
+        except LookupError:
+            st.session_state["gw_search_error"] = (
+                f"Parcel-ID search isn't available for {county} County yet. "
+                "Search the site address or coordinates instead.")
+            usage.log("search", county=county, kind="parcel_id", ok=False,
+                      reason="no index")
+            return
+        if not found:
+            st.session_state["gw_search_error"] = (
+                f"Parcel {parcel_id} wasn't found in {county} County's "
+                "appraisal records.")
+            usage.log("search", county=county, kind="parcel_id", ok=False,
+                      reason="not found")
+            return
+        _set_site(found[0], found[1],
+                  f"Parcel {normalize_id(parcel_id)}, {county} County")
+        usage.log("search", county=county, kind="parcel_id", ok=True)
+        return
     # 1. "lat, lon"
     match = LATLON_PATTERN.match(query)
     if match:
@@ -485,7 +510,7 @@ def render_search_box(wells):
         "Address, county, or coordinates",
         key="gw_search",
         placeholder="e.g. 1200 County Road 140, Burnet  ·  Hays County  ·  "
-                    "30.05, -99.14",
+                    "30.05, -99.14  ·  parcel 849736 Anderson",
         on_change=_on_search,
         args=(centers,),
         help="Street addresses are looked up with the US Census Bureau "
