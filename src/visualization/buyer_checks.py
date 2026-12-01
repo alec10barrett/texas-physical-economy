@@ -19,7 +19,7 @@ from broadband import describe
 from common import run_in_threads
 from matching import land_context as lc
 
-TODAY = date.today().isoformat()
+TODAY = f"checked live {date.today().isoformat()}"
 TIMEOUT = 15
 
 

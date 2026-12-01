@@ -129,7 +129,11 @@ def water_source_answer(facts, R):
             well_text += (f", producing about {facts['yield_gpm']:,.0f} "
                           f"gallons a minute (a home needs roughly "
                           f"{need[0]:g}–{need[1]:g})")
-        well_text += f" — from {plural(facts['reports'], 'driller report')}."
+        years = facts.get("report_years")
+        span = (f", filed {years[0]}–{years[1]}" if years and years[0] !=
+                years[1] else f", filed {years[0]}" if years else "")
+        well_text += (f" — from {plural(facts['reports'], 'driller report')}"
+                      f"{span}.")
     low_yield = water_rules.yield_shortfall(facts.get("yield_gpm")) \
         if enough else None
     small = water_rules.small_sample_note(facts["reports"]) if enough \
@@ -714,15 +718,40 @@ def _manifest_date(path, *keys):
     return None
 
 
+def _gwdb_published(path):
+    """TWDB GWDB publication date from the manifest's download note."""
+    try:
+        note = json.loads(Path(path).read_text()).get("zip_last_modified")
+    except (OSError, ValueError):
+        return None
+    m = re.search(r"text files dated (\d{4}-\d{2}-\d{2})", note or "")
+    return m.group(1) if m else None
+
+
+def _latest_report(path):
+    """Newest drilling date in the processed driller reports."""
+    try:
+        import pandas as pd
+        dates = pd.read_csv(path, usecols=["drilling_end_date"])
+        return str(dates["drilling_end_date"].dropna().max())[:10] or None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 @st.cache_data(ttl=3600)
 def data_dates():
+    """'fetched' dates are when we downloaded a dataset; 'through' dates are
+    its vintage (newest record, or the agency's publication date)."""
     raw = ROOT / "data/raw"
     wells = sorted(raw.glob("twdb_well_reports_*.manifest.json"))
     ext = raw / "external"
     return {
         "wells": _manifest_date(wells[-1], "retrieved_at") if wells else None,
+        "wells_through": _latest_report(
+            ROOT / "data/processed/groundwater/well_subsurface.csv"),
         "gwdb": _manifest_date(ext / "twdb_gwdb/manifest.json",
                                "retrieved_utc"),
+        "gwdb_published": _gwdb_published(ext / "twdb_gwdb/manifest.json"),
         "boundaries": _manifest_date(ext / "twdb_gcd/manifest.json",
                                      "retrieved_utc"),
         "service_areas": _manifest_date(
@@ -736,31 +765,51 @@ def data_dates():
     }
 
 
+def when_text(through=None, fetched=None, live=None, through_word="data "
+              "through"):
+    """'data through 2026-11-25; fetched 2026-11-29', 'checked live
+    2026-12-01', or 'fetched 2026-11-30' when the vintage isn't recorded."""
+    if live:
+        return f"checked live {live}"
+    parts = [f"{through_word} {through}" if through else None,
+             f"fetched {fetched}" if fetched else None]
+    return "; ".join(p for p in parts if p) or None
+
+
 def card_sources(question):
     d = data_dates()
-    live = d["today"]
+    live = when_text(live=d["today"])
+    wells = when_text(d["wells_through"], d["wells"],
+                      through_word="newest report")
+    gwdb = when_text(d["gwdb_published"], d["gwdb"],
+                     through_word="TWDB published")
     table = {
-        "Can I get water?": [("TWDB driller reports", d["wells"]),
-                             ("TWDB/PUC service areas", d["service_areas"])],
+        "Can I get water?": [("TWDB driller reports", wells),
+                             ("TWDB/PUC service areas",
+                              when_text(fetched=d["service_areas"]))],
         "Is the water safe to drink?": [("TWDB Groundwater Database lab "
-                                         "results", d["gwdb"])],
+                                         "results", gwdb)],
         "Will the water last?": [("TWDB Groundwater Database water levels",
-                                  d["gwdb"])],
+                                  gwdb)],
         "Will it take a septic system?": [
-            ("USDA NRCS soil survey (live)", live),
-            ("TCEQ and county septic rules", d["state_rules"])],
-        "Flood, slopes, pipelines?": [("FEMA flood maps (live)", live),
-                                      ("USGS 3DEP elevation (live)", live),
-                                      ("Railroad Commission pipelines (live)",
+            ("USDA NRCS soil survey", live),
+            ("TCEQ and county septic rules",
+             when_text(d["state_rules"], through_word="rules checked"))],
+        "Flood, slopes, pipelines?": [("FEMA flood maps", live),
+                                      ("USGS 3DEP elevation", live),
+                                      ("Railroad Commission pipelines",
                                        live)],
-        "Oil, gas and mineral rights?": [("Railroad Commission wells (live)",
+        "Oil, gas and mineral rights?": [("Railroad Commission wells",
                                           live)],
         "How many homesites could it hold?": [
-            ("District rules (checked)", d["district_rules"]),
-            ("State rules", d["state_rules"]),
-            ("TxGIO parcels (live)", live)],
+            ("District rules (checked)",
+             when_text(d["district_rules"], through_word="rules checked")),
+            ("State rules",
+             when_text(d["state_rules"], through_word="rules checked")),
+            ("TxGIO parcels", live)],
         "Edwards Aquifer rules?": [("TCEQ Edwards zones and 30 TAC 213",
-                                    edwards.source_date()[1])],
+                                    when_text(edwards.source_date()[1],
+                                              through_word="checked"))],
     }
     return table.get(question, [])
 
@@ -1104,7 +1153,8 @@ def report_payload(facts, R, answers, items, site_label, prepared_by=None,
         "verdict": verdict(answers, facts, R, checks),
         "answers": answers, "checklist": items,
         "prepared_by": prepared_by, "logo_bytes": logo_bytes,
-        "data_as_of": data_dates().get("wells"),
+        "data_as_of": (data_dates().get("wells_through")
+                       or data_dates().get("wells")),
         "cost_note": COST_NOTE,
         "risk_text": risk_text,
     }

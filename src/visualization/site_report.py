@@ -104,6 +104,9 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
         "level_ft": float(levels.median()) if len(levels) else None,
         "yield_gpm": float(yields.median()) if len(yields) else None,
         "yield_reports": int(len(yields)),
+        "report_years": ((int(near["year"].min()), int(near["year"].max()))
+                         if len(near) and near["year"].notna().any()
+                         else None),
         "dry_holes": int(supply["plugged_within_48h"].sum()),
         "water_column_ft": (float(column.median())
                             if len(column) >= 10 else None),

@@ -190,3 +190,25 @@ def test_puc_card_says_maps_are_unofficial_and_hifld_fallback_is_labeled():
                          "source": "hifld"}])
     assert any("whole-county" in line for line in hifld["lines"])
     assert "HIFLD" in hifld["sources"][0][0]
+
+
+# --- source dates: vintage vs fetch time
+
+def test_when_text_separates_vintage_from_fetch():
+    import land_check
+    assert land_check.when_text("2026-11-25", "2026-11-29",
+                                through_word="newest report") == \
+        "newest report 2026-11-25; fetched 2026-11-29"
+    assert land_check.when_text(fetched="2026-11-30") == "fetched 2026-11-30"
+    assert land_check.when_text(live="2026-12-01") == \
+        "checked live 2026-12-01"
+
+
+def test_gwdb_publication_date_read_from_manifest(tmp_path):
+    import json
+    import land_check
+    path = tmp_path / "manifest.json"
+    path.write_text(json.dumps({"zip_last_modified": (
+        "Sat, 28 Nov 2026 03:02:48 GMT (text files dated 2026-11-27 21:00; "
+        "page says updated nightly)")}))
+    assert land_check._gwdb_published(path) == "2026-11-27"
