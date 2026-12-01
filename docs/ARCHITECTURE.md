@@ -140,11 +140,26 @@ render()
 | `test_costs.py` | config validation, well floor, confidence, missing-data rules, slopes |
 | `regression_sites.py` + `test_regression_sites.py` | 11 fixed sites snapshotted to `tests/snapshots/land_check.json` (run with `TPEO_LIVE_TESTS=1`) |
 
+## Added in the review build (Phases 1-3)
+
+| Concern | Module |
+|---|---|
+| Wording helpers (plurals, lists, period note) | `src/wording.py` |
+| Verdict: rating, risks, opportunities | `src/verdict.py` |
+| County ("area") summary | `src/area_summary.py`; `land_check.render_area` |
+| Best building spot | `src/matching/homesite.py` (slope grid + flood + roads) |
+| Road frontage and lots without new roads | `src/matching/frontage.py`; `config/lots.yaml` |
+| Cost headline (typical, P10-P90) | `src/costs/estimate.py` `headline()` |
+| District rules coverage | `src/gcd_coverage.py`, `src/profiling/build_gcd_coverage.py`; shown by `methodology_page.py` |
+| Add a district's rules | `src/profiling/add_gcd_rules.py` + `config/gcd_rules_template.yaml` |
+| Parcel-ID index | `src/matching/parcel_index.py`, `src/ingestion/build_parcel_index.py` (needs browser-downloaded TxGIO zips) |
+| Broadband | `src/broadband.py`, `src/ingestion/fetch_fcc_broadband.py` (needs FCC credentials) |
+
 ## Known gaps relevant to the build plan
 - No accounts or payments. `features.TIERS` is scaffolding only.
-- Parcel-ID lookup isn't possible against the live StratMap service; it
-  needs a bulk download index.
-- Broadband isn't pulled (the card says so).
+- Parcel-ID lookup works only for counties whose TxGIO zips have been
+  downloaded and indexed (none yet).
+- Broadband shows only after the FCC import runs (needs credentials).
 - Electric line distance isn't public; the cost range follows the driveway
   length.
 - Market-data pages and some logic (`site_report`, `feasibility_page`) still

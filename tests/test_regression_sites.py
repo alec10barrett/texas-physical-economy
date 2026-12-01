@@ -35,7 +35,8 @@ def snapshot():
 @pytest.mark.parametrize("name", list(rs.SITES))
 def test_site_matches_snapshot(name, wells, snapshot):
     expected = snapshot[name]
-    got = rs.run_site(rs.SITES[name][0], wells)
+    # same shape as the stored snapshot (tuples become lists in JSON)
+    got = json.loads(json.dumps(rs.run_site(rs.SITES[name][0], wells)))
     if got["failed_lookups"]:
         pytest.skip(f"public service failed during the test: "
                     f"{got['failed_lookups']}")
