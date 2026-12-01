@@ -17,6 +17,7 @@ from common import (
     company_name_mapping,
     short_date,
 )
+from wording import plural
 
 ROOT = Path(__file__).resolve().parents[2]
 LINKS = ROOT / "data/processed/map/business/report_business_links.csv"
@@ -191,7 +192,7 @@ def render(snapshot, momentum, exclude_location_error):
         with col:
             st.markdown(f"**{title}**")
             for name, row in frame.iterrows():
-                st.markdown(f"- {name}: {int(row['last_12m']):,} reports "
+                st.markdown(f"- {name}: {plural(int(row['last_12m']), 'report')} "
                             f"({int(row['change']):+,} vs prior 12 months)")
 
     # Dry-hole alerts
@@ -245,7 +246,7 @@ def render(snapshot, momentum, exclude_location_error):
         with col:
             st.markdown(f"**{title}**")
             for county, row in frame.iterrows():
-                st.markdown(f"- {county}: {int(row['now']):,} reports "
+                st.markdown(f"- {county}: {plural(int(row['now']), 'report')} "
                             f"({row['pct']:+.0%})")
     st.caption("All report types; counties with at least 20 reports in the "
                "earlier window.")

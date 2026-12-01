@@ -15,6 +15,7 @@ import json
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
+from wording import plural
 
 ROOT = Path(__file__).resolve().parents[2]
 DISTRICT_PARAMS = ROOT / "data/curated/gcd_feasibility_params.json"
@@ -414,7 +415,7 @@ def community_system(yield_info, district, state, local, assumptions):
                 f"Nearby high-capacity wells (public supply, irrigation, "
                 f"industrial) typically test at {typical:,.0f} gpm "
                 f"({local['high_capacity_n']:,} tests), so plan for about "
-                f"{wells} production well(s)."))
+                f"{plural(wells, 'production well')}."))
         else:
             result.findings.append(Finding(
                 "caution", "No nearby high-capacity well tests to size the "

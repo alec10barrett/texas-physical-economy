@@ -7,6 +7,8 @@ import numpy as np
 import plotly.graph_objects as go
 import streamlit as st
 
+from wording import plural, word
+
 import edwards
 import feasibility as fz
 import geo
@@ -202,7 +204,8 @@ def render_pipelines(constraints, easement_ft):
     if crossing:
         biggest = max((p.get("diameter_in") or 0) for p in crossing)
         st.warning(
-            f"{len(crossing)} pipeline(s) cross the tract for about "
+            f"{plural(len(crossing), 'pipeline')} "
+            f"{word(len(crossing), 'crosses', 'cross')} the tract for about "
             f"{constraints['pipeline_feet_inside']:,.0f} ft"
             + (f", up to {biggest:g} in. in diameter" if biggest else "")
             + f". At a {easement_ft} ft easement that sets aside about "
@@ -217,7 +220,8 @@ def render_pipelines(constraints, easement_ft):
             hide_index=True, width="stretch")
     if constraints["horizontal_under"]:
         st.info(
-            f"{constraints['horizontal_under']} horizontal well path(s) run "
+            f"{plural(constraints['horizontal_under'], 'horizontal well path')} "
+            f"{word(constraints['horizontal_under'], 'runs', 'run')} "
             "beneath this tract, so the minerals under it are likely leased "
             "and producing.")
     st.caption(
@@ -701,7 +705,7 @@ def render_strategies(R):
                          result.feasible, result.feasible)
             st.markdown(f"**{result.name}** · {badge}")
             if result.wells:
-                st.caption(f"About {result.wells:,} well(s)")
+                st.caption(f"About {plural(result.wells, 'well')}")
             for finding in result.findings:
                 cite = (f" <span style='opacity:0.7'>"
                         f"({html.escape(finding.cite, quote=False)})</span>"
@@ -773,7 +777,7 @@ def report_html(lat, lon, parcel, acres, private, public, strategies,
                         for p in crossing[:5])) if crossing else
             "None crossing the tract (Railroad Commission)"))
         rows.append(("Mineral activity", (
-            f"{constraints['horizontal_under']} horizontal well path(s) "
+            f"{plural(constraints['horizontal_under'], 'horizontal well path')} "
             f"under the tract, {constraints['horizontal_nearby']} within "
             f"{constraints['nearby_mi']:g} mi. Mineral ownership requires "
             "a title search.")))
@@ -797,7 +801,8 @@ def report_html(lat, lon, parcel, acres, private, public, strategies,
             f"<li>{fz.ICON[f.status]} {e(f.text)}"
             + (f" <span class='cite'>({e(f.cite)})</span>" if f.cite else "")
             + "</li>" for f in result.findings)
-        wells = f" · about {result.wells:,} well(s)" if result.wells else ""
+        wells = (f" · about {plural(result.wells, 'well')}" if result.wells
+                 else "")
         cards.append(f"<h3>{e(result.name)} — {e(result.feasible)}{wells}"
                      f"</h3><ul>{items}</ul>")
     district_note = (f"<p>{e(district['notes'])}</p>" if district else "")

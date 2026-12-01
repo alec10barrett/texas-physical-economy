@@ -18,6 +18,8 @@ import plotly.graph_objects as go
 import requests
 import streamlit as st
 
+from wording import plural, word
+
 import site_report
 import usage
 from matching.parcels import parcel_for_address
@@ -535,7 +537,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     render_site_map(wells, near, lat, lon, radius)
     if len(near) < MIN_WELLS_FOR_ESTIMATE:
         st.warning(
-            f"Only {len(near)} matching well report(s) nearby. Widen the "
+            f"Only {plural(len(near), 'matching well report')} nearby. Widen the "
             "search radius in the sidebar (Nearby-well search settings). "
             "Typical values are not shown for fewer than "
             f"{MIN_WELLS_FOR_ESTIMATE} reports."
@@ -554,7 +556,8 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
         fmt_ft(depths.median()) if enough else "—",
         help="Typical (median) depth drillers reported. "
              f"Middle half: {fmt_ft(depths.quantile(.25))}–"
-             f"{fmt_ft(depths.quantile(.75))} ({len(depths):,} reports).",
+             f"{fmt_ft(depths.quantile(.75))} "
+             f"({plural(len(depths), 'report')}).",
     )
     c3.metric(
         "Depth to water",
@@ -562,14 +565,15 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
         help="Typical (median) water level below the ground when the well "
              "was finished. Flowing (artesian) wells excluded. "
              f"Middle half: {fmt_ft(levels.quantile(.25))}–"
-             f"{fmt_ft(levels.quantile(.75))} ({len(levels):,} reports).",
+             f"{fmt_ft(levels.quantile(.75))} "
+             f"({plural(len(levels), 'report')}).",
     )
     c4.metric(
         "Yield",
         f"{yields.median():,.0f} gpm" if enough and len(yields) else "—",
         help="Typical gallons per minute reported per well. A home needs "
              "roughly 5–10 gpm. Most tests are short estimates, not pump "
-             f"tests ({len(yields):,} reports).",
+             f"tests ({plural(len(yields), 'report')}).",
     )
     c5.metric(
         "Dry holes",
@@ -745,8 +749,9 @@ def render_risk_and_cost(supply_near, facts, dry_rate, state_dry_rate,
         else:
             dry_n = int(supply_near["plugged_within_48h"].sum())
             st.markdown(
-                f"{dry_n:,} of {len(supply_near):,} water-supply wells "
-                f"(**{dry_rate:.1%}**) were plugged within 48 hours of "
+                f"{dry_n:,} of {plural(len(supply_near), 'water-supply well')} "
+                f"(**{dry_rate:.1%}**) {word(dry_n, 'was', 'were')} plugged "
+                "within 48 hours of "
                 f"drilling. Texas overall: {state_dry_rate:.1%}."
             )
             by_year = (
@@ -790,7 +795,8 @@ def render_risk_and_cost(supply_near, facts, dry_rate, state_dry_rate,
             service_ages = ages[ages >= 1]
             ratio = len(plugs) / max(len(supply_near), 1)
             text = (
-                f"**{len(plugs):,}** water-supply wells were plugged nearby "
+                f"**{len(plugs):,}** water-supply "
+                f"{word(len(plugs), 'well was', 'wells were')} plugged nearby "
                 f"in {year_range[0]}–{year_range[1]}, about "
                 f"**{ratio:.2f}** for every new water-supply well."
             )
@@ -801,7 +807,10 @@ def render_risk_and_cost(supply_near, facts, dry_rate, state_dry_rate,
                     f"({len(service_ages):,} with a known drill date)."
                 )
             if early:
-                text += f" {early:,} were plugged within their first year."
+                text += (f" {plural(early, 'was', 'were')} plugged within "
+                         "its first year." if early == 1 else
+                         f" {plural(early, 'was', 'were')} plugged within "
+                         "their first year.")
             st.markdown(text)
         st.caption(
             "From TWDB plugging reports. Wells are plugged for many reasons "

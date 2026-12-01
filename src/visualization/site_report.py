@@ -8,8 +8,9 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from wording import plural, sentence_list
+
 import water_context
-from wording import sentence_list
 from costs.config import load_config
 from costs.estimate import well_cost_range, well_depth_range
 from costs.inputs import inputs_from_results
@@ -260,7 +261,7 @@ def verdict_lines(facts):
     oil_gas = facts.get("oil_gas")
     if oil_gas and oil_gas["counts"].get("Injection / disposal"):
         n = oil_gas["counts"]["Injection / disposal"]
-        lines.append(("🛢️", f"{n} injection or disposal well(s) within "
+        lines.append(("🛢️", f"{plural(n, 'injection or disposal well')} within "
                       f"{oil_gas['miles']:.0f} mi.",
                       f"Nearest about {oil_gas['nearest_injection_mi']} mi "
                       "away (Railroad Commission records)."))

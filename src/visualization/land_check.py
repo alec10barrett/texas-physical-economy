@@ -14,6 +14,8 @@ from pathlib import Path
 
 import streamlit as st
 
+from wording import plural, word
+
 import buyer_checks
 import edwards
 import features
@@ -131,7 +133,8 @@ def water_source_answer(facts, R):
                         f"{facts['state_dry_rate']:.0%}).")
             if facts.get("dry_top_company"):
                 name, n, total = facts["dry_top_company"]
-                dry_text += (f" {n} of {total} were by one driller, so this "
+                dry_text += (f" {n} of {total} {word(n, 'was', 'were')} by "
+                             "one driller, so this "
                              "may reflect one company's practice.")
 
     if systems:
@@ -303,13 +306,15 @@ def land_risks_answer(R):
             what = sorted({(p.get("commodity") or "pipeline").lower()
                            for p in crossing})
             lines.append(
-                f"{len(crossing)} pipeline(s) cross the tract (about "
+                f"{plural(len(crossing), 'pipeline')} "
+                f"{word(len(crossing), 'crosses', 'cross')} the tract (about "
                 f"{feet:,.0f} ft; {', '.join(what)}). You can't build on the "
                 "easement, and the operator can enter to maintain it.")
         if constraints.get("horizontal_under"):
             bump("check")
-            lines.append(f"{constraints['horizontal_under']} horizontal oil "
-                         "or gas well path(s) run under the tract.")
+            n = constraints["horizontal_under"]
+            lines.append(f"{plural(n, 'horizontal oil or gas well path')} "
+                         f"{word(n, 'runs', 'run')} under the tract.")
         if not crossing and not constraints.get("horizontal_under"):
             lines.append("No mapped pipelines cross it.")
     if terrain:
@@ -362,14 +367,16 @@ def minerals_answer(facts, R):
     if active or injection or under:
         parts = []
         if active:
-            parts.append(f"{active:,} active or permitted oil/gas well(s)")
+            parts.append(plural(active, "active or permitted oil/gas well"))
         if injection:
-            parts.append(f"{injection:,} injection/disposal well(s) (nearest"
+            parts.append(f"{plural(injection, 'injection/disposal well')} "
+                         f"(nearest"
                          f" {oil_gas['nearest_injection_mi']} mi)")
         return _answer(
             q, "check", "There's oil and gas activity nearby.",
             [f"Within {miles:.0f} mi: " + "; ".join(parts) + "."
-             + (f" {under} horizontal well path(s) run under the tract."
+             + (f" {plural(under, 'horizontal well path')} "
+                f"{word(under, 'runs', 'run')} under the tract."
                 if under else ""), severed], tab="Flood, slopes & pipelines")
     total = oil_gas["total"]
     return _answer(
@@ -395,7 +402,7 @@ def lots_answer(R, checks=None):
                  "planning office."]
         if R["lots_ready"]:
             lines.append(f"For reference, under rural rules: "
-                         f"{R['private']['max_lots']:,} lot(s) on wells and "
+                         f"{plural(R['private']['max_lots'], 'lot')} on wells and "
                          f"septic, {R['public']['max_lots']:,} on public "
                          "water.")
         a = _answer(q, "check", f"Set by {city}'s zoning.", lines,
@@ -414,13 +421,15 @@ def lots_answer(R, checks=None):
     has_water = bool((R["utility"] or {}).get("inside"))
     lines = [
         f"On private wells and septic: up to **{private['max_lots']:,}** "
-        f"lot(s) of {private['lot_acres']:,.1f} acres. "
+        f"{word(private['max_lots'], 'lot')} of "
+        f"{private['lot_acres']:,.1f} acres. "
         + private["binding_text"]
         + (f" ({private['binding_cite']})" if private.get("binding_cite")
            else "")]
     if has_water or public["max_lots"] != private["max_lots"]:
         lines.append(
-            f"On public water: up to **{public['max_lots']:,}** lot(s) of "
+            f"On public water: up to **{public['max_lots']:,}** "
+            f"{word(public['max_lots'], 'lot')} of "
             f"{public['lot_acres']:,.1f} acres"
             + ("" if has_water else " (if a utility would serve it)") + ".")
     if R["buildable"] < acres - 0.05:
@@ -523,7 +532,8 @@ def checklist(facts, R, N, checks=None):
         items.append((
             "Get copies of the pipeline easements",
             "Check their width and what the operator may do on your land.",
-            "Title company; operator(s): " + (", ".join(operators[:3])
+            "Title company; " + word(len(operators), "operator") + ": "
+            + (", ".join(operators[:3])
                                               or "see the Railroad "
                                               "Commission map")))
     if systems:
