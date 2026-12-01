@@ -1263,12 +1263,13 @@ def render_details(wells, lith, facts, R, N, lat, lon, radius, year_range):
         gw.render_drillers_and_data(N, lat, lon, radius, year_range)
 
 
-def render():
+def render(advanced=None):
     wells, lith = gw.load_or_stop()
     gw._init_site()
     restore_from_url()
     render_hero(wells)
-    lat, lon, radius, year_range, supply_only = gw.site_settings(wells)
+    lat, lon, radius, year_range, supply_only = gw.site_settings(
+        wells, advanced)
 
     placeholder = st.empty()
     placeholder.markdown(SKELETON, unsafe_allow_html=True)

@@ -513,7 +513,9 @@ if page in ("Company Explorer", "County Intelligence"):
 
 # One location-quality setting for every page, so the same question gives
 # the same numbers wherever it is asked.
-exclude_location_error = st.sidebar.checkbox(
+# Analyst settings stay out of a buyer's way: one collapsed section.
+advanced = st.sidebar.expander("Advanced")
+exclude_location_error = advanced.checkbox(
     "Exclude location-flagged reports",
     value=True,
     key="exclude_location_error",
@@ -2262,7 +2264,7 @@ elif page == "County Intelligence":
 # =========================================================
 
 elif page == "Land check":
-    land_check.render()
+    land_check.render(advanced)
 
 elif page == "Batch & compare":
     batch_page.render()

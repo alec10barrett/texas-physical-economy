@@ -474,37 +474,39 @@ def render_search_box(wells):
         st.error(st.session_state["gw_search_error"])
 
 
-def site_settings(wells):
-    """Sidebar controls for the exact point and the well search. Returns
+def site_settings(wells, container=None):
+    """Controls for the exact point and the well search, in the sidebar's
+    collapsed "Advanced" section when one is passed. Returns
     (lat, lon, radius, year_range, supply_only)."""
+    box = container or st.sidebar.expander("Advanced")
     max_year = int(wells["year"].max())
     st.session_state["gw_years_default"] = (CORE_START_YEAR, max_year)
-    with st.sidebar.expander("Exact coordinates"):
-        lat = st.number_input(
-            "Latitude", min_value=TX_BOUNDS["lat"][0],
-            max_value=TX_BOUNDS["lat"][1], step=0.01, format="%.4f",
-            key="gw_lat", on_change=_on_coordinates_changed,
-        )
-        lon = st.number_input(
-            "Longitude", min_value=TX_BOUNDS["lon"][0],
-            max_value=TX_BOUNDS["lon"][1], step=0.01, format="%.4f",
-            key="gw_lon", on_change=_on_coordinates_changed,
-        )
-    with st.sidebar.expander("Nearby-well search settings"):
-        radius = st.slider("Search radius (miles)", 1, 25, key="gw_radius",
-                           help="How far around the site to look for "
-                                "driller reports.")
-        year_range = st.slider(
-            "Report year", CORE_START_YEAR, max_year,
-            (CORE_START_YEAR, max_year), key="gw_years",
-            help="TWDB's Submitted Drillers Reports begin in February 2001.",
-        )
-        supply_only = st.checkbox(
-            "Water-supply wells only", value=True, key="gw_supply_only",
-            help="Domestic, irrigation, stock, public supply, and industrial "
-                 "wells. Monitoring wells and soil borings are usually "
-                 "shallow and would skew depth and water-level figures.",
-        )
+    box.markdown("**Exact coordinates**")
+    lat = box.number_input(
+        "Latitude", min_value=TX_BOUNDS["lat"][0],
+        max_value=TX_BOUNDS["lat"][1], step=0.01, format="%.4f",
+        key="gw_lat", on_change=_on_coordinates_changed,
+    )
+    lon = box.number_input(
+        "Longitude", min_value=TX_BOUNDS["lon"][0],
+        max_value=TX_BOUNDS["lon"][1], step=0.01, format="%.4f",
+        key="gw_lon", on_change=_on_coordinates_changed,
+    )
+    box.markdown("**Nearby-well search**")
+    radius = box.slider("Search radius (miles)", 1, 25, key="gw_radius",
+                        help="How far around the site to look for driller "
+                             "reports.")
+    year_range = box.slider(
+        "Report year", CORE_START_YEAR, max_year,
+        (CORE_START_YEAR, max_year), key="gw_years",
+        help="TWDB's Submitted Drillers Reports begin in February 2001.",
+    )
+    supply_only = box.checkbox(
+        "Water-supply wells only", value=True, key="gw_supply_only",
+        help="Domestic, irrigation, stock, public supply, and industrial "
+             "wells. Monitoring wells and soil borings are usually shallow "
+             "and would skew depth and water-level figures.",
+    )
     return lat, lon, radius, year_range, supply_only
 
 
@@ -539,7 +541,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     if len(near) < MIN_WELLS_FOR_ESTIMATE:
         st.warning(
             f"Only {plural(len(near), 'matching well report')} nearby. Widen the "
-            "search radius in the sidebar (Nearby-well search settings). "
+            "search radius (sidebar → Advanced → Nearby-well search). "
             "Typical values are not shown for fewer than "
             f"{MIN_WELLS_FOR_ESTIMATE} reports."
         )
