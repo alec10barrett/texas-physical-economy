@@ -11,3 +11,12 @@
   doesn't allow queries; would need a bulk parcel download per county.
 - Batch CSV: add the cost total and confidence columns once the cost UI
   lands.
+- Feedback loop (planned and approved 2026-11-30, parked 2026-12-01):
+  - Save every report to SQLite.
+  - Add an unchecked opt-in box to the PDF email field, storing the consent
+    text verbatim.
+  - Have a standalone cron script send one follow-up at +90 days, through a
+    file outbox until email is configured.
+  - Link to a token-protected "what did it really cost?" form that saves
+    actual costs per line item.
+  - Revisit alongside Phase 4 analytics.
