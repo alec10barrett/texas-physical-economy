@@ -9,6 +9,7 @@ import pandas as pd
 import streamlit as st
 
 import water_context
+from wording import sentence_list
 from costs.config import load_config
 from costs.estimate import well_cost_range, well_depth_range
 from costs.inputs import inputs_from_results
@@ -360,7 +361,8 @@ def render_cost(facts):
     rules = facts.get("rules") or {}
     if rules.get("fields", {}).get("fees"):
         extras.append("district fees (see the district rules below)")
-    st.caption("Not included: " + ", ".join(extras) + ". " + COST_SOURCE)
+    st.caption(" ".join(t for t in (sentence_list("Not included", extras),
+                                    COST_SOURCE) if t))
     return low, high
 
 
