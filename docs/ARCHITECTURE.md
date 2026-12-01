@@ -155,6 +155,11 @@ render()
 | Add a district's rules | `src/profiling/add_gcd_rules.py` + `config/gcd_rules_template.yaml` |
 | Parcel-ID index | `src/matching/parcel_index.py`, `src/ingestion/build_parcel_index.py` (needs browser-downloaded TxGIO zips) |
 | Broadband | `src/broadband.py`, `src/ingestion/fetch_fcc_broadband.py` (needs FCC credentials) |
+| Water rules: yield, small samples, lab wording, aquifer match | `src/water_rules.py`; `config/water.yaml`; `docs/METHODOLOGY_WATER.md` |
+| Shared lab-sample finding (card, verdict, checklist, report) | `site_report.quality_finding` |
+| Monitored wells (one rule for card and chart) | `water_context.monitoring` |
+| Homesite range (engineered-septic lot, road share) | `src/lot_range.py`; `config/lots.yaml`; `feasibility_page.low_end_lots` |
+| Rule changes log | `docs/RULE_CHANGES_2026-12-01.md` |
 
 ## Known gaps relevant to the build plan
 - No accounts or payments. `features.TIERS` is scaffolding only.
