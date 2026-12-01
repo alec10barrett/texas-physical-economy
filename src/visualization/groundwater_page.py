@@ -240,7 +240,12 @@ def _in_texas(lat, lon):
             and TX_BOUNDS["lon"][0] <= lon <= TX_BOUNDS["lon"][1])
 
 
-def _set_site(lat, lon, label=None):
+def _set_site(lat, lon, label=None, mode="tract", area=None):
+    """mode "tract": a specific place (address, coordinates, map click,
+    shared link) -> full report. mode "area": a county was picked -> county
+    summary only, no parcel answers until the user picks a tract."""
+    st.session_state["gw_site_mode"] = mode
+    st.session_state["gw_area"] = area if mode == "area" else None
     st.session_state["gw_lat"] = round(float(lat), 4)
     st.session_state["gw_lon"] = round(float(lon), 4)
     # The label is stored with the coordinates it describes, so it can
@@ -264,6 +269,12 @@ def site_label_for(lat, lon):
 
 
 def _init_site():
+    ss = st.session_state
+    if "gw_site_mode" not in ss:
+        # A shared link (or a site kept from another page) is a tract; a
+        # shared county link is an area; a fresh visit starts with no site.
+        ss["gw_site_mode"] = ("area" if ss.get("gw_area") else
+                              "tract" if "gw_lat" in ss else "none")
     st.session_state.setdefault("gw_lat", DEFAULT_SITE[0])
     st.session_state.setdefault("gw_lon", DEFAULT_SITE[1])
     # Clamp URL-seeded values into the widgets' allowed range.
@@ -320,7 +331,8 @@ def _on_search(centers):
     if not hit.empty:
         row = hit.iloc[0]
         _set_site(row["latitude"], row["longitude"],
-                  f"{row['county']} County (center of reported wells)")
+                  f"{row['county']} County", mode="area",
+                  area=row["county"])
         usage.log("search", county=row["county"], kind="county", ok=True)
         return
     # 3. street address
@@ -362,8 +374,8 @@ def _on_county_jump(centers):
     if not choice or choice == "—":
         return
     row = centers[centers["county"] == choice].iloc[0]
-    _set_site(row["latitude"], row["longitude"],
-              f"{choice} County (center of reported wells)")
+    _set_site(row["latitude"], row["longitude"], f"{choice} County",
+              mode="area", area=choice)
     st.session_state["gw_county_jump"] = choice
 
 
@@ -397,6 +409,7 @@ def _on_cancel_candidate():
 
 def _on_coordinates_changed():
     st.session_state["gw_site_label"] = None
+    st.session_state["gw_site_mode"] = "tract"
     st.session_state["gw_county_jump"] = "—"
 
 
@@ -413,6 +426,23 @@ def render_candidate_prompt(key_suffix):
                    width="stretch")
         cancel.button("Cancel", on_click=_on_cancel_candidate,
                       key=f"gw_cancel_{key_suffix}", width="stretch")
+
+
+def render_area_map(points, center):
+    """County mode: the county's water wells as clickable dots; a click
+    proposes that spot, "Use this point" opens the tract report."""
+    fig = go.Figure(go.Scattermap(
+        lat=points["latitude"], lon=points["longitude"], mode="markers",
+        marker=dict(size=9, color="#0e6fd8", opacity=0.6),
+        hovertemplate="Click to check a tract near here<extra></extra>",
+    ))
+    fig.update_layout(map=dict(style="open-street-map",
+                               center=dict(lat=center[0], lon=center[1]),
+                               zoom=8.5),
+                      height=420, margin=dict(r=0, t=0, l=0, b=0))
+    _clickable_chart(fig, "gw_area_map")
+    st.caption("Dots are water wells drillers reported in the county. Click "
+               "the one nearest your land, or search its address above.")
 
 
 def _clickable_chart(fig, key):

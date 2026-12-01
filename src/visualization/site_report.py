@@ -51,6 +51,13 @@ def state_distributions(wells):
     }
 
 
+def state_distributions_range(wells):
+    """Statewide 25th-75th percentile well depth (fallback for thin data)."""
+    depth = state_distributions(wells)["depth"]
+    return ((float(np.quantile(depth, .25)), float(np.quantile(depth, .75)))
+            if len(depth) else None)
+
+
 def percentile(sorted_values, value):
     if value is None or pd.isna(value) or len(sorted_values) == 0:
         return None

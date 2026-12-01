@@ -16,12 +16,15 @@ import streamlit as st
 
 from wording import plural, word
 
+import area_summary
 import buyer_checks
 import edwards
 import features
 import pdf_report
 import usage
+import feasibility as fz
 import feasibility_page as fzp
+import geo
 import groundwater_page as gw
 import site_report
 import water_context
@@ -1246,6 +1249,114 @@ def render_details(wells, lith, facts, R, N, lat, lon, radius, year_range):
         gw.render_drillers_and_data(N, lat, lon, radius, year_range)
 
 
+EXAMPLE_TRACT = (30.8379, -98.3525,
+                 "1200 County Road 140, Burnet, TX (example)")
+
+
+def _use_example():
+    gw._set_site(*EXAMPLE_TRACT)
+
+
+def render_start():
+    """Fresh visit: nothing is checked until the user picks a place."""
+    with st.container(border=True):
+        st.markdown(
+            "**Search an address above** (or paste coordinates) to check a "
+            "specific tract. Picking a county gives county-wide figures "
+            "first.")
+        st.button("Try an example: a 5-acre tract in Burnet County",
+                  on_click=_use_example, key="lc_example")
+
+
+@st.cache_data(show_spinner=False)
+def county_districts(county, points):
+    """Groundwater districts covering a county, from a sample of its well
+    locations (share of sampled wells in each district)."""
+    try:
+        layers = water_context.load_boundaries()
+    except FileNotFoundError:
+        return []
+    counts = {}
+    for lat, lon in points:
+        for feature in geo.locate(layers["gcd"], lon, lat):
+            name = feature.get("DistrictName")
+            counts[name] = counts.get(name, 0) + 1
+    total = max(len(points), 1)
+    return sorted(((n, c / total) for n, c in counts.items()),
+                  key=lambda kv: -kv[1])
+
+
+def render_area(wells, county):
+    """A county was picked: county-wide figures only, then pick a tract."""
+    summary = area_summary.county_summary(
+        wells, county, site_report.state_distributions_range(wells))
+    st.markdown(f"#### {html.escape(county)} County: what land buyers should "
+                "know")
+    if summary is None:
+        st.info("No driller reports in this county yet. Search an address "
+                "to check a specific tract.")
+        return
+    st.caption(
+        f"County-wide figures from "
+        f"{plural(summary['reports'], 'water-supply driller report')} "
+        f"({summary['years'][0]}–{summary['years'][1]}). These describe the "
+        "county, not any one property: **search an address or click a well "
+        "near your tract below** for answers about a specific tract.")
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Typical well depth",
+              gw.fmt_ft(summary["depth_ft"]) if summary["depth_ft"] else "—")
+    c2.metric("Typical depth to water",
+              gw.fmt_ft(summary["level_ft"]) if summary["level_ft"] else "—")
+    c3.metric("Dry holes",
+              f"{summary['dry_rate']:.1%}" if summary["dry_rate"] is not None
+              else "—")
+    cost = summary["well_cost"]
+    c4.metric("Typical new well",
+              f"{_money(cost[0])}–{_money(cost[1])}" if cost else "—",
+              help="Drilling, casing, pump, tank and line to the house, "
+                   "using the county's typical well depths.")
+    lines = []
+    try:
+        change = water_context.load_level_change()
+        trend = water_context.water_level_trend(area_summary.county_level_change(
+            change, county, water_context.MONITOR_SPAN_YEARS))
+    except FileNotFoundError:
+        trend = None
+    if trend:
+        lines.append(
+            f"{STATUS[trend['status']][0]} **{trend['headline']}** In "
+            f"{plural(trend['wells'], 'state-monitored well')} in the "
+            f"county, water is typically {abs(trend['change_ft']):,.0f} ft "
+            f"{'deeper' if trend['change_ft'] > 0 else 'shallower'} than in "
+            f"2001–2010; {trend['declined_share']:.0%} declined.")
+    sample = area_summary.county_wells(wells, county)
+    sample = sample.sample(min(len(sample), 150), random_state=0)
+    districts = county_districts(
+        county, tuple(zip(sample["latitude"].round(4),
+                          sample["longitude"].round(4))))
+    if districts:
+        names = [f"{n} ({share:.0%} of wells)" if len(districts) > 1 else n
+                 for n, share in districts[:3]]
+        lines.append("Groundwater district: " + "; ".join(names) + ".")
+    else:
+        lines.append("No groundwater district covers the sampled wells.")
+    septic = fz.septic_rules_for(county)
+    if septic.get("min_lot_private_well"):
+        lines.append(
+            f"Septic: at least {_acres(septic['min_lot_private_well'])} per "
+            "homesite with its own well"
+            + (" under the county's order." if septic.get("local") else
+               " under state rules (county order not in our dataset)."))
+    if county in (edwards.load_rules().get("counties") or []):
+        lines.append("Parts of this county are on the Edwards Aquifer zones, "
+                     "which add TCEQ rules for building and septic.")
+    for line in lines:
+        st.markdown(f"- {line}")
+    st.markdown("##### Pick a tract")
+    gw.render_candidate_prompt("area")
+    gw.render_area_map(sample, summary["center"])
+
+
 def render(advanced=None):
     wells, lith = gw.load_or_stop()
     gw._init_site()
@@ -1253,6 +1364,17 @@ def render(advanced=None):
     render_hero(wells)
     lat, lon, radius, year_range, supply_only = gw.site_settings(
         wells, advanced)
+    mode = st.session_state.get("gw_site_mode", "tract")
+    if mode == "none":
+        render_start()
+        sync_url(page=PAGE_NAME)
+        return
+    if mode == "area" and st.session_state.get("gw_area"):
+        county = st.session_state["gw_area"]
+        usage.log_once(f"area_{county}", "area_viewed", county=county)
+        render_area(wells, county)
+        sync_url(page=PAGE_NAME, area=county)
+        return
 
     placeholder = st.empty()
     placeholder.markdown(SKELETON, unsafe_allow_html=True)
@@ -1267,8 +1389,6 @@ def render(advanced=None):
         return
     placeholder.empty()
     site_label = gw.site_label_for(lat, lon)
-    if site_label is None and (lat, lon) == gw.DEFAULT_SITE:
-        site_label = "Example site — search for your land above"
     log_site(R, answers)
     render_overview(facts, R, N, answers, items, site_label, R["checks"])
     render_report_download(facts, R, answers, items, site_label)

@@ -612,6 +612,7 @@ def _open_site_check_from_map():
         st.session_state["gw_lat"], st.session_state["gw_lon"],
         "growth hotspot from the statewide map",
     )
+    st.session_state["gw_site_mode"] = "tract"
     st.session_state["nav_page"] = "Land check"
 
 

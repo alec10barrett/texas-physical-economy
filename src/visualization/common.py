@@ -407,6 +407,7 @@ URL_STATE = {
     "lat": ("gw_lat", float),
     "lon": ("gw_lon", float),
     "radius": ("gw_radius", int),
+    "area": ("gw_area", str),
 }
 
 

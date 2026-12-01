@@ -95,6 +95,7 @@ def _open_site_from_hotspot():
         st.session_state[f"_kept_{key}"] = value
     st.session_state["gw_site_label"] = (round(lat, 4), round(lon, 4),
                                          "hotspot from What's New")
+    st.session_state["gw_site_mode"] = "tract"
     st.session_state["nav_page"] = "Land check"
 
 
