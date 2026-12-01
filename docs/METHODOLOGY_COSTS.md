@@ -135,3 +135,18 @@ missing.
   requires one), or pumping a conventional tank every few years, shown as a
   yearly average.
 - **Flood insurance:** shown only if there's no flood-free place to build.
+
+## Lots by road frontage {#frontage}
+
+Next to the lot count based on acreage, we show a rough count based on
+road frontage, for splitting the tract without building new roads:
+
+- **Frontage:** the length of the tract's boundary within about 30 m of a
+  mapped public road. Lot lines usually sit at the edge of the road
+  right-of-way.
+- **Per-lot frontage:** county rules vary. Austin County requires 50 ft of
+  street frontage per lot, and Fayette County requires lots at least 170 ft
+  wide. We show a range using 50-170 ft per lot.
+
+Building an internal road can add frontage, but that means a platted
+subdivision. Check your county's subdivision rules.

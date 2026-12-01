@@ -34,6 +34,7 @@ from costs import estimate_homesite_costs, inputs_from_results
 from costs.estimate import format_money, slope_class
 from matching.soils import plain_reason
 from matching.homesite import best_homesite
+from matching.frontage import frontage_ft, lots_by_frontage
 from costs.config import load_config
 
 PAGE_NAME = "Land check"
@@ -401,6 +402,25 @@ def _limit_text(info):
         else f"limited by the {binding}"
 
 
+def frontage_line(f, acreage_lots=None):
+    """Rough lot count along existing road frontage, or None."""
+    if not f:
+        return None
+    low_ft, high_ft = f["per_lot_ft"]
+    if f["total_ft"] < 1:
+        return ("Without new roads: the tract has no mapped road frontage, "
+                "so splitting it would need an access easement or a new "
+                "road (rough).")
+    fewest, most = f["lots_fewest"], f["lots_most"]
+    count = (f"{most:,}" if fewest == most else f"{fewest:,}–{most:,}")
+    text = (f"Without new roads: about {f['total_ft']:,.0f} ft of road "
+            f"frontage fits {count} {word(most, 'lot')} at "
+            f"{low_ft:g}–{high_ft:g} ft per lot (rough; county rules vary)")
+    if acreage_lots is not None and fewest >= acreage_lots:
+        return text + ", so frontage isn't the limit here."
+    return text + "."
+
+
 def lots_answer(R, checks=None):
     q = "How many homesites could it hold?"
     city = ((checks or {}).get("city") or {}).get("inside_city")
@@ -444,6 +464,9 @@ def lots_answer(R, checks=None):
     if R["buildable"] < acres - 0.05:
         lines.append(f"Counts use {R['buildable']:,.1f} buildable acres "
                      f"after flood zone, steep slopes and pipeline easements.")
+    frontage_text = frontage_line(R.get("frontage"), private["max_lots"])
+    if frontage_text and private["max_lots"] >= 2:
+        lines.append(frontage_text)
     if private["max_lots"] == 0:
         lines.append("A lot platted before today's rules may be treated "
                      "differently; ask the septic permitting office.")
@@ -480,8 +503,13 @@ def lots_answer(R, checks=None):
     if risk:
         a["risk_text"] = risk
     if n >= 2:
+        f = R.get("frontage")
+        along_road = (f" — about {f['lots_most']:,} along existing road "
+                      "frontage without new roads"
+                      if f and f["lots_most"] < n else "")
         a["opportunity"] = (f"Room for up to {n:,} homesites on wells and "
-                            "septic (rough count; see Lots & water systems)")
+                            f"septic{along_road} (rough count; see Lots & "
+                            "water systems)")
     elif has_water and public["max_lots"] >= 2:
         a["opportunity"] = (f"Room for up to {public['max_lots']:,} "
                             "homesites on public water (rough count)")
@@ -1006,6 +1034,11 @@ def key_fields(facts, R, answers):
                             if R["lots_ready"] else None),
         "homesites_public_water": ((R["public"] or {}).get("max_lots")
                                    if R["lots_ready"] else None),
+        "road_frontage_ft": (round((R.get("frontage") or {}).get(
+            "total_ft", 0)) if R.get("frontage") else None),
+        "homesites_by_frontage": (
+            f"{R['frontage']['lots_fewest']}-{R['frontage']['lots_most']}"
+            if R.get("frontage") else None),
         "edwards_zone": ", ".join(sorted(edwards.SHORT.get(k, k) for k in
                                          (R.get("edwards_shares") or {}))),
         "buildable_cost_typical": round(v["cost"]["typical"], -2),
@@ -1186,6 +1219,26 @@ def find_homesite(R, checks):
         cfg["max_slope_pct"]["value"], cfg["pad_acres"]["value"])
 
 
+LOTS_CFG_PATH = ROOT / "config/lots.yaml"
+
+
+def measure_frontage(R, checks):
+    """Road frontage and how many lots it fits without new roads."""
+    parcel = R.get("parcel") or {}
+    road = checks.get("road") or {}
+    if not parcel.get("rings") or road.get("error"):
+        return None
+    cfg = load_config(LOTS_CFG_PATH)["frontage"]
+    measured = frontage_ft(parcel["rings"], road.get("named_paths"),
+                           cfg["road_buffer_m"]["value"])
+    per_lot = (cfg["min_lot_frontage_ft"]["low"],
+               cfg["min_lot_frontage_ft"]["high"])
+    fewest, most = lots_by_frontage(measured["total_ft"], per_lot)
+    return {**measured, "lots_fewest": fewest, "lots_most": most,
+            "per_lot_ft": per_lot,
+            "source": cfg["min_lot_frontage_ft"]["based_on"]}
+
+
 def evaluate_site(wells, lat, lon, radius=5, year_range=(2001, 2100),
                   supply_only=True):
     """Every fact, answer and checklist item for one site. No rendering, so
@@ -1200,6 +1253,7 @@ def evaluate_site(wells, lat, lon, radius=5, year_range=(2001, 2100),
         lat, lon, fzp.rings_key(parcel) if parcel.get("rings") else None)
     R["checks"] = checks
     R["homesite"] = find_homesite(R, checks)
+    R["frontage"] = measure_frontage(R, checks)
     return (facts, R, N, all_answers(facts, R, checks),
             checklist(facts, R, N, checks))
 
