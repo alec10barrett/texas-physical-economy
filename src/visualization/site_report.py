@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+from common import CORE_START_YEAR
 from wording import and_list, plural, sentence_list
 
 import water_context
@@ -82,7 +83,28 @@ def oil_gas_at(lat, lon, miles=OIL_GAS_MILES):
     return oil_gas_nearby(lat, lon, miles=miles, timeout=15)
 
 
-def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
+def _year_range(wells, year_range=None):
+    """Report years the nearby search used: the caller's, else the sidebar
+    slider's, else 2001 to the latest year (the slider's default)."""
+    if year_range is None:
+        try:
+            year_range = st.session_state.get("gw_years")
+        except Exception:  # no Streamlit session (batch, tests)
+            year_range = None
+    if year_range is None:
+        latest = wells["year"].max()
+        year_range = (CORE_START_YEAR,
+                      int(latest) if pd.notna(latest) else CORE_START_YEAR)
+    return tuple(int(y) for y in year_range)
+
+
+def _span(years):
+    years = years.dropna()
+    return (int(years.min()), int(years.max())) if len(years) else None
+
+
+def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate,
+            year_range=None):
     """Everything the verdict and report need, computed once."""
     supply = near[near["water_supply_use"]]
     levels = near.loc[~near["artesian"], "static_level_ft"].dropna()
@@ -117,6 +139,7 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
         # of the local water column, and statewide fallbacks.
         "depth_reports": int(len(depths)),
         "level_reports": int(len(levels)),
+        "level_years": _span(near.loc[levels.index, "year"]),
         "column_q25_ft": (float(column.quantile(.25))
                           if len(column) >= 10 else None),
         "state_depth_range": ((float(np.quantile(dists["depth"], .25)),
@@ -179,6 +202,12 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate):
     )
     facts["trend"] = (water_context.water_level_trend(
         monitored, facts["margin_years"]) if monitored else None)
+    # New-well reports, first vs last report years (what the new-well chart
+    # shows), and a note when they tell a different story from the trend.
+    facts["new_wells"] = water_context.new_well_shift(
+        near, _year_range(wells, year_range), radius)
+    facts["new_well_note"] = water_context.new_well_note(
+        facts["new_wells"], facts["trend"])
     return facts
 
 
@@ -316,13 +345,25 @@ def quality_finding(facts):
 # VERDICT
 # ---------------------------------------------------------
 
+def level_basis(facts):
+    """Which wells and years the typical depth to water comes from, so it
+    isn't read as a current reading or set against the monitored trend."""
+    n = facts.get("level_reports") or facts["reports"]
+    years = facts.get("level_years") or facts.get("report_years")
+    span = (f", {water_rules.years_text(*years)}" if years else "")
+    return (f"That's the typical water level drillers recorded when they "
+            f"finished {plural(n, 'well')} within {facts['radius']:g} mi"
+            f"{span}, not a current reading.")
+
+
 def verdict_lines(facts):
     """(icon, headline, detail) tuples; icons carry status with words, never
     color alone."""
     lines = []
     if facts["level_ft"] is not None and facts["reports"] >= 10:
-        detail = (f"Nearby wells were typically drilled to "
-                  f"{facts['depth_ft']:,.0f} ft")
+        detail = level_basis(facts) + (
+            f" Nearby wells were typically drilled to "
+            f"{facts['depth_ft']:,.0f} ft")
         if facts["yield_gpm"]:
             detail += f" and produced about {facts['yield_gpm']:,.0f} gpm"
         detail += f" ({facts['reports']:,} driller reports)."
@@ -349,7 +390,13 @@ def verdict_lines(facts):
                        f" ft a year, a typical well here would reach its "
                        f"bottom in roughly {facts['margin_years']:,.0f} "
                        "years (sooner for the pump).")
+        if facts.get("new_well_note"):
+            detail += " " + facts["new_well_note"]
         lines.append((icon, trend["headline"], detail))
+    elif facts.get("new_well_note"):
+        lines.append(("❔", "No monitored-well trend to tell whether water "
+                      "levels are changing.", facts["new_well_note"]
+                      + " Ask the groundwater district."))
 
     if facts["dry_rate"] is not None and facts["state_dry_rate"]:
         ratio = facts["dry_rate"] / facts["state_dry_rate"]
@@ -570,7 +617,28 @@ def report_html(facts, cost=None, site_label=None):
                              ("water_column_ft", "Water above well bottom",
                               "ft")]:
         if facts.get(key) is not None:
-            numbers.append((label, f"{facts[key]:,.0f} {unit}"))
+            value = f"{facts[key]:,.0f} {unit}"
+            if key == "level_ft" and facts.get("level_years"):
+                value += (" (when nearby wells were finished, "
+                          f"{water_rules.years_text(*facts['level_years'])};"
+                          " not a current reading)")
+            numbers.append((label, value))
+    shift = facts.get("new_wells")
+    if shift:
+        numbers.append((
+            "Depth to water in new wells",
+            f"{shift['early_ft']:,.0f} ft "
+            f"({water_rules.years_text(*shift['early_years'])}) → "
+            f"{shift['recent_ft']:,.0f} ft "
+            f"({water_rules.years_text(*shift['recent_years'])}); different "
+            "wells each period, so not a direct measure of the water table"))
+    trend = facts.get("trend")
+    if trend:
+        numbers.append((
+            "Monitored water-level change",
+            f"{abs(trend['change_ft']):,.0f} ft "
+            f"{'deeper' if trend['change_ft'] > 0 else 'shallower'} "
+            f"(2001–2010 → 2017–2026, {plural(trend['wells'], 'well')})"))
     if facts.get("dry_rate") is not None:
         numbers.append(("Dry-hole rate", f"{facts['dry_rate']:.1%} (Texas "
                                          f"{facts['state_dry_rate']:.1%})"))

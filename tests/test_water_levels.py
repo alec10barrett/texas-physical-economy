@@ -88,3 +88,50 @@ def test_shallower_shift_is_worded_as_rise():
     note = water_context.new_well_note(s, trend(1, 0.5))
     assert "doesn't mean the water table rose 40 ft" in note
     assert "drilled shallower" in note
+
+
+# ---- the report: headline depth says which wells and years; one finding
+
+def report_facts(with_trend=True):
+    s = water_context.new_well_shift(reports(42, 74, middle_level=53),
+                                     (2001, 2026), radius=5)
+    t = trend(2.18) if with_trend else None
+    return {"lat": 30.8, "lon": -98.3, "radius": 5, "county": "Burnet",
+            "reports": 556, "level_reports": 260, "level_ft": 53.0,
+            "level_years": (2001, 2026), "report_years": (2001, 2026),
+            "depth_ft": 200.0, "yield_gpm": 15.0, "water_column_ft": None,
+            "dry_rate": None, "state_dry_rate": 0.02, "margin_years": None,
+            "monitored": None, "trend": t, "new_wells": s,
+            "new_well_note": water_context.new_well_note(s, t),
+            "quality": None, "regulation": None, "parcel": None,
+            "oil_gas": None}
+
+
+def test_verdict_states_basis_of_typical_depth():
+    import site_report
+    icon, head, detail = site_report.verdict_lines(report_facts())[0]
+    assert "53 ft" in head
+    assert "finished 260 wells within 5 mi, 2001–2026" in detail
+    assert "not a current reading" in detail
+
+
+def test_verdict_combines_trend_and_new_wells():
+    import site_report
+    lines = site_report.verdict_lines(report_facts())
+    trend_line = [d for _, h, d in lines if "slipping" in h][0]
+    assert "2 ft deeper" in trend_line
+    assert "doesn't mean the water table dropped 32 ft" in trend_line
+
+
+def test_verdict_without_trend_still_explains_new_wells():
+    import site_report
+    lines = site_report.verdict_lines(report_facts(with_trend=False))
+    assert any("No monitored-well trend" in h for _, h, _ in lines)
+
+
+def test_report_rows_label_each_number():
+    import site_report
+    html = site_report.report_html(report_facts())
+    assert "not a current reading" in html
+    assert "42 ft (2001–2005) → 74 ft (2022–2026)" in html
+    assert "2 ft deeper (2001–2010 → 2017–2026, 5 wells)" in html
