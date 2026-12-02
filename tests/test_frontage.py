@@ -72,3 +72,17 @@ def test_frontage_not_the_limit_wording():
     assert land_check.frontage_line(f, 2).endswith(
         "so frontage isn't the limit here.")
     assert land_check.frontage_line(f, 81).endswith("vary).")
+
+
+def test_road_lots_never_exceed_the_lot_size_rule():
+    """5.1 acres at a 2-acre minimum holds 2 lots; 1,253 ft of frontage
+    alone would fit 7. The card and tile say 2, and say why."""
+    import land_check
+    f = {"total_ft": 1253.0, "lots_fewest": 2, "lots_most": 2,
+         "lots_by_frontage_only": 7, "per_lot_ft": (170.4, 170.4),
+         "by_road": {}}
+    text = land_check.frontage_line(f, 2)
+    assert "fits 2 lots" in text and "Frontage alone would fit 7" in text
+    R = {"frontage": f}
+    label, value, note = land_check._tile_frontage({}, R, {})
+    assert value == "2" and "would fit 7" in note and "cap" in note

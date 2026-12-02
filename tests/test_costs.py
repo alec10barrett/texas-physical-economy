@@ -79,7 +79,7 @@ def test_city_card_splits_land_and_improvement_value():
                        "improvement_value": 545298.0, "year_built": 2024,
                        "tax_year": "2026"},
         lambda q, s, h, d, sources=None: {"details": d})
-    assert ("market value $1,232,658 (land $687,360; buildings and other "
+    assert ("appraisal district value $1,232,658 (land $687,360; buildings and other "
             "improvements $545,298, built 2024), tax year 2026") in \
         " ".join(card["details"])
 

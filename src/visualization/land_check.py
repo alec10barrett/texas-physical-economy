@@ -514,6 +514,11 @@ def frontage_line(f, acreage_lots=None):
     text = (f"Without new roads: about {f['total_ft']:,.0f} ft of road "
             f"frontage fits {count} {word(most, 'lot')} at "
             f"{per_lot} ft per lot (rough; county rules vary)")
+    only = f.get("lots_by_frontage_only", most)
+    if only > most:
+        return (text + f". Frontage alone would fit {only:,}, but the "
+                "lot-size rules cap the tract at "
+                f"{most:,}.")
     if acreage_lots is not None and fewest >= acreage_lots:
         return text + ", so frontage isn't the limit here."
     return text + "."
@@ -1293,8 +1298,11 @@ def _tile_frontage(facts, R, v):
         return ("Lots on the road", "None", "no mapped road frontage")
     fewest, most = f["lots_fewest"], f["lots_most"]
     value = f"{fewest:,}–{most:,}" if fewest != most else f"{most:,}"
-    return ("Lots on the road", value,
-            f"along {f['total_ft']:,.0f} ft of road, without new roads")
+    note = f"along {f['total_ft']:,.0f} ft of road, without new roads"
+    if f.get("lots_by_frontage_only", most) > most:
+        note = (f"{f['total_ft']:,.0f} ft of road would fit "
+                f"{f['lots_by_frontage_only']:,}, but lot-size rules cap it")
+    return ("Lots on the road", value, note)
 
 
 def _tile_district(facts, R, v):
@@ -1320,14 +1328,14 @@ def _tile_value(facts, R, v):
     market, land = parcel.get("market_value"), parcel.get("land_value")
     acres = R["parcel_acres"]
     if not market and not land:
-        return ("Appraised value", "—", "no appraisal record here")
-    note = "appraisal district's market value"
+        return ("Appraisal district value", "—", "no appraisal record here")
+    note = "not a sale price; district values often lag"
     if land and acres:
         note = (f"land {_value_text(land)}, about "
                 f"{_value_text(land / acres)} an acre")
     elif land:
         note = f"land {_value_text(land)}"
-    return ("Appraised value", _value_text(market or land), note)
+    return ("Appraisal district value", _value_text(market or land), note)
 
 
 def _tile_minerals(facts, R, v):
@@ -1790,7 +1798,14 @@ def measure_frontage(R, checks):
             lot_acres, cfg["max_lot_depth_to_width"]["value"])
         per_lot = (max(per_lot[0], floor), max(per_lot[1], floor))
     fewest, most = lots_by_frontage(measured["total_ft"], per_lot)
+    # Frontage can't create lots the lot-size rules don't allow: cap at the
+    # rule-based count, and remember what frontage alone would fit.
+    by_frontage = most
+    if R.get("lots_ready") and R.get("private"):
+        most = min(most, R["private"]["max_lots"])
+        fewest = min(fewest, most)
     return {**measured, "lots_fewest": fewest, "lots_most": most,
+            "lots_by_frontage_only": by_frontage,
             "per_lot_ft": per_lot,
             "source": cfg["min_lot_frontage_ft"]["based_on"]}
 
@@ -1887,8 +1902,10 @@ def render_details(wells, lith, facts, R, N, lat, lon, radius, year_range):
         gw.render_drillers_and_data(N, lat, lon, radius, year_range)
 
 
-EXAMPLE_TRACT = (30.8379, -98.3525,
-                 "1200 County Road 140, Burnet, TX (example)")
+# Raw land (no buildings on the appraisal roll), fronting a county road,
+# with the district's well rules loaded: the report tells its whole story.
+EXAMPLE_TRACT = (30.76, -98.27,
+                 "53-acre tract near Burnet, TX (example)")
 
 
 def _use_example():

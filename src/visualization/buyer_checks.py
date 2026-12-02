@@ -260,11 +260,16 @@ def city_tax_answer(checks, parcel, answer):
                 if parcel.get("year_built") else "")) if imp else
             ("no improvement value recorded" if land else None)] if p)
         tax_line = (f"Appraisal: {district or 'county appraisal district'}"
-                    + (f", market value ${value:,.0f}" if value else "")
+                    + (f", appraisal district value ${value:,.0f}" if value else "")
                     + (f" ({split})" if split else "")
                     + (f", tax year {parcel['tax_year']}"
                        if parcel.get("tax_year") else "") + ".")
         lines.append(tax_line)
+        if value:
+            lines.append("That is the appraisal district's value, not a "
+                         "sale price: Texas doesn't require sale prices to "
+                         "be disclosed, and district values often lag the "
+                         "market.")
         if code.startswith("D1") or code == "D":
             status = "check" if status == "good" else status
             lines.append(
