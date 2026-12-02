@@ -482,7 +482,12 @@ def _on_map_select(key):
 
 
 def _on_use_candidate():
-    lat, lon, label = st.session_state["gw_candidate"]
+    # A second click, or a button left over from an earlier run, can fire
+    # after the point was used (and cleared): nothing to do then.
+    candidate = st.session_state.get("gw_candidate")
+    if not candidate:
+        return
+    lat, lon, label = candidate
     _set_site(lat, lon, label if isinstance(label, str) and len(label) < 60
               else None)
     st.session_state["nav_page"] = "Land check"

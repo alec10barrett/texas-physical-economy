@@ -167,3 +167,19 @@ def test_census_places_include_unincorporated_communities(tmp_path):
     assert places.split_name("Dripping Springs city") == (
         "Dripping Springs", "city")
     places.load_places.cache_clear()
+
+
+def _use_point_twice():
+    import sys
+    sys.path[:0] = ["src", "src/visualization"]
+    import streamlit as st
+    import groundwater_page as gw
+    st.session_state["gw_candidate"] = (30.5, -98.2, "A spot")
+    gw._on_use_candidate()
+    gw._on_use_candidate()  # already used: must not raise
+    st.write(st.session_state["gw_lat"])
+
+
+def test_use_this_point_twice_does_not_crash():
+    at = AppTest.from_function(_use_point_twice, default_timeout=30).run()
+    assert not at.exception, [e.value for e in at.exception]
