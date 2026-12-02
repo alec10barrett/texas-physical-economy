@@ -108,6 +108,10 @@ is worded. It never changes the facts, a card's rating or the overall
 verdict. It travels in the share link (`plan=`), the PDF ("Planned use")
 and Batch & compare.
 
+An optional **asking price** (typed in, or an `asking_price` column in Batch
+& compare) adds price per acre, price per buildable acre and the effective
+cost per homesite (`src/asking_price.py`).
+
 The cards cover water, road access, homesites, septic, flood/slopes/pipelines,
 Edwards Aquifer, water quality, water levels, city/ETJ and taxes, power,
 wildfire and habitat, and minerals. **Batch & compare** runs up to 25 tracts

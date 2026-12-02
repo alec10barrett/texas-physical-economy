@@ -54,7 +54,7 @@ def _batch_script():
                               lambda *a, **k: None), \
             mock.patch.object(land_check, "evaluate_site", fake_evaluate), \
             mock.patch.object(land_check, "key_fields",
-                              lambda facts, R, answers, plan="build": dict(KEY_FIELDS)), \
+                              lambda facts, R, answers, plan="build", price=None: dict(KEY_FIELDS)), \
             mock.patch.object(land_check, "report_payload",
                               lambda *a, **k: {}), \
             mock.patch.object(batch_page.pdf_report, "build_pdf",

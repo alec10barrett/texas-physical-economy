@@ -23,6 +23,7 @@ from matching.parcel_index import (available_counties, find_parcel,
                                    normalize_id)
 
 import feasibility_page as fzp
+import asking_price
 import features
 import groundwater_page as gw
 import land_check
@@ -30,10 +31,10 @@ import pdf_report
 import usage
 
 MAX_ROWS = 25
-TEMPLATE = ("label,address,lat,lon,parcel_id,county,acres\n"
-            "Tract A,\"1200 County Road 140, Burnet, TX\",,,,,\n"
-            "Tract B,,30.6624,-97.7604,,,\n"
-            "Tract C,,,,849736.000,Anderson,\n")
+TEMPLATE = ("label,address,lat,lon,parcel_id,county,acres,asking_price\n"
+            "Tract A,\"1200 County Road 140, Burnet, TX\",,,,,,450000\n"
+            "Tract B,,30.6624,-97.7604,,,,\n"
+            "Tract C,,,,849736.000,Anderson,,\n")
 
 # Row checks shown before a run.
 READY, OUTSIDE, UNREADABLE = "Ready", "Outside Texas", "Can't read"
@@ -159,7 +160,9 @@ def _columns(df):
             "acres": pick("acres", "acreage"),
             "parcel_id": pick("parcel_id", "parcel", "prop_id", "apn",
                               "parcel id"),
-            "county": pick("county")}
+            "county": pick("county"),
+            "price": pick("asking_price", "asking price", "price",
+                          "list_price", "list price", "asking")}
 
 
 def _get(row, cols, name):
@@ -353,11 +356,16 @@ def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None,
                 wells, lat, lon, radius, plan=plan)
             out.update({"location": where, "lat": lat, "lon": lon,
                         "radius_mi": radius,
-                        **land_check.key_fields(facts, R, answers, plan),
+                        **land_check.key_fields(
+                            facts, R, answers, plan,
+                            asking_price.parse_price(
+                                _get(row, cols, "price"))),
                         "error": None})
             if make_pdfs:
                 payload = land_check.report_payload(
-                    facts, R, answers, items, where, plan=plan)
+                    facts, R, answers, items, where, plan=plan,
+                    asking_price_usd=asking_price.parse_price(
+                        _get(row, cols, "price")))
                 name = re.sub(r"[^A-Za-z0-9]+", "_", label)[:40] or "tract"
                 pdfs[f"{i + 1:02d}_{name}.pdf"] = pdf_report.build_pdf(
                     payload)
@@ -388,7 +396,14 @@ def render_compare(results):
     icon = {k: v[0] for k, v in land_check.STATUS.items()}
     show = ok.set_index("label").loc[picks]
     status_cols = [c for c in show.columns if c.startswith("status_")]
-    table = show[["overall", "county", "acres", "water_source",
+    price_cols = [c for c in ("asking_price", "price_per_acre",
+                              "price_per_buildable_acre",
+                              "effective_cost_per_homesite_low",
+                              "effective_cost_per_homesite_high",
+                              "all_in_one_home")
+                  if c in show.columns and show[c].notna().any()]
+    table = show[["overall", "county", "acres"] + price_cols
+                 + ["water_source",
                   "depth_to_water_ft", "well_cost_low", "well_cost_high",
                   "floodplain_share", "road_access", "homesites_wells_low",
                   "homesites_wells", "homesites_public_water", "edwards_zone",

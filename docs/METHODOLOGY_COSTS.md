@@ -196,3 +196,24 @@ Drip and low-pressure systems need less room, and western Texas allows a
 higher spray rate, so the low end is cautious on purpose. A licensed
 designer, the county's plat rules and the road layout decide the real
 number. The 15% and 25% road shares are our assumptions.
+
+## Asking price {#asking-price}
+
+You can enter the listing's asking price. We never look it up: listing
+sites don't offer a licensed data feed, so the price is whatever you type
+(or put in an `asking_price` column in Batch & compare).
+
+- **Price per acre:** asking price ÷ tract acres.
+- **Price per buildable acre:** asking price ÷ buildable acres, the tract
+  minus the flood zone, steep slopes and pipeline easements.
+- **Effective cost per homesite:** (asking price + cost to make buildable ×
+  homesites) ÷ homesites, which is asking price ÷ homesites + the typical
+  cost to make one homesite buildable. We show a range across the homesite
+  range on wells and septic. It is not shown when buildings are already on
+  the tract.
+- **All-in for one home:** asking price + the typical cost to make one
+  homesite buildable.
+
+The homesite counts and build costs are estimates (see Lots and the cost
+sections above), so these figures are too. The price is part of the share
+link (`price=`) so the report reproduces.

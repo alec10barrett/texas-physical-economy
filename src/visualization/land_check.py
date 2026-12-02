@@ -20,6 +20,7 @@ import area_summary
 import buyer_checks
 import edwards
 import features
+import asking_price
 import pdf_report
 import plan as plans
 import usage
@@ -1417,6 +1418,106 @@ def render_verdict(v, facts, R, answers):
         + "</div>", unsafe_allow_html=True)
 
 
+def price_key(lat, lon):
+    """Session key for the asking price typed for this site."""
+    return f"lc_price_{lat:.4f}_{lon:.4f}"
+
+
+def price_figures(R, v, price):
+    """asking_price.compute for this tract (None without a price)."""
+    acres = R["parcel_acres"] or (R.get("inputs") or {}).get("acres")
+    lots_low = lots_high = None
+    if R["lots_ready"]:
+        n = R["private"]["max_lots"]
+        lots_low = min((R.get("private_low") or {}).get("max_lots", n), n)
+        lots_high = n
+    return asking_price.compute(
+        price, acres, R.get("buildable") if R["lots_ready"] else None,
+        lots_low, lots_high, v["cost"]["typical"],
+        bool(v["cost"].get("existing_buildings")))
+
+
+def price_tiles(fig, R, plan):
+    """(label, value, note) tiles for the asking-price box, ordered for the
+    plan."""
+    cost = _money(fig["cost_typical"])
+    tiles = {}
+    if fig["price_per_acre"]:
+        tiles["acre"] = ("Price per acre", _value_text(fig["price_per_acre"]),
+                         "asking price ÷ tract acres")
+    if fig["price_per_buildable_acre"]:
+        share = fig["buildable_share"]
+        tiles["buildable"] = (
+            "Price per buildable acre",
+            _value_text(fig["price_per_buildable_acre"]),
+            (f"only {share:.0%} of the tract is buildable (outside flood, "
+             "steep slopes and pipeline easements)" if share is not None
+             and share < 0.95 else "nearly all of the tract is buildable"))
+    if fig["per_homesite"]:
+        lo, hi = fig["per_homesite"]
+        n_lo = min((R.get("private_low") or {}).get("max_lots",
+                                                     R["private"]["max_lots"]),
+                   R["private"]["max_lots"])
+        n_hi = R["private"]["max_lots"]
+        lots = f"{n_lo:,}–{n_hi:,}" if n_lo < n_hi else f"{n_hi:,}"
+        note = (f"asking price ÷ {lots} homesites, plus ~{cost} to make "
+                "each buildable")
+        if R["district_name"] and not R["district"]:
+            note += " (the district's well rules aren't in our data, so the "\
+                    "count may be high)"
+        tiles["homesite"] = (
+            "Effective cost per homesite",
+            f"{_value_text(lo)}–{_value_text(hi)}"
+            if round(lo, -3) != round(hi, -3) else _value_text(lo), note)
+        tiles["one_home"] = (
+            "All-in for one home", _value_text(fig["one_home"]),
+            f"asking price + ~{cost} to make one homesite buildable")
+    elif fig["buildings_on_record"]:
+        tiles["homesite"] = (
+            "Effective cost per homesite", "Not shown",
+            "buildings are already on record, so 'cost to make buildable' "
+            "doesn't apply")
+    elif R["lots_ready"]:
+        tiles["homesite"] = ("Effective cost per homesite", "None",
+                             "no homesite fits under the lot-size rules")
+    order = {"build": ["one_home", "buildable", "acre", "homesite"],
+             "split": ["homesite", "buildable", "acre", "one_home"],
+             "hold": ["buildable", "acre", "homesite", "one_home"]}[plan]
+    return [tiles[k] for k in order if k in tiles][:4]
+
+
+def render_price(R, v, plan):
+    """Optional asking price, and what it really buys."""
+    key = price_key(R["lat"], R["lon"])
+    with st.container(border=True):
+        left, right = st.columns([1, 3], vertical_alignment="center")
+        price = left.number_input(
+            "Asking price (optional)", min_value=0, value=None, step=10_000,
+            placeholder="e.g. 450000", key=key,
+            help="The listing's asking price. We show what it comes to per "
+                 "buildable acre and per buildable homesite, which accounts "
+                 "for flood, slope, septic and well rules that price per "
+                 "acre hides.")
+        fig = price_figures(R, v, price)
+        if not fig:
+            right.caption("Enter the asking price to see the cost per "
+                          "buildable acre and per homesite, not just per "
+                          "acre.")
+            return
+        tiles = price_tiles(fig, R, plan)
+        right.markdown(
+            CARD_CSS + "<div class='lc-stats' style='margin:0'>" + "".join(
+                f"<div class='lc-stat'><div class='k'>{html.escape(k)}</div>"
+                f"<div class='v'>{html.escape(val)}</div>"
+                f"<div class='s'>{html.escape(note)}</div></div>"
+                for k, val, note in tiles) + "</div>",
+            unsafe_allow_html=True)
+    st.caption("Effective cost per homesite = (asking price + cost to make "
+               "buildable × homesites) ÷ homesites. Homesite counts and "
+               "build costs are estimates; the asking price is whatever you "
+               "enter.")
+
+
 def render_costs(v):
     cost = v["cost"]
     plan = plans.get(v.get("plan"))
@@ -1526,6 +1627,7 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
 
     v = verdict(answers, facts, R, checks, plan)
     render_verdict(v, facts, R, answers)
+    render_price(R, v, plan)
     map_col, cost_col = st.columns([1, 1], gap="medium")
     with map_col:
         fzp.render_map(R, height=360)
@@ -1544,7 +1646,25 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
             st.caption(f"Who: {who}")
 
 
-def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN):
+def price_columns(fig):
+    """The asking-price figures as flat columns (empty without a price)."""
+    ps = (fig or {}).get("per_homesite")
+    return {
+        "asking_price": round(fig["price"]) if fig else None,
+        "price_per_acre": (round(fig["price_per_acre"])
+                           if fig and fig["price_per_acre"] else None),
+        "price_per_buildable_acre": (
+            round(fig["price_per_buildable_acre"])
+            if fig and fig["price_per_buildable_acre"] else None),
+        "effective_cost_per_homesite_low": round(ps[0], -2) if ps else None,
+        "effective_cost_per_homesite_high": round(ps[1], -2) if ps else None,
+        "all_in_one_home": (round(fig["one_home"], -2)
+                            if fig and fig["one_home"] else None),
+    }
+
+
+def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
+               asking_price_usd=None):
     """One flat row per tract: what batch CSVs and comparisons show."""
     v = verdict(answers, facts, R, R.get("checks") or {}, plan)
     by_q = {a["question"]: a for a in answers}
@@ -1589,6 +1709,7 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN):
             if R.get("frontage") else None),
         "edwards_zone": ", ".join(sorted(edwards.SHORT.get(k, k) for k in
                                          (R.get("edwards_shares") or {}))),
+        **price_columns(price_figures(R, v, asking_price_usd)),
         "buildable_cost_typical": round(v["cost"]["typical"], -2),
         "buildable_cost_p10": round(v["cost"]["p10"], -2),
         "buildable_cost_p90": round(v["cost"]["p90"], -2),
@@ -1636,17 +1757,25 @@ def summary_rows(R, facts, checks):
 
 
 def report_payload(facts, R, answers, items, site_label, prepared_by=None,
-                   logo_bytes=None, plan=plans.DEFAULT_PLAN):
+                   logo_bytes=None, plan=plans.DEFAULT_PLAN,
+                   asking_price_usd=None):
     lat, lon = R["lat"], R["lon"]
     parcel = R["parcel"] or {}
     checks = R.get("checks") or {}
+    v = verdict(answers, facts, R, checks, plan)
+    fig = price_figures(R, v, asking_price_usd)
+    price_rows = ([(label, f"{value} ({note})")
+                   for label, value, note in price_tiles(fig, R, plan)]
+                  if fig else [])
+    if fig:
+        price_rows.insert(0, ("Asking price", _money(fig["price"])))
     return {
         "title": site_label or f"{lat:.4f}, {lon:.4f}",
         "lat": lat, "lon": lon, "rings": parcel.get("rings"),
         "flood_rings": (R["flood"] or {}).get("flood_rings"),
         "summary_rows": ([("Planned use", plans.label(plan))]
-                         + summary_rows(R, facts, checks)),
-        "verdict": verdict(answers, facts, R, checks, plan),
+                         + price_rows + summary_rows(R, facts, checks)),
+        "verdict": v,
         "answers": plans.ordered_answers(answers, plan),
         "checklist": items,
         "prepared_by": prepared_by, "logo_bytes": logo_bytes,
@@ -1667,6 +1796,7 @@ def _log_pdf(county, branded):
 
 def render_report_download(facts, R, answers, items, site_label,
                            plan=plans.DEFAULT_PLAN):
+    price = st.session_state.get(price_key(R["lat"], R["lon"]))
     st.markdown("#### Land report (PDF)")
     if not features.allowed("pdf_report"):
         st.info("The full PDF report is part of the paid plan.")
@@ -1690,7 +1820,7 @@ def render_report_download(facts, R, answers, items, site_label,
         payload = report_payload(
             facts, R, answers, items, site_label,
             (prepared_by or "").strip() or None,
-            logo.getvalue() if logo else None, plan)
+            logo.getvalue() if logo else None, plan, price)
         # One click: the PDF is built when the button is pressed (a
         # callable runs on its own thread, so no Streamlit calls inside).
         st.download_button(
@@ -2085,7 +2215,7 @@ def render(advanced=None):
 # ---------------------------------------------------------
 
 URL_INPUTS = {"acres": float, "lot": float, "flood": int, "ease": int,
-              "hpw": int}
+              "hpw": int, "price": lambda text: int(float(text))}
 
 
 def permalink_params(R, radius, plan=plans.DEFAULT_PLAN):
@@ -2094,6 +2224,9 @@ def permalink_params(R, radius, plan=plans.DEFAULT_PLAN):
               "lon": f"{R['lon']:.4f}", "radius": radius}
     if plan != plans.DEFAULT_PLAN:
         params["plan"] = plan
+    price = ss.get(price_key(R["lat"], R["lon"]))
+    if price:
+        params["price"] = f"{price:g}"
     acres = ss.get(fzp.acres_key(R["lat"], R["lon"]))
     if acres is not None and (not R["parcel_acres"]
                               or abs(acres - R["parcel_acres"]) > 1e-6):
@@ -2132,6 +2265,8 @@ def restore_from_url():
     mapping = {"acres": fzp.acres_key(lat, lon), "lot": "fz_target_lot",
                "flood": "fz_exclude_flood", "ease": "fz_easement_ft",
                "hpw": "fz_homes_per_well"}
+    if lat is not None:
+        mapping["price"] = price_key(lat, lon)
     for name, key in mapping.items():
         if name in query:
             try:
