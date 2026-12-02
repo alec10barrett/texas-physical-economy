@@ -125,10 +125,8 @@ def water_source_answer(facts, R):
                      f"ft down and were drilled about {facts['depth_ft']:,.0f}"
                      " ft deep")
         if facts["yield_gpm"]:
-            need = water_rules.rule("yield.household_need_gpm")
             well_text += (f", producing about {facts['yield_gpm']:,.0f} "
-                          f"gallons a minute (a home needs roughly "
-                          f"{need[0]:g}–{need[1]:g})")
+                          "gallons a minute")
         years = facts.get("report_years")
         span = (f", filed {years[0]}–{years[1]}" if years and years[0] !=
                 years[1] else f", filed {years[0]}" if years else "")
@@ -193,7 +191,7 @@ def water_source_answer(facts, R):
                 "With a private well — no public water system serves this "
                 "spot.")
     a = _answer(q, status, headline,
-                [well_text, low_yield, dry_text, small, cost_text],
+                [well_text, low_yield, small, dry_text, cost_text],
                 tab="Water")
     if low_yield:
         a["risk_text"] = ("Low well yield: nearby wells typically produce "
@@ -298,24 +296,29 @@ def land_risks_answer(R):
                         "on a map."], tab="Flood, slopes & pipelines")
     worst = "good"
     lines = []
+    issues = []  # short names of what was found, for the headline
 
-    def bump(level):
+    def bump(level, issue=None):
         nonlocal worst
         order = ["good", "unknown", "check", "problem"]
         if order.index(level) > order.index(worst):
             worst = level
+        if issue:
+            issues.append(issue)
 
     if not flood or flood.get("error"):
         bump("unknown")
         lines.append("Flood map service didn't respond; check again later.")
     elif not flood.get("mapped"):
-        bump("check")
-        lines.append("FEMA has no digital flood map here. That means "
-                     "unmapped, not safe — ask the county.")
+        bump("check", "flood risk is unmapped")
+        lines.append("FEMA has no digital flood map here. Unmapped doesn't "
+                     "mean safe — ask the county where water collects.")
     else:
         sfha, way = flood.get("sfha_share", 0), flood.get("floodway_share", 0)
         if sfha > 0:
-            bump("problem" if sfha >= 0.25 or way > 0 else "check")
+            bump("problem" if sfha >= 0.25 or way > 0 else "check",
+                 f"{sfha:.0%} of the tract in the 100-year floodplain"
+                 + (" (some floodway)" if way > 0 else ""))
             lines.append(
                 f"{sfha:.0%} of the tract is in the 100-year floodplain"
                 + (f", including {way:.0%} in the floodway, where building "
@@ -332,7 +335,8 @@ def land_risks_answer(R):
     if constraints and not constraints.get("error"):
         crossing = constraints.get("crossing") or []
         if crossing:
-            bump("check")
+            bump("check", "a pipeline crosses it" if len(crossing) == 1
+                 else f"{len(crossing)} pipelines cross it")
             feet = constraints["pipeline_feet_inside"]
             what = sorted({(p.get("commodity") or "pipeline").lower()
                            for p in crossing})
@@ -342,7 +346,7 @@ def land_risks_answer(R):
                 f"{feet:,.0f} ft; {', '.join(what)}). You can't build on the "
                 "easement, and the operator can enter to maintain it.")
         if constraints.get("horizontal_under"):
-            bump("check")
+            bump("check", "oil or gas well paths run under it")
             n = constraints["horizontal_under"]
             lines.append(f"{plural(n, 'horizontal oil or gas well path')} "
                          f"{word(n, 'runs', 'run')} under the tract.")
@@ -352,12 +356,12 @@ def land_risks_answer(R):
         share = terrain["steep_share"]
         kind = slope_class(share)
         if kind == "very_steep":
-            bump("check")
+            bump("check", "very steep ground")
             lines.append(f"{share[30]:.0%} is steeper than 30%, too steep "
                          "for a standard septic field and costly to build "
                          "on.")
         elif kind == "steep":
-            bump("check")
+            bump("check", "steep ground")
             lines.append(f"{share[15]:.0%} is steeper than 15% "
                          f"({terrain['relief_ft']:,.0f} ft of relief): pick "
                          "the house site carefully and expect extra site "
@@ -375,6 +379,9 @@ def land_risks_answer(R):
                 "check": "Some land constraints to look into.",
                 "problem": "A significant share of the land is constrained.",
                 "unknown": "Partly checked."}[worst]
+    if issues and worst in ("check", "problem"):
+        named = and_list(issues)
+        headline = named[0].upper() + named[1:] + "."
     return _answer(q, worst, headline, lines, tab="Flood, slopes & pipelines")
 
 
@@ -472,14 +479,9 @@ def lot_assumptions_text(private, low):
                "is possible")
         parts.append(
             f"and, because {why}, uses {low['engineered_lot_acres']:,.2f}-acre"
-            f" lots: room for a spray area of up to "
-            f"{low['spray_area_sqft']:,.0f} sq ft for a 3-bedroom home, kept "
-            f"{low['cfg']['spray_to_private_well_ft']['value']:g} ft from the "
-            f"well and {low['cfg']['spray_to_property_line_ft']['value']:g} ft"
-            f" from lot lines, with the well "
-            f"{low['well_to_line_ft'] or 0:g} ft from lot lines (30 TAC "
-            "§285.91(3) and (10) Table X; spray rates per §285.90(1); "
-            "well setback 16 TAC §76.100)")
+            " lots, big enough for a spray field and the state's setbacks "
+            "from the well and lot lines (30 TAC §285.91 Table X; 16 TAC "
+            "§76.100)")
     return ("Assumptions: " + "; ".join(parts) + ". Setbacks, road layout "
             "and the county's plat rules decide the real number.")
 
@@ -913,35 +915,112 @@ def verdict(answers, facts, R, checks):
 CARD_CSS = """
 <style>
 .lc-grid { display: grid; gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
-.lc-card { border: 1px solid rgba(128,128,128,.35); border-radius: 10px;
-  padding: 12px 14px; border-left-width: 5px; height: 100%;
-  box-sizing: border-box; }
-.lc-card.good { border-left-color: #2e9e44; }
-.lc-card.check { border-left-color: #d9a200; }
-.lc-card.problem { border-left-color: #d63b3b; }
-.lc-card.unknown { border-left-color: #9a9a9a; }
-.lc-q { font-size: .78em; text-transform: uppercase; letter-spacing: .04em;
-  opacity: .75; margin-bottom: 4px; }
-.lc-h { font-weight: 600; margin-bottom: 6px; }
-.lc-d { font-size: .92em; opacity: .88; margin: 0 0 5px; }
-.lc-src { font-size: .75em; opacity: .65; margin-top: 8px; }
-.lc-verdict { border-radius: 10px; padding: 14px 16px;
-  border: 1px solid rgba(128,128,128,.35); }
-.lc-verdict h4 { margin: 0 0 6px; }
-.lc-verdict ul { margin: 4px 0 8px 1.1em; padding: 0; }
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.lc-card { border: 1px solid rgba(128,128,128,.28); border-radius: 12px;
+  padding: 14px 16px 12px; border-top-width: 4px; height: 100%;
+  box-sizing: border-box; display: flex; flex-direction: column; }
+.lc-card.good { border-top-color: #2e9e44; }
+.lc-card.check { border-top-color: #d9a200; }
+.lc-card.problem { border-top-color: #d63b3b; }
+.lc-card.unknown { border-top-color: #9a9a9a; }
+.lc-top { display: flex; justify-content: space-between; align-items: center;
+  gap: 8px; margin-bottom: 6px; }
+.lc-q { font-size: .74em; text-transform: uppercase; letter-spacing: .05em;
+  opacity: .7; }
+.lc-pill { display: inline-flex; align-items: center; gap: 5px;
+  white-space: nowrap; font-size: .74em; font-weight: 600;
+  padding: 2px 8px; border-radius: 999px; }
+.lc-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; }
+.lc-pill.good { background: rgba(46,158,68,.13); color: #23803a; }
+.lc-pill.check { background: rgba(217,162,0,.16); color: #8a6400; }
+.lc-pill.problem { background: rgba(214,59,59,.13); color: #b52a2a; }
+.lc-pill.unknown { background: rgba(128,128,128,.15); color: #666; }
+@media (prefers-color-scheme: dark) {
+  .lc-pill.good { color: #6fd185; } .lc-pill.check { color: #f0c548; }
+  .lc-pill.problem { color: #ff8a8a; } .lc-pill.unknown { color: #bbb; } }
+.lc-h { font-weight: 650; font-size: 1.02em; line-height: 1.35;
+  margin-bottom: 8px; }
+.lc-d { font-size: .9em; line-height: 1.5; opacity: .9; margin: 0 0 6px; }
+.lc-more summary { font-size: .82em; cursor: pointer; opacity: .75;
+  margin: 2px 0 6px; list-style: none; }
+.lc-more summary::-webkit-details-marker { display: none; }
+.lc-more summary::before { content: "▸ "; }
+.lc-more[open] summary::before { content: "▾ "; }
+.lc-src { font-size: .72em; line-height: 1.45; opacity: .6;
+  margin-top: auto; padding-top: 8px;
+  border-top: 1px solid rgba(128,128,128,.18); }
+.lc-section { display: flex; align-items: baseline; gap: 12px;
+  flex-wrap: wrap; margin: 26px 0 10px; }
+.lc-section h4 { margin: 0; padding: 0; }
+.lc-section .lc-tally { font-size: .85em; opacity: .75; }
+.lc-verdict { border-radius: 14px; padding: 18px 20px 14px;
+  border: 1px solid rgba(128,128,128,.28); border-left-width: 6px;
+  margin-bottom: 14px; }
+.lc-verdict.good { border-left-color: #2e9e44; }
+.lc-verdict.check { border-left-color: #d9a200; }
+.lc-verdict.problem { border-left-color: #d63b3b; }
+.lc-verdict.unknown { border-left-color: #9a9a9a; }
+.lc-verdict h3 { margin: 6px 0 2px; padding: 0; font-size: 1.45em;
+  line-height: 1.3; }
+.lc-stats { display: grid; gap: 10px; margin: 14px 0 12px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.lc-stat { background: rgba(128,128,128,.07); border-radius: 10px;
+  padding: 10px 12px; }
+.lc-stat .k { font-size: .74em; text-transform: uppercase;
+  letter-spacing: .05em; opacity: .7; }
+.lc-stat .v { font-size: 1.35em; font-weight: 650; line-height: 1.25;
+  margin: 2px 0; }
+.lc-stat .s { font-size: .8em; opacity: .75; line-height: 1.35; }
+.lc-cols { display: grid; gap: 4px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.lc-cols ul { margin: 4px 0 6px 0; padding: 0; list-style: none; }
+.lc-cols li { margin: 0 0 6px; font-size: .93em; line-height: 1.45;
+  display: flex; gap: 8px; align-items: baseline; }
+.lc-dot { flex: none; width: 8px; height: 8px; border-radius: 50%;
+  display: inline-block; transform: translateY(-1px); }
+.lc-dot.good { background: #2e9e44; } .lc-dot.check { background: #d9a200; }
+.lc-dot.problem { background: #d63b3b; }
+.lc-dot.unknown { background: #9a9a9a; }
+.lc-dot.plus { background: #2b6cb0; }
+.lc-tally { font-size: .82em; opacity: .75; }
 .lc-hero h2 { margin-bottom: 0; }
-.lc-total { margin: 2px 0 6px; }
+.lc-costbox { border-radius: 12px; padding: 14px 16px;
+  border: 1px solid rgba(128,128,128,.28); }
+.lc-total { margin: 2px 0 8px; font-size: 1.05em; }
 .lc-cost summary { display: flex; justify-content: space-between; gap: 8px;
-  cursor: pointer; font-size: .92em; padding: 3px 0;
-  border-bottom: 1px dashed rgba(128,128,128,.25); }
+  cursor: pointer; font-size: .9em; padding: 4px 0;
+  border-bottom: 1px dashed rgba(128,128,128,.22); }
 .lc-cost summary::-webkit-details-marker { display: none; }
-.lc-cost .lc-amt { white-space: nowrap; }
+.lc-cost .lc-amt { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lc-cost .lc-d { margin: 4px 0 6px 10px; }
-.lc-conf { font-size: .8em; opacity: .75; letter-spacing: 1px; }
-@media (max-width: 640px) { .lc-grid { grid-template-columns: 1fr; } }
+.lc-conf { font-size: .8em; opacity: .7; letter-spacing: 1px; }
+.lc-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lc-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 900px) { .lc-grid.c3 {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .lc-grid, .lc-grid.c2, .lc-grid.c3 {
+  grid-template-columns: 1fr; } }
 </style>
 """
+
+SHOWN_DETAILS = 2  # details shown before "More" on a card
+
+SECTIONS = [
+    ("Water", ["Can I get water?", "Is the water safe to drink?",
+               "Will the water last?", "Edwards Aquifer rules?"]),
+    ("Building a home", ["Will it take a septic system?",
+                         "How many homesites could it hold?",
+                         "Is there road access?", "Power and internet?"]),
+    ("The land and the law", ["Flood, slopes, pipelines?",
+                              "City rules and property taxes?",
+                              "Oil, gas and mineral rights?",
+                              "Wildfire and protected species?"]),
+]
+TALLY_WORDS = {"problem": ("likely problem", "likely problems"),
+               "check": ("to look into", "to look into"),
+               "unknown": ("not enough data", "not enough data"),
+               "good": ("looks good", "look good")}
 
 
 def _md_inline(text):
@@ -950,26 +1029,72 @@ def _md_inline(text):
     return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
 
 
+def pill_html(status):
+    return (f"<span class='lc-pill {status}'>"
+            f"{html.escape(STATUS[status][1])}</span>")
+
+
+def tally_text(statuses):
+    """'1 likely problem · 4 to look into · 6 look good'."""
+    parts = []
+    for k in ("problem", "check", "unknown", "good"):
+        n = sum(s == k for s in statuses)
+        if n:
+            parts.append(f"{n} {TALLY_WORDS[k][0 if n == 1 else 1]}")
+    return " · ".join(parts)
+
+
 def card_html(a):
-    icon, word = STATUS[a["status"]]
-    details = "".join(f"<p class='lc-d'>{_md_inline(d)}</p>"
-                      for d in a["details"])
+    def para(d):
+        return f"<p class='lc-d'>{_md_inline(d)}</p>"
+    shown = "".join(para(d) for d in a["details"][:SHOWN_DETAILS])
+    rest = a["details"][SHOWN_DETAILS:]
+    more = (f"<details class='lc-more'><summary>More ({len(rest)})"
+            f"</summary>{''.join(para(d) for d in rest)}</details>"
+            if rest else "")
     sources = "; ".join(f"{name} ({when})" if when else name
                         for name, when in (a.get("sources") or []))
-    tab = (f" · details below: {html.escape(a['tab'])}" if a.get("tab")
-           else "")
+    foot = []
+    if sources:
+        foot.append(f"Source: {html.escape(sources)}")
+    if a.get("tab"):
+        foot.append(f"More in The details → {html.escape(a['tab'])}")
     return (f"<div class='lc-card {a['status']}'>"
-            f"<div class='lc-q'>{html.escape(a['question'])}</div>"
-            f"<div class='lc-h'>{icon} {_md_inline(a['headline'])}</div>"
-            f"{details}<div class='lc-src'>{word}{tab}"
-            + (f"<br>Source: {html.escape(sources)}" if sources else "")
-            + "</div></div>")
+            f"<div class='lc-top'><span class='lc-q'>"
+            f"{html.escape(a['question'])}</span>{pill_html(a['status'])}"
+            f"</div><div class='lc-h'>{_md_inline(a['headline'])}</div>"
+            f"{shown}{more}"
+            + (f"<div class='lc-src'>{'<br>'.join(foot)}</div>" if foot
+               else "")
+            + "</div>")
+
+
+def group_answers(answers):
+    """[(section title, [answers])] in SECTIONS order; anything not listed
+    joins the last section."""
+    placed, groups = set(), []
+    for title, questions in SECTIONS:
+        cards = [a for q in questions for a in answers if a["question"] == q]
+        placed.update(id(a) for a in cards)
+        groups.append([title, cards])
+    groups[-1][1] += [a for a in answers if id(a) not in placed]
+    return [(t, c) for t, c in groups if c]
+
+
+def grid_class(n):
+    """Columns that leave no lone card: 4 as 2x2, 2 side by side, else 3."""
+    return "c2" if n in (2, 4) else "c3"
 
 
 def render_cards(answers):
-    st.markdown(CARD_CSS + "<div class='lc-grid'>"
-                + "".join(card_html(a) for a in answers) + "</div>",
-                unsafe_allow_html=True)
+    out = [CARD_CSS]
+    for title, cards in group_answers(answers):
+        out.append(f"<div class='lc-section'><h4>{html.escape(title)}</h4>"
+                   f"<span class='lc-tally'>"
+                   f"{tally_text([a['status'] for a in cards])}</span></div>"
+                   f"<div class='lc-grid {grid_class(len(cards))}'>"
+                   + "".join(card_html(a) for a in cards) + "</div>")
+    st.markdown("".join(out), unsafe_allow_html=True)
 
 
 CONFIDENCE_ICON = {"High": "●●●", "Medium": "●●○", "Low": "●○○"}
@@ -997,29 +1122,84 @@ def cost_rows_html(items, per_year=False):
         for i in items)
 
 
-def render_verdict(v):
-    icon = STATUS[v["rating"][0]][0]
-    risks = "".join(f"<li>{STATUS[a['status']][0]} "
-                    f"{_md_inline(risk_text(a))}</li>" for a in v["risks"])
-    opps = "".join(f"<li>➕ {_md_inline(text)}</li>"
+def key_stats(facts, R, v):
+    """The four numbers a buyer asks first: (label, value, note)."""
+    stats = []
+    if R["lots_ready"]:
+        private = R["private"]
+        n = private["max_lots"]
+        low = min((R.get("private_low") or {}).get("max_lots", n), n)
+        value = (f"{low:,}–{n:,}" if low < n else f"{n:,}") if n else "None"
+        stats.append(("Homesites", value,
+                      f"on wells & septic, {private['lot_acres']:,.1f}-acre "
+                      "lots" if n else "too small for well & septic"))
+    else:
+        stats.append(("Homesites", "?", "enter acreage below"))
+    cost = v["cost"]
+    stats.append(("Cost to make buildable", f"~{_money(cost['typical'])}",
+                  f"likely {_range(cost['p10'], cost['p90'])}, one homesite"))
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or (R["utility"] or {}).get("inside") or [])
+    if systems:
+        stats.append(("Water", "Public system",
+                      utility_name(systems[0])))
+    elif facts.get("yield_gpm") and facts["reports"] >= 10:
+        stats.append(("Well yield", f"{facts['yield_gpm']:,.0f} gpm",
+                      f"typical of {plural(facts['reports'], 'nearby well')}"
+                      f", ~{facts['depth_ft']:,.0f} ft deep"))
+    else:
+        stats.append(("Water", "Unclear", "too few nearby wells"))
+    flood = R.get("flood") or {}
+    if not R["parcel"] or flood.get("error") or not flood:
+        stats.append(("Flood", "Not checked", "no tract outline or no reply"))
+    elif not flood.get("mapped"):
+        stats.append(("Flood", "Unmapped", "no FEMA map; ask the county"))
+    else:
+        share = flood.get("sfha_share", 0)
+        stats.append(("Flood", f"{share:.0%}" if share else "Outside",
+                      "in the 100-year floodplain" if share else
+                      "FEMA's 100-year floodplain"))
+    return stats
+
+
+def render_verdict(v, facts, R, answers):
+    status, text = v["rating"]
+    stats = "".join(
+        f"<div class='lc-stat'><div class='k'>{html.escape(k)}</div>"
+        f"<div class='v'>{html.escape(val)}</div>"
+        f"<div class='s'>{html.escape(note)}</div></div>"
+        for k, val, note in key_stats(facts, R, v))
+    risks = "".join(
+        f"<li><span class='lc-dot {a['status']}'></span><span><b>"
+        f"{html.escape(TOPIC.get(a['question'], a['question']))}</b> — "
+        f"{_md_inline(a.get('risk_text') or a['headline'])}</span></li>"
+        for a in v["risks"])
+    opps = "".join(f"<li><span class='lc-dot plus'></span>"
+                   f"<span>{_md_inline(text)}</span></li>"
                    for text in v.get("opportunities") or [])
-    counts = " ".join(f"{STATUS[k][0]} {v['counts'][k]}"
-                      for k in ["problem", "check", "good", "unknown"]
-                      if v["counts"][k])
+    cols = ((f"<div><div class='lc-q'>Look into first</div><ul>{risks}"
+             "</ul></div>" if risks else "")
+            + (f"<div><div class='lc-q'>Upside</div><ul>{opps}</ul></div>"
+               if opps else ""))
+    st.markdown(
+        CARD_CSS + f"<div class='lc-verdict {status}'>{pill_html(status)}"
+        f"<h3>{html.escape(text)}</h3>"
+        f"<div class='lc-tally'>{len(answers)} checks: "
+        f"{tally_text([a['status'] for a in answers])}</div>"
+        f"<div class='lc-stats'>{stats}</div>"
+        + (f"<div class='lc-cols'>{cols}</div>" if cols else "")
+        + "</div>", unsafe_allow_html=True)
+
+
+def render_costs(v):
     cost = v["cost"]
     annual = cost["annual_total"]
     acres_note = ("" if v["acres_known"] else
                   "<div class='lc-d'>Tract size unknown: enter acreage below "
                   "to narrow the driveway, power and survey ranges.</div>")
     st.markdown(
-        CARD_CSS + f"<div class='lc-verdict lc-card {v['rating'][0]}'>"
-        f"<h4>{icon} {html.escape(v['rating'][1])}</h4>"
-        f"<div class='lc-d'>{counts}</div>"
-        + (f"<div class='lc-q'>Biggest risks</div><ul>{risks}</ul>"
-           if risks else "")
-        + (f"<div class='lc-q'>Opportunities</div><ul>{opps}</ul>"
-           if opps else "")
-        + "<div class='lc-q'>Cost to make it buildable (one homesite)</div>"
+        CARD_CSS + "<div class='lc-costbox'>"
+        "<div class='lc-q'>Cost to make it buildable (one homesite)</div>"
         f"<div class='lc-total'>Typically <b>{_money(cost['typical'])}"
         f"</b> one-time <span class='lc-d'>(likely range "
         f"{_range(cost['p10'], cost['p90'])})</span> "
@@ -1027,22 +1207,24 @@ def render_verdict(v):
         f"{CONFIDENCE_ICON[cost['confidence']]} {cost['confidence']}"
         "</span></div>" + acres_note
         + cost_rows_html(cost["items"])
-        + (f"<div class='lc-q' style='margin-top:8px'>Every year</div>"
-           f"<div class='lc-total'><b>{_range(*annual)}/yr</b></div>"
+        + (f"<div class='lc-q' style='margin-top:12px'>Every year · "
+           f"<b>{_range(*annual)}/yr</b></div>"
            + cost_rows_html(cost["annual"], per_year=True)
            if annual else "")
         + f"<div class='lc-src'>{html.escape(COST_NOTE)} Tap a line for "
         "what it's based on.</div></div>", unsafe_allow_html=True)
 
 
-def tract_summary(R, facts):
+def tract_summary(R, facts, in_title=False):
+    """One line about the tract. in_title: acreage and county are already
+    in the heading, so leave them out."""
     parcel = R["parcel"]
     parts = []
-    if parcel and R["parcel_acres"]:
+    if parcel and R["parcel_acres"] and not in_title:
         parts.append(f"**{R['parcel_acres']:,.1f}-acre tract**")
     if parcel and parcel.get("parcel_id"):
         parts.append(f"parcel {parcel['parcel_id']}")
-    if R["county"]:
+    if R["county"] and not in_title:
         parts.append(f"{R['county']} County")
     if parcel and parcel.get("owner_type"):
         parts.append(f"{parcel['owner_type'].lower()} owner")
@@ -1075,9 +1257,20 @@ def render_acreage_prompt(R):
 
 def render_overview(facts, R, N, answers, items, site_label, checks):
     lat, lon = R["lat"], R["lon"]
-    title = site_label or f"{lat:.4f}, {lon:.4f}"
+    coords = f"{lat:.4f}, {lon:.4f}"
+    in_title = False
+    if site_label:
+        title = site_label
+    elif R["parcel_acres"] and R["county"]:
+        title = f"{R['parcel_acres']:,.1f}-acre tract in {R['county']} County"
+        in_title = True
+    elif R["county"]:
+        title = f"Site in {R['county']} County"
+    else:
+        title = coords
     st.markdown(f"#### {html.escape(title, quote=False)}")
-    st.markdown(tract_summary(R, facts))
+    st.markdown(tract_summary(R, facts, in_title)
+                + ("" if title == coords else f" · {coords}"))
     parcel = R["parcel"] or {}
     if R["parcel_error"]:
         st.warning("The parcel service didn't respond, so tract checks "
@@ -1094,21 +1287,24 @@ def render_overview(facts, R, N, answers, items, site_label, checks):
         st.info(st.session_state["_lc_asof_note"])
     gw.render_candidate_prompt("land")
 
-    map_col, verdict_col = st.columns([1, 1])
+    v = verdict(answers, facts, R, checks)
+    render_verdict(v, facts, R, answers)
+    map_col, cost_col = st.columns([1, 1], gap="medium")
     with map_col:
-        fzp.render_map(R, height=440)
-    with verdict_col:
-        render_verdict(verdict(answers, facts, R, checks))
+        fzp.render_map(R, height=460)
+    with cost_col:
+        render_costs(v)
     if not R["parcel_acres"]:
         render_acreage_prompt(R)
     render_cards(answers)
 
     st.markdown("#### Before you buy")
+    st.caption("Built from the findings above. Tick them off as you go.")
     with st.container(border=True):
         for n, (task, why, who) in enumerate(items, 1):
-            st.checkbox(f"**{task}** — {why}",
+            st.checkbox(f"**{n}. {task}** — {why}",
                         key=f"lc_todo_{n}_{task[:20]}")
-            st.caption(f"↳ {who}")
+            st.caption(f"Who: {who}")
 
 
 def key_fields(facts, R, answers):

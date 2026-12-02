@@ -1,0 +1,42 @@
+"""Land check presentation: card grouping, tallies, short provider names,
+cards that fold long detail under "More"."""
+
+import land_check as lc
+from buyer_checks import short_provider
+
+
+def _a(q, status="good", details=("one", "two", "three")):
+    return {"question": q, "status": status, "headline": "H",
+            "details": list(details), "tab": None, "sources": None}
+
+
+def test_cards_group_into_sections_in_order():
+    answers = [_a("Power and internet?"), _a("Can I get water?"),
+               _a("Oil, gas and mineral rights?"), _a("Something new?")]
+    groups = lc.group_answers(answers)
+    assert [t for t, _ in groups] == ["Water", "Building a home",
+                                      "The land and the law"]
+    assert groups[-1][1][-1]["question"] == "Something new?"
+
+
+def test_tally_reads_in_plain_words():
+    assert lc.tally_text(["check", "good", "good", "check", "unknown"]) == \
+        "2 to look into · 1 not enough data · 2 look good"
+    assert lc.tally_text(["problem"]) == "1 likely problem"
+
+
+def test_card_folds_extra_details_and_labels_status():
+    out = lc.card_html(_a("Can I get water?", "check"))
+    assert "More (1)" in out and "Look into this" in out
+    assert "🟡" not in out
+
+
+def test_no_lone_card_in_a_row():
+    assert lc.grid_class(4) == "c2" and lc.grid_class(3) == "c3"
+
+
+def test_short_provider_drops_corporate_suffix():
+    assert short_provider("Oncor Electric Delivery Company LLC") == \
+        "Oncor Electric Delivery"
+    assert short_provider("Navasota Valley Electric Cooperative, Inc.") == \
+        "Navasota Valley Electric Cooperative"

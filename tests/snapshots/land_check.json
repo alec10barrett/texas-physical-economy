@@ -26,7 +26,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "check",
-        "headline": "Some land constraints to look into."
+        "headline": "Very steep ground."
       },
       "Is the water safe to drink?": {
         "status": "good",
@@ -42,7 +42,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (two or more utilities mapped)."
+        "headline": "Electric service: Trinity Valley Electric Cooperative or Oncor Electric Delivery."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -60,7 +60,7 @@
       ],
       "risks": [
         "Homesites: Neches & Trinity Valleys GCD's well rules aren't in our dataset, so the lot count may be high.",
-        "Land: Some land constraints to look into.",
+        "Land: Very steep ground.",
         "Septic: Yes, but probably an engineered system, not a basic one."
       ],
       "opportunities": [
@@ -285,7 +285,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "check",
-        "headline": "Some land constraints to look into."
+        "headline": "3% of the tract in the 100-year floodplain and steep ground."
       },
       "Is the water safe to drink?": {
         "status": "good",
@@ -301,7 +301,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service: Pedernales Electric Cooperative, Inc."
+        "headline": "Electric service: Pedernales Electric Cooperative."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -319,7 +319,7 @@
       ],
       "risks": [
         "Water supply: With a private well — no public water system serves this spot.",
-        "Land: Some land constraints to look into.",
+        "Land: 3% of the tract in the 100-year floodplain and steep ground.",
         "Septic: Yes, but probably an engineered system, not a basic one."
       ],
       "opportunities": [
@@ -440,7 +440,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service: Pedernales Electric Cooperative, Inc."
+        "headline": "Electric service: Pedernales Electric Cooperative."
       },
       "Wildfire and protected species?": {
         "status": "check",
@@ -554,7 +554,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "problem",
-        "headline": "A significant share of the land is constrained."
+        "headline": "95% of the tract in the 100-year floodplain (some floodway)."
       },
       "Is the water safe to drink?": {
         "status": "unknown",
@@ -587,7 +587,7 @@
         "1 possible deal-killer — look closely before you buy."
       ],
       "risks": [
-        "Land: A significant share of the land is constrained.",
+        "Land: 95% of the tract in the 100-year floodplain (some floodway).",
         "Homesites: Set by Seguin's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one."
       ],
@@ -706,7 +706,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service: Central Texas Electric Cooperative, Inc."
+        "headline": "Electric service: Central Texas Electric Cooperative."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -820,7 +820,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "check",
-        "headline": "Some land constraints to look into."
+        "headline": "Flood risk is unmapped, 2 pipelines cross it and oil or gas well paths run under it."
       },
       "Is the water safe to drink?": {
         "status": "problem",
@@ -836,7 +836,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service: Oncor Electric Delivery Company LLC."
+        "headline": "Electric service: Oncor Electric Delivery."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -855,7 +855,7 @@
       "risks": [
         "Water quality: Plan on treatment for dissolved solids (salty taste), arsenic and nitrate.",
         "Water supply: With a private well — no public water system serves this spot.",
-        "Land: Some land constraints to look into."
+        "Land: Flood risk is unmapped, 2 pipelines cross it and oil or gas well paths run under it."
       ],
       "opportunities": [
         "Room for about 19–22 homesites on wells and septic — about 19 along existing road frontage without new roads (rough count; see Lots & water systems)"
@@ -957,7 +957,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "problem",
-        "headline": "A significant share of the land is constrained."
+        "headline": "100% of the tract in the 100-year floodplain."
       },
       "Is the water safe to drink?": {
         "status": "check",
@@ -973,7 +973,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service: CenterPoint Energy Houston Electric, LLC."
+        "headline": "Electric service: CenterPoint Energy Houston Electric."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -990,7 +990,7 @@
         "1 possible deal-killer — look closely before you buy."
       ],
       "risks": [
-        "Land: A significant share of the land is constrained.",
+        "Land: 100% of the tract in the 100-year floodplain.",
         "Homesites: Set by Galveston's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one."
       ],
@@ -1098,7 +1098,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "problem",
-        "headline": "A significant share of the land is constrained."
+        "headline": "64% of the tract in the 100-year floodplain (some floodway)."
       },
       "Is the water safe to drink?": {
         "status": "good",
@@ -1114,7 +1114,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service: CenterPoint Energy Houston Electric, LLC."
+        "headline": "Electric service: CenterPoint Energy Houston Electric."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -1131,7 +1131,7 @@
         "1 possible deal-killer — look closely before you buy."
       ],
       "risks": [
-        "Land: A significant share of the land is constrained.",
+        "Land: 64% of the tract in the 100-year floodplain (some floodway).",
         "Homesites: Set by Lake Jackson's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one."
       ],
@@ -1254,7 +1254,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service: Pedernales Electric Cooperative, Inc."
+        "headline": "Electric service: Pedernales Electric Cooperative."
       },
       "Wildfire and protected species?": {
         "status": "good",
@@ -1383,7 +1383,7 @@
       },
       "Power and internet?": {
         "status": "good",
-        "headline": "Electric service available (two or more utilities mapped)."
+        "headline": "Electric service: Lyntegar Electric Cooperative or Oncor Electric Delivery."
       },
       "Wildfire and protected species?": {
         "status": "good",
