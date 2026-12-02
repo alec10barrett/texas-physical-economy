@@ -228,6 +228,9 @@ def fmt_ft(value):
 # runs before widgets are drawn and so may change widget values.
 
 DEFAULT_SITE = (32.7, -101.95)  # Lamesa, Southern High Plains
+# Wells within this many miles of the site are used for the water answers.
+DEFAULT_RADIUS_MI = 5
+RADIUS_RANGE_MI = (1, 25)
 TX_BOUNDS = {"lat": (25.0, 37.0), "lon": (-107.0, -93.0)}
 CENSUS_GEOCODER = (
     "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
@@ -284,9 +287,31 @@ def _init_site():
                                                *TX_BOUNDS["lat"]))
     st.session_state["gw_lon"] = float(np.clip(st.session_state["gw_lon"],
                                                *TX_BOUNDS["lon"]))
-    st.session_state.setdefault("gw_radius", 5)
-    if not 1 <= int(st.session_state["gw_radius"]) <= 25:
-        st.session_state["gw_radius"] = 5
+    try:
+        radius = int(st.session_state.get("gw_radius", DEFAULT_RADIUS_MI))
+    except (TypeError, ValueError):
+        radius = DEFAULT_RADIUS_MI
+    if not RADIUS_RANGE_MI[0] <= radius <= RADIUS_RANGE_MI[1]:
+        radius = DEFAULT_RADIUS_MI
+    st.session_state["gw_radius"] = radius
+
+
+# Report settings (radius, years, supply-only) are kept in plain session
+# keys and copied into their widgets before each run draws them. A widget's
+# own state can be dropped by Streamlit (a page it isn't drawn on, an
+# interrupted rerun); the plain key can't, so a search or any other rerun
+# never silently changes the report's settings.
+def _pin_setting(key, default, valid=lambda value: True):
+    store = f"_setting_{key}"
+    ss = st.session_state
+    if store not in ss or not valid(ss[store]):
+        current = ss.get(key, default)
+        ss[store] = current if valid(current) else default
+    ss[key] = ss[store]
+
+
+def _save_setting(key):
+    st.session_state[f"_setting_{key}"] = st.session_state[key]
 
 
 @st.cache_data(ttl=24 * 3600, show_spinner=False)
@@ -527,7 +552,10 @@ def render_search_box(wells):
         help="Moves the site to the middle of the county's reported wells.",
     )
     if st.session_state.get("gw_search_error"):
-        st.error(st.session_state["gw_search_error"])
+        message = st.session_state["gw_search_error"]
+        if st.session_state.get("gw_site_mode") in ("tract", "area"):
+            message += " The site below hasn't changed."
+        st.error(message)
 
 
 def site_settings(wells, container=None):
@@ -549,16 +577,26 @@ def site_settings(wells, container=None):
         key="gw_lon", on_change=_on_coordinates_changed,
     )
     box.markdown("**Nearby-well search**")
-    radius = box.slider("Search radius (miles)", 1, 25, key="gw_radius",
+    _pin_setting("gw_radius", DEFAULT_RADIUS_MI,
+                 lambda v: isinstance(v, int)
+                 and RADIUS_RANGE_MI[0] <= v <= RADIUS_RANGE_MI[1])
+    radius = box.slider("Search radius (miles)", *RADIUS_RANGE_MI,
+                        key="gw_radius", on_change=_save_setting,
+                        args=("gw_radius",),
                         help="How far around the site to look for driller "
                              "reports.")
+    _pin_setting("gw_years", (CORE_START_YEAR, max_year),
+                 lambda v: (isinstance(v, (tuple, list)) and len(v) == 2
+                            and CORE_START_YEAR <= v[0] <= v[1] <= max_year))
     year_range = box.slider(
-        "Report year", CORE_START_YEAR, max_year,
-        (CORE_START_YEAR, max_year), key="gw_years",
+        "Report year", CORE_START_YEAR, max_year, key="gw_years",
+        on_change=_save_setting, args=("gw_years",),
         help="TWDB's Submitted Drillers Reports begin in February 2001.",
     )
+    _pin_setting("gw_supply_only", True, lambda v: isinstance(v, bool))
     supply_only = box.checkbox(
-        "Water-supply wells only", value=True, key="gw_supply_only",
+        "Water-supply wells only", key="gw_supply_only",
+        on_change=_save_setting, args=("gw_supply_only",),
         help="Domestic, irrigation, stock, public supply, and industrial "
              "wells. Monitoring wells and soil borings are usually shallow "
              "and would skew depth and water-level figures.",
