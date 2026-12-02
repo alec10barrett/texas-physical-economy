@@ -58,7 +58,8 @@ def load_config(path=CONFIG_PATH):
 GROUP_LABELS = {"homesite": "Building spot", "water": "Water",
                 "septic": "Septic", "electric": "Electric",
                 "driveway": "Driveway", "flood": "Flood", "slopes": "Slopes",
-                "survey": "Survey", "contingency": "Contingency",
+                "survey": "Survey", "existing_buildings": "Existing buildings",
+                "contingency": "Contingency",
                 "annual": "Every year", "distribution": "Headline estimate"}
 UNIT_FORMATS = {"usd": "${:,.0f}", "usd_per_ft": "${:,.0f}/ft",
                 "usd_per_year": "${:,.0f}/yr",

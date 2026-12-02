@@ -1218,7 +1218,9 @@ def key_stats(facts, R, v):
         stats.append(("Homesites", "?", "enter acreage below"))
     cost = v["cost"]
     stats.append(("Cost to make buildable", f"~{_money(cost['typical'])}",
-                  f"likely {_range(cost['p10'], cost['p90'])}, one homesite"))
+                  f"likely {_range(cost['p10'], cost['p90'])}, "
+                  + ("if you build a new home (buildings already on record)"
+                     if cost.get("existing_buildings") else "one homesite")))
     systems = ((facts.get("regulation") or {}).get("systems")
                or (R["utility"] or {}).get("inside") or [])
     if systems:
@@ -1288,9 +1290,14 @@ def render_costs(v):
     acres_note = ("" if v["acres_known"] else
                   "<div class='lc-d'>Tract size unknown: enter acreage below "
                   "to narrow the driveway, power and survey ranges.</div>")
+    existing = cost.get("existing_buildings")
     st.markdown(
         CARD_CSS + "<div class='lc-costbox'>"
-        "<div class='lc-q'>Cost to make it buildable (one homesite)</div>"
+        "<div class='lc-q'>Cost to make it buildable (one homesite"
+        + (", if you build a new home" if existing else "") + ")</div>"
+        + (f"<div class='lc-d'><b>{html.escape(existing.split(':')[0])}"
+           f"</b>:{html.escape(existing.split(':', 1)[1])}</div>"
+           if existing else "") +
         f"<div class='lc-total'>Typically <b>{_money(cost['typical'])}"
         f"</b> one-time <span class='lc-d'>(likely range "
         f"{_range(cost['p10'], cost['p90'])})</span> "
@@ -1447,6 +1454,10 @@ def key_fields(facts, R, answers):
         "buildable_cost_p10": round(v["cost"]["p10"], -2),
         "buildable_cost_p90": round(v["cost"]["p90"], -2),
         "buildable_cost_confidence": v["cost"]["confidence"],
+        "land_value": parcel.get("land_value"),
+        "improvement_value": parcel.get("improvement_value"),
+        "existing_buildings_likely": bool(v["cost"].get(
+            "existing_buildings")),
         "annual_cost_low": (round(v["cost"]["annual_total"][0], -1)
                             if v["cost"]["annual_total"] else None),
         "annual_cost_high": (round(v["cost"]["annual_total"][1], -1)

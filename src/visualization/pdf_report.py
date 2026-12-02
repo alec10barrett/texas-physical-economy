@@ -250,7 +250,13 @@ def build_pdf(report):
             story.append(_p(f"+ {text}", st["body"]))
     story.append(Spacer(1, 6))
     cost = v["cost"]
-    story.append(_p("Cost to make it buildable (one homesite)", st["h2"]))
+    existing = cost.get("existing_buildings")
+    story.append(_p("Cost to make it buildable (one homesite"
+                    + (", if you build a new home" if existing else "")
+                    + ")", st["h2"]))
+    if existing:
+        head, rest = existing.split(":", 1)
+        story.append(_p(f"**{head}:**{rest}", st["body"]))
     story.append(_p(f"**Typically {_money(cost['typical'])} one-time** "
                     f"(likely range {_money(cost['p10'])}–"
                     f"{_money(cost['p90'])}) · {cost['confidence']} "

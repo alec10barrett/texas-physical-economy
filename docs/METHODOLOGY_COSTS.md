@@ -124,6 +124,14 @@ at least `steep_side_share` of it lies in that half of the tract (split at
 the tract's center). This is our assumption, not a published rule;
 otherwise the card says the steep ground is spread across the tract.
 
+## Existing buildings {#existing-buildings}
+
+The appraisal roll splits market value into land and improvements. When
+the improvement value is at least `improvement_value_min`, we assume a house
+is probably already there (our assumption; barns and sheds usually appraise
+lower) and label the estimate as the cost of building a new home. We never
+infer buildings from market value alone.
+
 ## Survey {#survey}
 
 A boundary survey, priced by the tract's size: city lot, rural acreage, or

@@ -206,6 +206,14 @@ slopes:
     source_url: "docs/METHODOLOGY_COSTS.md#slopes"
     based_on: "Assumption: the land card says the steep ground is 'mostly on the west side' (or north, south, east) only when at least this share of it lies in that half of the tract; otherwise it says it's spread across the tract"
 
+existing_buildings:
+  improvement_value_min:
+    value: 50000
+    unit: usd
+    kind: method
+    source_url: "docs/METHODOLOGY_COSTS.md#existing-buildings"
+    based_on: "Assumption: an appraised improvement value at least this high probably means a house is already on the tract (barns, fences and sheds usually appraise lower), so the cost estimate is labelled as for building a new home"
+
 survey:
   city_lot:
     low: 450

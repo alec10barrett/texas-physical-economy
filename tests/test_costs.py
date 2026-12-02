@@ -48,6 +48,42 @@ def test_line_extension_is_listed_not_priced_and_card_agrees():
     assert "not priced" in text         # cost line contradicts
 
 
+# ---- existing buildings: from the appraisal roll's improvement value
+
+def test_parcel_summary_keeps_land_and_improvement_values():
+    from matching.parcels import summarize
+    p = summarize({"LAND_VALUE": "687360", "IMP_VALUE": "545298",
+                   "MKT_VALUE": "1232658", "YEAR_BUILT": "2024",
+                   "OWNER_NAME": "JANE DOE", "MAIL_ADDR": "1 MAIN ST"})
+    assert p["land_value"] == 687360 and p["improvement_value"] == 545298
+    assert "JANE" not in str(p) and "MAIN" not in str(p)
+
+
+def test_material_improvement_value_flags_existing_buildings():
+    result = est.estimate_homesite_costs(
+        site(improvement_value=545298.0, year_built=2024))
+    note = result["existing_buildings"]
+    assert note.startswith("Looks like this tract already has buildings:")
+    assert "$545k, built 2024" in note and "new home" in note
+    assert est.estimate_homesite_costs(
+        site(improvement_value=8000.0))["existing_buildings"] is None
+    # Market value alone never implies buildings.
+    assert est.estimate_homesite_costs(site())["existing_buildings"] is None
+
+
+def test_city_card_splits_land_and_improvement_value():
+    import buyer_checks
+    card = buyer_checks.city_tax_answer(
+        {"city": {}}, {"appraisal_district": "BURNET APPRAISAL DISTRICT",
+                       "market_value": 1232658.0, "land_value": 687360.0,
+                       "improvement_value": 545298.0, "year_built": 2024,
+                       "tax_year": "2026"},
+        lambda q, s, h, d, sources=None: {"details": d})
+    assert ("market value $1,232,658 (land $687,360; buildings and other "
+            "improvements $545,298, built 2024), tax year 2026") in \
+        " ".join(card["details"])
+
+
 # ---- config: every default sourced, no silent numbers
 
 def test_config_every_entry_has_source_and_basis():

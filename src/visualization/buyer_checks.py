@@ -250,9 +250,17 @@ def city_tax_answer(checks, parcel, answer):
         code = (parcel.get("land_use_code") or "").upper()
         district = (parcel.get("appraisal_district") or "").title()
         value = parcel.get("market_value")
+        land, imp = parcel.get("land_value"), parcel.get("improvement_value")
+        split = "; ".join(p for p in [
+            f"land ${land:,.0f}" if land else None,
+            (f"buildings and other improvements ${imp:,.0f}"
+             + (f", built {parcel['year_built']}"
+                if parcel.get("year_built") else "")) if imp else
+            ("no improvement value recorded" if land else None)] if p)
         tax_line = (f"Appraisal: {district or 'county appraisal district'}"
                     + (f", market value ${value:,.0f}" if value else "")
-                    + (f" (tax year {parcel['tax_year']})"
+                    + (f" ({split})" if split else "")
+                    + (f", tax year {parcel['tax_year']}"
                        if parcel.get("tax_year") else "") + ".")
         lines.append(tax_line)
         if code.startswith("D1") or code == "D":

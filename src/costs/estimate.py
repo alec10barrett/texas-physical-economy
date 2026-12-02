@@ -298,6 +298,23 @@ LINE_EXTENSION_NOTE = ("if the provider has to extend its lines to reach "
                        "the provider for a quote.")
 
 
+def existing_buildings(inputs, cfg):
+    """A plain sentence when the appraisal roll suggests a house is already
+    on the tract (improvement value at or above the configured minimum),
+    else None. Market value alone is never used: high land prices aren't
+    buildings."""
+    value = inputs.improvement_value
+    floor = _val(cfg["existing_buildings"]["improvement_value_min"])
+    if not value or value < floor:
+        return None
+    built = f", built {inputs.year_built}" if inputs.year_built else ""
+    return (f"Looks like this tract already has buildings: the appraisal "
+            f"district values its improvements at {format_money(value)}"
+            f"{built}. These costs are for building a new home; an existing "
+            "house may already have a well, septic and power, so inspect "
+            "those instead.")
+
+
 def not_priced(inputs):
     """Costs that may apply but can't be priced from public records, as
     sentences for the cost box."""
@@ -551,6 +568,7 @@ def estimate_homesite_costs(inputs, cfg=None, rates=None):
         "confidence": confidence,
         "annual": annual,
         "not_priced": not_priced(inputs),
+        "existing_buildings": existing_buildings(inputs, cfg),
         "annual_total": ((sum(i.low for i in annual),
                           sum(i.high for i in annual)) if annual else None),
         "config_retrieved": cfg.get("retrieved"),
