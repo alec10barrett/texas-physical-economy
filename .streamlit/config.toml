@@ -2,10 +2,19 @@
 [client]
 # Hide the "Deploy" button and the developer main menu.
 toolbarMode = "minimal"
+# Visitors see a short generic error, not a traceback (which shows file
+# paths on the server and Streamlit's "Ask ChatGPT"/"Search" buttons).
+# Valid values: "full", "stacktrace", "type", "none".
+# Streamlit still logs every uncaught exception with its full traceback in
+# the server's terminal/log. To see tracebacks in the browser while
+# developing, run with STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=full.
+showErrorDetails = "none"
+# Never show the "Ask Google" / "Ask ChatGPT" buttons on error boxes.
+showErrorLinks = false
+
+[server]
+# Largest upload in MB (the batch CSV is tiny; the default is 200).
+maxUploadSize = 10
 
 [browser]
 gatherUsageStats = false
-
-# For a public deployment, also hide error tracebacks from visitors by
-# setting this environment variable on the server:
-#   STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none
