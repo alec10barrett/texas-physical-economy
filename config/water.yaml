@@ -101,3 +101,31 @@ monitoring:
     kind: assumption
     source_url: "assumption: docs/METHODOLOGY_WATER.md#monitored-wells"
     based_on: A chart line needs at least 8 readings since 2000.
+
+new_wells:
+  window_years:
+    value: 5
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#new-well-reports"
+    based_on: >-
+      New-well reports compare the first 5 and the last 5 report years
+      (e.g. 2001-2005 vs 2022-2026), the same windows the "Depth to water
+      in newly drilled wells" chart uses. The selected years must span at
+      least 10 (last minus first).
+  min_reports:
+    value: 10
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#new-well-reports"
+    based_on: >-
+      At least 10 reports with a water level in each window, so one or two
+      unusual wells don't set the median.
+  big_shift_ft:
+    value: 15
+    kind: assumption
+    source_url: "assumption: docs/METHODOLOGY_WATER.md#new-well-reports"
+    based_on: >-
+      We call out the new-well change when the median moved at least 15 ft
+      and differs from the monitored-well change by at least 15 ft. Monitored
+      wells count 5 ft as a real move; new-well medians mix different wells,
+      depths and spots each year, so we want three times that before saying
+      they tell a different story. Our judgment, not a published standard.

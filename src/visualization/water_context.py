@@ -605,6 +605,109 @@ TREND_RULE_TEXT = (
     f"under {TREND_DECLINED_HIGH:.0%} declined. Anything else is mixed.")
 
 
+# ---------------------------------------------------------
+# NEW-WELL REPORTS VS MONITORED WELLS
+# ---------------------------------------------------------
+# Driller reports give one water level per well, taken when it was finished.
+# Each year's reports are different wells, so their median moves when
+# drilling goes deeper or to other spots, even if the water table doesn't.
+# The monitored-well trend stays the basis for "will it last"; these helpers
+# say so in the same place when the two disagree.
+
+def new_well_shift(near, year_range, radius=None):
+    """Median depth to water in driller reports, first vs last
+    new_wells.window_years of the report years (the same comparison the
+    new-well chart states), plus the all-years median used as the typical
+    depth to water. None when either window has too few reports."""
+    window = int(water_rules.rule("new_wells.window_years"))
+    need = water_rules.rule("new_wells.min_reports")
+    data = near[~near["artesian"].astype(bool)].dropna(
+        subset=["static_level_ft", "year"])
+    y0, y1 = int(year_range[0]), int(year_range[1])
+    if data.empty or y1 - y0 < 2 * window:
+        return None
+    early_w, recent_w = (y0, y0 + window - 1), (y1 - window + 1, y1)
+    early = data[data["year"].between(*early_w)]
+    recent = data[data["year"].between(*recent_w)]
+    if len(early) < need or len(recent) < need:
+        return None
+
+    def depth(rows):
+        d = rows["total_depth_ft"].dropna()
+        return float(d.median()) if len(d) else None
+    early_ft = float(early["static_level_ft"].median())
+    recent_ft = float(recent["static_level_ft"].median())
+    return {
+        "early_years": early_w, "recent_years": recent_w,
+        "early_n": len(early), "recent_n": len(recent),
+        "early_ft": early_ft, "recent_ft": recent_ft,
+        "shift_ft": recent_ft - early_ft,
+        "early_depth_ft": depth(early), "recent_depth_ft": depth(recent),
+        "all_ft": float(data["static_level_ft"].median()),
+        "all_n": len(data),
+        "all_years": (int(data["year"].min()), int(data["year"].max())),
+        "radius": radius,
+    }
+
+
+def new_well_gap(shift, trend=None):
+    """True when new-well reports moved a lot (new_wells.big_shift_ft) and,
+    if there's a monitored trend, by that much more than monitored wells."""
+    if not shift:
+        return False
+    big = water_rules.rule("new_wells.big_shift_ft")
+    if abs(shift["shift_ft"]) < big:
+        return False
+    return trend is None or abs(shift["shift_ft"] - trend["change_ft"]) >= big
+
+
+def _years(span):
+    return water_rules.years_text(*span)
+
+
+def new_well_note(shift, trend=None):
+    """One plain paragraph that puts the new-well change next to the
+    monitored trend, or None when there's nothing to reconcile. Used by the
+    'Will the water last?' card, the report and the new-well chart."""
+    if not new_well_gap(shift, trend):
+        return None
+    deeper = shift["shift_ft"] > 0
+    word = "deeper" if deeper else "shallower"
+    where = (f" within {shift['radius']:g} mi" if shift.get("radius")
+             else " nearby")
+    seen = (f"Wells drilled{where} in {_years(shift['recent_years'])} "
+            f"reported water at about {shift['recent_ft']:,.0f} ft, versus "
+            f"{shift['early_ft']:,.0f} ft for wells drilled in "
+            f"{_years(shift['early_years'])}.")
+    d0, d1 = shift.get("early_depth_ft"), shift.get("recent_depth_ft")
+    drilled = ""
+    if d0 and d1 and (d1 > d0) == deeper and abs(d1 - d0) >= 10:
+        drilled = (f" Here the newer wells were also drilled "
+                   f"{'deeper' if deeper else 'shallower'}: typically "
+                   f"{d1:,.0f} ft, versus {d0:,.0f} ft.")
+    lo, hi = sorted((shift["early_ft"], shift["recent_ft"]))
+    typical = (f" The typical depth to water of about "
+               f"{shift['all_ft']:,.0f} ft shown elsewhere is the middle of "
+               f"all {shift['all_n']:,} reports from "
+               f"{_years(shift['all_years'])}"
+               + (", so it sits between the two." if lo <= shift["all_ft"]
+                  <= hi else "."))
+    why = ("Each new well is a different well, measured once when it was "
+           "finished, so this figure moves when people drill "
+           f"{word} or in different spots")
+    if trend is None:
+        change = "fall" if deeper else "rise"
+        return (f"{seen} {why}, not only when water levels {change}."
+                f"{drilled} With no monitored-well trend to compare, we "
+                f"can't tell which it is here.{typical}")
+    return (f"{seen} That doesn't mean the water table "
+            f"{'dropped' if deeper else 'rose'} "
+            f"{abs(shift['shift_ft']):,.0f} ft. {why}.{drilled} The "
+            "state-monitored wells, the same wells measured again and "
+            "again, don't show that change, and they're the better guide to "
+            f"whether levels are changing.{typical}")
+
+
 def regulation_facts(lat, lon):
     layers = load_boundaries()
     systems = geo.locate(layers.get("pws_service_areas", []), lon, lat)
