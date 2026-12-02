@@ -201,7 +201,7 @@ number. The 15% and 25% road shares are our assumptions.
 
 You can enter the listing's asking price. We never look it up: listing
 sites don't offer a licensed data feed, so the price is whatever you type
-(or put in an `asking_price` column in Batch & compare).
+(or put in an asking price column in Batch & compare).
 
 - **Price per acre:** asking price ÷ tract acres.
 - **Price per buildable acre:** asking price ÷ buildable acres, the tract
@@ -216,4 +216,4 @@ sites don't offer a licensed data feed, so the price is whatever you type
 
 The homesite counts and build costs are estimates (see Lots and the cost
 sections above), so these figures are too. The price is part of the share
-link (`price=`) so the report reproduces.
+link so the report reproduces.
