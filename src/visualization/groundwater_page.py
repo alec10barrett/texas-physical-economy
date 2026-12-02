@@ -788,7 +788,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
         water_context.render_monitored_levels(
             lat, lon, radius, aquifers=_matched_aquifers(facts))
         st.divider()
-    render_local_level_trend(near, year_range)
+    render_local_level_trend(near, year_range, facts)
 
 
 def render_drillers_and_data(N, lat, lon, radius, year_range):
@@ -1079,7 +1079,7 @@ def render_depth_distribution(near):
     st.caption("Deepest 1% of reports trimmed from the chart only.")
 
 
-def render_local_level_trend(near, year_range):
+def render_local_level_trend(near, year_range, facts=None):
     st.subheader("Depth to water in newly drilled wells")
     data = near[~near["artesian"]].dropna(subset=["static_level_ft", "year"])
     if len(data) < MIN_WELLS_FOR_ESTIMATE:
@@ -1123,7 +1123,10 @@ def render_local_level_trend(near, year_range):
     early_w, recent_w = (y0, y0 + 4), (y1 - 4, y1)
     early = data.loc[data["year"].between(*early_w), "static_level_ft"]
     recent = data.loc[data["year"].between(*recent_w), "static_level_ft"]
-    if y1 - y0 >= 10 and len(early) >= 10 and len(recent) >= 10:
+    note = (facts or {}).get("new_well_note")
+    if note:
+        st.info(note)
+    elif y1 - y0 >= 10 and len(early) >= 10 and len(recent) >= 10:
         delta = recent.median() - early.median()
         direction = "deeper" if delta > 0 else "shallower"
         st.info(
