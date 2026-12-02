@@ -10,6 +10,12 @@ frontage:
     kind: price
     source_url: "https://newtools.cira.state.tx.us/upload/page/0130/Austin County Subdivision Regulations 2021 rev 1 4.7.21.pdf"
     based_on: "County subdivision rules vary: Austin County requires 50 ft of street frontage per lot; Fayette County requires 170 ft minimum lot width; Bosque County 100 ft for exempt 10+ acre tracts"
+  max_lot_depth_to_width:
+    value: 3
+    unit: ratio
+    kind: method
+    source_url: "docs/METHODOLOGY_COSTS.md#frontage"
+    based_on: "Our assumption, not a published rule: a lot is at most 3 times as deep as it is wide, so a lot of area A needs at least sqrt(A / 3) feet of frontage. Many county subdivision rules set a depth-to-width limit of this kind; check yours."
   road_buffer_m:
     value: 30
     unit: meters

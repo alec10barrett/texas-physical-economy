@@ -35,7 +35,8 @@ from costs import estimate_homesite_costs, inputs_from_results
 from costs.estimate import format_money, slope_class
 from matching.soils import plain_reason
 from matching.homesite import best_homesite
-from matching.frontage import frontage_ft, lots_by_frontage
+from matching.frontage import (frontage_ft, lots_by_frontage,
+                               min_frontage_for_area)
 from costs.config import load_config
 
 PAGE_NAME = "Land check"
@@ -504,9 +505,11 @@ def frontage_line(f, acreage_lots=None):
                 "road (rough).")
     fewest, most = f["lots_fewest"], f["lots_most"]
     count = (f"{most:,}" if fewest == most else f"{fewest:,}–{most:,}")
+    per_lot = (f"{low_ft:,.0f}" if round(low_ft) == round(high_ft)
+               else f"{low_ft:,.0f}–{high_ft:,.0f}")
     text = (f"Without new roads: about {f['total_ft']:,.0f} ft of road "
             f"frontage fits {count} {word(most, 'lot')} at "
-            f"{low_ft:g}–{high_ft:g} ft per lot (rough; county rules vary)")
+            f"{per_lot} ft per lot (rough; county rules vary)")
     if acreage_lots is not None and fewest >= acreage_lots:
         return text + ", so frontage isn't the limit here."
     return text + "."
@@ -1654,6 +1657,13 @@ def measure_frontage(R, checks):
                            cfg["road_buffer_m"]["value"])
     per_lot = (cfg["min_lot_frontage_ft"]["low"],
                cfg["min_lot_frontage_ft"]["high"])
+    # A big lot can't be a narrow strip: its frontage is at least what a
+    # lot of that area needs. (50 ft per lot is for town-size lots.)
+    lot_acres = (R.get("private") or {}).get("lot_acres")
+    if lot_acres:
+        floor = min_frontage_for_area(
+            lot_acres, cfg["max_lot_depth_to_width"]["value"])
+        per_lot = (max(per_lot[0], floor), max(per_lot[1], floor))
     fewest, most = lots_by_frontage(measured["total_ft"], per_lot)
     return {**measured, "lots_fewest": fewest, "lots_most": most,
             "per_lot_ft": per_lot,

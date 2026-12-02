@@ -60,6 +60,12 @@ def frontage_ft(rings, named_roads, buffer_m=30.0):
             "by_road": {k: v for k, v in by_road.items() if v > 0}}
 
 
+def min_frontage_for_area(lot_acres, max_depth_to_width):
+    """Narrowest frontage (ft) a lot of this size can have without being
+    deeper than max_depth_to_width times its width: sqrt(area / ratio)."""
+    return math.sqrt(lot_acres * 43_560 / max_depth_to_width)
+
+
 def lots_by_frontage(total_ft, min_frontage_ft):
     """(fewest, most) lots that fit along existing road frontage: the most
     uses the smallest per-lot frontage, the fewest the largest."""

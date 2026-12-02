@@ -161,6 +161,11 @@ road frontage, for splitting the tract without building new roads:
 - **Per-lot frontage:** county rules vary. Austin County requires 50 ft of
   street frontage per lot, and Fayette County requires lots at least 170 ft
   wide. We show a range using 50-170 ft per lot.
+- **Big lots can't be narrow strips:** 50 ft per lot suits town-size lots.
+  When the lot size is larger (a 1.5-acre minimum, say), frontage per lot
+  is at least the square root of the lot's area divided by 3, so no lot is
+  more than 3 times as deep as it is wide (1.5 acres needs about 148 ft).
+  The 3-to-1 limit is our assumption, not a published rule.
 
 Building an internal road can add frontage, but that means a platted
 subdivision. Check your county's subdivision rules.

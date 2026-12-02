@@ -28,6 +28,13 @@ def test_no_outline():
     assert frontage_ft(None, [], 30) is None
 
 
+def test_big_lots_need_more_frontage():
+    from matching.frontage import min_frontage_for_area
+    # 1.5 acres, at most 3 times as deep as wide: about 148 ft
+    assert round(min_frontage_for_area(1.5, 3)) == 148
+    assert min_frontage_for_area(0.1, 3) < 50   # town lots: the 50 ft rule wins
+
+
 def test_lots_by_frontage():
     assert lots_by_frontage(1000, (50, 170)) == (5, 20)
     assert lots_by_frontage(40, (50, 170)) == (0, 0)
