@@ -785,8 +785,10 @@ def render_monitored_levels(lat, lon, radius, aquifers=None):
         show_chart(fig)
     st.caption(
         "TWDB Groundwater Database measurements, the same wells measured "
-        "over time. Unlike the new-well chart below, this tracks real change "
-        "in the aquifer. " + monitoring_rule_text(M["search_mi"]) + other
+        "over time, so this tracks real change in the aquifer. The new-well "
+        "chart below is different wells each year, so its median can move a "
+        "lot when drilling goes deeper or to other spots, even when these "
+        "wells don't. " + monitoring_rule_text(M["search_mi"]) + other
     )
 
 
