@@ -308,7 +308,8 @@ def _remaining():
             if n not in saved]
 
 
-def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None):
+def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None,
+              radius=None):
     """Run the Land check on the rows marked Ready in `checks` (the
     preview() table), or just the row numbers in `only`.
 
@@ -316,7 +317,10 @@ def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None):
     "bc_pdf_files") as soon as it finishes, so if the run is stopped part
     way (the visitor clicks something, the connection drops, a later row
     crashes) the finished rows are kept. Skipped rows are saved with the
-    reason they were skipped in the error column."""
+    reason they were skipped in the error column. radius: well search
+    radius in miles, the same for every row (default: the Land check
+    default)."""
+    radius = radius or gw.DEFAULT_RADIUS_MI
     saved = st.session_state.setdefault("bc_rows", {})
     pdfs = st.session_state.setdefault("bc_pdf_files", {})
     cols = _columns(df)
@@ -345,8 +349,9 @@ def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None):
             if acres:
                 st.session_state[fzp.acres_key(lat, lon)] = acres
             facts, R, N, answers, items = land_check.evaluate_site(
-                wells, lat, lon)
+                wells, lat, lon, radius)
             out.update({"location": where, "lat": lat, "lon": lon,
+                        "radius_mi": radius,
                         **land_check.key_fields(facts, R, answers),
                         "error": None})
             if make_pdfs:
@@ -432,6 +437,7 @@ def render():
     if not features.allowed("batch"):
         st.info("Batch mode is part of the paid plan.")
         return
+    radius = gw.radius_setting()
     st.download_button("Download a CSV template", TEMPLATE.encode(),
                        "land_check_template.csv", "text/csv")
     counties = available_counties()
@@ -464,7 +470,7 @@ def render():
         # A different file starts fresh; the same file keeps its results.
         source = hashlib.sha1(upload.getvalue()).hexdigest()
         if st.session_state.get("bc_source") != source:
-            for key in ("bc_rows", "bc_pdf_files", "bc_planned"):
+            for key in ("bc_rows", "bc_pdf_files", "bc_planned", "bc_radius"):
                 st.session_state.pop(key, None)
             st.session_state["bc_source"] = source
         checks = preview(df)
@@ -480,6 +486,8 @@ def render():
             if start:
                 st.session_state["bc_rows"] = {}
                 st.session_state["bc_pdf_files"] = {}
+                # One radius for the whole run; finishing it reuses it.
+                st.session_state["bc_radius"] = radius
                 st.session_state["bc_planned"] = [
                     i + 1 for i in range(len(checks))
                     if checks.iloc[i]["status"] == READY]
@@ -490,6 +498,7 @@ def render():
             live = st.empty()
             run_batch(df, make_pdfs, progress, checks,
                       only=set(remaining) if resume else None,
+                      radius=st.session_state.get("bc_radius", radius),
                       on_row=lambda: live.dataframe(
                           results_frame(), hide_index=True, width="stretch"))
             progress.empty()
@@ -516,6 +525,15 @@ def render():
                    + (f" {skipped} row{'s were' if skipped != 1 else ' was'}"
                       " skipped before the run (outside Texas or "
                       "unreadable)." if skipped else ""))
+    used = st.session_state.get("bc_radius")
+    if used:
+        st.caption(f"Water figures for every tract use driller reports "
+                   f"within {used} mi (the sidebar radius when this run "
+                   "started).")
+        if used != radius:
+            st.info(f"The sidebar radius is now {radius} mi, but these "
+                    f"results use {used} mi. Run the check again to use "
+                    f"{radius} mi for every tract.")
     st.dataframe(results, hide_index=True, width="stretch")
     left, right = st.columns(2)
     left.download_button("Download results (CSV)",

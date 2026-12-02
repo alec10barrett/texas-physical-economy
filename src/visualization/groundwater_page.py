@@ -585,11 +585,9 @@ def render_search_box(wells):
         st.error(message)
 
 
-def site_settings(wells, container=None):
-    """Controls for the exact point and the well search, in the sidebar's
-    collapsed "Advanced" section when one is passed. The search radius
-    changes the water answers and the verdict, so it stays visible in the
-    sidebar itself. Returns (lat, lon, radius, year_range, supply_only)."""
+def radius_setting():
+    """The well search radius slider, in the sidebar. Land check and Batch
+    & compare share it (session key gw_radius). Returns the radius in mi."""
     _pin_setting("gw_radius", DEFAULT_RADIUS_MI,
                  lambda v: isinstance(v, int)
                  and RADIUS_RANGE_MI[0] <= v <= RADIUS_RANGE_MI[1])
@@ -604,6 +602,15 @@ def site_settings(wells, container=None):
         "Changes the water answers and the verdict"
         + (f" (default {DEFAULT_RADIUS_MI} mi)." if radius != DEFAULT_RADIUS_MI
            else "."))
+    return radius
+
+
+def site_settings(wells, container=None):
+    """Controls for the exact point and the well search, in the sidebar's
+    collapsed "Advanced" section when one is passed. The search radius
+    changes the water answers and the verdict, so it stays visible in the
+    sidebar itself. Returns (lat, lon, radius, year_range, supply_only)."""
+    radius = radius_setting()
     box = container or st.sidebar.expander("Advanced")
     max_year = int(wells["year"].max())
     st.session_state["gw_years_default"] = (CORE_START_YEAR, max_year)

@@ -31,8 +31,11 @@ def _batch_script():
 
     calls = __import__("builtins").__dict__.setdefault("_bc_calls", [])
 
-    def fake_evaluate(wells, lat, lon):
+    radii = __import__("builtins").__dict__.setdefault("_bc_radii", [])
+
+    def fake_evaluate(wells, lat, lon, radius=5):
         calls.append((lat, lon))
+        radii.append(radius)
         if os.environ.get("BC_TEST_STOP_AT") == f"{lat:.4f}":
             # What Streamlit raises inside a run when the visitor clicks
             # something else (a rerun) or the session stops.
@@ -291,3 +294,26 @@ def test_new_file_clears_old_results(monkeypatch):
     at.run()
     assert "bc_rows" not in at.session_state
     assert not at.success
+
+
+def test_one_radius_for_the_whole_run_from_the_sidebar(monkeypatch):
+    """Every tract in a run uses the sidebar radius at the start; finishing
+    a stopped run reuses it even if the slider moved since."""
+    import builtins
+    builtins._bc_calls, builtins._bc_radii = [], []
+    monkeypatch.setenv("BC_TEST_STOP_AT", "30.3000")
+    at = _app(monkeypatch).run()
+    at.slider(key="gw_radius").set_value(8)
+    at.file_uploader(key="bc_file").upload("tracts.csv", FOUR, "text/csv")
+    at.run()
+    _check_button(at).click()
+    at.run()
+    monkeypatch.delenv("BC_TEST_STOP_AT")
+    at.slider(key="gw_radius").set_value(3)
+    at.run()
+    next(b for b in at.button if b.label.startswith("Finish")).click()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert set(builtins._bc_radii) == {8}
+    assert list(_results(at)["radius_mi"]) == [8, 8, 8, 8]
+    assert any("now 3 mi" in i.value for i in at.info)
