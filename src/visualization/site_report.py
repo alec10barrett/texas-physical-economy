@@ -649,7 +649,6 @@ def report_html(facts, cost=None, site_label=None):
     if parcel:
         if parcel.get("acres"):
             numbers.append(("Tract size", f"{parcel['acres']:,.1f} acres"))
-        numbers.append(("Owner type", parcel["owner_type"]))
     regulation = facts.get("regulation")
     if regulation:
         numbers.append(("Groundwater district",

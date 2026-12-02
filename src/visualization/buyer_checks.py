@@ -101,7 +101,9 @@ def run_all(lat, lon, rings_key):
     results = run_in_threads({name: job(name) for name in names})
     out = {}
     for name, result in results.items():
-        if isinstance(result, Exception):
+        if isinstance(result, lc.RoadMapIncomplete):
+            out[name] = {"error": str(result)}
+        elif isinstance(result, Exception):
             label = LOOKUPS[name][0]
             text = str(result).lower()
             kind = ("timed out" if "timed out" in text or "timeout" in text

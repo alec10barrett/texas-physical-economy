@@ -225,3 +225,23 @@ def test_road_layer_mid_reload_is_not_trusted(tmp_path):
     assert not lc.road_layer_ok(200_000, state)      # growing, below 80%
     assert not lc.road_layer_ok(300_000, state)      # last jump
     assert lc.road_layer_ok(300_000, state)          # stable again
+
+
+def test_road_map_reload_says_so_on_the_card(monkeypatch):
+    import buyer_checks
+    from matching import land_context as lc
+
+    def reloading(*args):
+        raise lc.RoadMapIncomplete("TxDOT's road map is being updated and "
+                                   "looks incomplete, so road access wasn't "
+                                   "checked. Try again later.")
+    monkeypatch.setitem(buyer_checks.LOOKUPS, "road",
+                        ("TxDOT road map", reloading, True))
+    monkeypatch.setattr(buyer_checks, "broadband_tables", lambda: None)
+    for name in ("city", "electric", "habitat", "wildfire"):
+        monkeypatch.setitem(buyer_checks.LOOKUPS, name,
+                            (name, lambda *a: {}, False))
+    checks = buyer_checks.run_all(31.0, -97.0, None)
+    card = buyer_checks.access_answer(checks, True, lambda *a, **k: a)
+    assert card[1] == "unknown"
+    assert "being updated" in card[3][0]

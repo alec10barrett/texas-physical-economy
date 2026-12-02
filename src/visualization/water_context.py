@@ -308,9 +308,10 @@ def render_parcel(lat, lon, in_gcd):
     c1.metric("Tract size", f"{acres:,.1f} acres" if acres else "—",
               help="Legal acreage from the appraisal roll where given, "
                    "otherwise mapped (GIS) area.")
-    c2.metric("Owner type", parcel["owner_type"],
-              help="Classified from the owner name on the appraisal roll. "
-                   "The name itself is not shown.")
+    land = parcel.get("land_value")
+    c2.metric("Land value", f"${land:,.0f}" if land else "—",
+              help="The appraisal district's value for the land alone, "
+                   "without buildings or other improvements.")
     c3.metric("Land use", parcel["land_use"]
               if parcel["land_use"] != "Unknown" else "Not reported",
               help="State property category from the appraisal roll; many "
