@@ -57,9 +57,30 @@ def show_chart(fig, **kwargs):
                            **kwargs)
 
 
+def is_dark_theme():
+    """True when the viewer's Streamlit theme is dark. Streamlit infers this
+    from the app background; outside a running app it's light."""
+    try:
+        return st.context.theme.type == "dark"
+    except Exception:  # no script context (tests, bare imports)
+        return False
+
+
+def basemap(light="carto-positron"):
+    """Map tiles that follow the theme: CARTO's dark tiles in dark mode,
+    the usual light style otherwise. Both are free and keyless."""
+    return "carto-darkmatter" if is_dark_theme() else light
+
+
+def map_line_color(light, dark="#84b9f3"):
+    """Outline and ring colors: the dark blues used on light tiles vanish
+    on dark tiles, so dark mode uses a light blue."""
+    return dark if is_dark_theme() else light
+
+
 def texas_map_layout(fig, height=TEXAS_MAP_HEIGHT):
     fig.update_layout(
-        map={"style": "carto-positron", **TEXAS_MAP_VIEW},
+        map={"style": basemap(), **TEXAS_MAP_VIEW},
         height=height,
         margin={"r": 0, "t": 0, "l": 0, "b": 0},
     )

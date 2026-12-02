@@ -30,9 +30,11 @@ import water_context
 from common import (
     CHART_CONFIG,
     CORE_START_YEAR,
+    basemap,
     company_name_mapping,
     label_counties,
     map_company_names,
+    map_line_color,
     selected_point_lat_lon,
     show_chart,
     texas_map_layout,
@@ -509,7 +511,7 @@ def render_area_map(points, center):
         marker=dict(size=9, color="#0e6fd8", opacity=0.6),
         hovertemplate="Click to check a tract near here<extra></extra>",
     ))
-    fig.update_layout(map=dict(style="open-street-map",
+    fig.update_layout(map=dict(style=basemap("open-street-map"),
                                center=dict(lat=center[0], lon=center[1]),
                                zoom=8.5),
                       height=420, margin=dict(r=0, t=0, l=0, b=0))
@@ -858,7 +860,7 @@ def render_site_map(wells, near, lat, lon, radius):
     ring_lat, ring_lon = circle(lat, lon, radius)
     fig.add_trace(go.Scattermap(
         lat=ring_lat, lon=ring_lon, mode="lines",
-        line=dict(width=2, color="#0e3d7e"),
+        line=dict(width=2, color=map_line_color("#0e3d7e")),
         hoverinfo="skip", name=f"{radius} mi radius",
     ))
     fig.add_trace(go.Scattermap(
@@ -877,7 +879,7 @@ def render_site_map(wells, near, lat, lon, radius):
         ))
     zoom = float(np.clip(11.2 - np.log2(max(radius, 1)) * 1.0, 6, 13))
     fig.update_layout(
-        map=dict(style="carto-positron", center=dict(lat=lat, lon=lon),
+        map=dict(style=basemap(), center=dict(lat=lat, lon=lon),
                  zoom=zoom),
         height=480,
         margin=dict(r=0, t=0, l=0, b=0),

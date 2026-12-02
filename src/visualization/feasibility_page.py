@@ -15,7 +15,7 @@ import feasibility as fz
 import lot_range
 import geo
 import water_context
-from common import CHART_CONFIG, run_in_threads
+from common import CHART_CONFIG, basemap, map_line_color, run_in_threads
 from matching.floodplain import flood_zones
 from matching.oilgas import surface_constraints
 from matching.topography import terrain
@@ -380,7 +380,8 @@ def _outline_map(parcel, lat, lon, flood=None, constraints=None, height=360):
             fig.add_trace(go.Scattermap(
                 lon=ring[:, 0], lat=ring[:, 1], mode="lines",
                 fill="toself", fillcolor="rgba(37,125,224,0.12)",
-                line=dict(width=2, color="#1b64be"), hoverinfo="skip",
+                line=dict(width=2, color=map_line_color("#1b64be")),
+                hoverinfo="skip",
                 name="Tract"))
     fig.add_trace(go.Scattermap(lat=[lat], lon=[lon], mode="markers",
                                 marker=dict(size=12, color="#ec4647"),
@@ -390,7 +391,7 @@ def _outline_map(parcel, lat, lon, flood=None, constraints=None, height=360):
         pts = np.asarray(parcel["rings"][0])
         span = max(np.ptp(pts[:, 0]), np.ptp(pts[:, 1]), 0.003)
     zoom = float(np.clip(np.log2(360 / (span * 3)) - 0.5, 8, 17))
-    fig.update_layout(map=dict(style="carto-positron",
+    fig.update_layout(map=dict(style=basemap(),
                                center=dict(lat=lat, lon=lon), zoom=zoom),
                       height=height, margin=dict(r=0, t=0, l=0, b=0),
                       showlegend=False)
