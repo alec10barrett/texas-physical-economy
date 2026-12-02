@@ -641,7 +641,7 @@ def lots_answer(R, checks=None):
         f = R.get("frontage")
         along_road = (f" — about {f['lots_most']:,} along existing road "
                       "frontage without new roads"
-                      if f and f["lots_most"] < n else "")
+                      if f and 0 < f["lots_most"] < n else "")
         # Same caveat as the card: without the district's rules the count
         # may be high.
         caveat = (f"{R['district_name']}'s well rules aren't in our data, "

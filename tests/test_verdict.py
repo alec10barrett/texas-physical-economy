@@ -44,6 +44,17 @@ def test_unknown_district_rules_make_it_a_risk_that_names_the_limit():
     assert "81" not in text
 
 
+def test_upside_never_says_about_0_along_the_road():
+    R = lots_R(4)
+    R["frontage"] = {"total_ft": 0.0, "lots_fewest": 0, "lots_most": 0,
+                     "per_lot_ft": (50, 170)}
+    card = land_check.lots_answer(R)
+    assert "about 0" not in card["opportunity"]
+    R["frontage"] = {**R["frontage"], "total_ft": 200.0, "lots_most": 2}
+    assert "about 2 along existing road frontage" in \
+        land_check.lots_answer(R)["opportunity"]
+
+
 def test_single_homesite_is_not_an_opportunity():
     card = land_check.lots_answer(lots_R(1))
     assert "opportunity" not in card
