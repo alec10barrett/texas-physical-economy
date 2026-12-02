@@ -61,9 +61,11 @@ def rating(answers, failed=0):
         return ("problem", f"{plural(counts['problem'], 'possible deal-killer')}"
                 " — look closely before you buy." + caveat), counts
     if counts["check"]:
-        text = ("No deal-killers found in the checks that completed, but "
-                "some items to check." if failed else
-                "No deal-killers found, but some items to check.")
+        n = counts["check"]
+        items = (f"{n} item{'s' * (n != 1)} to look into")
+        text = (f"No deal-killers found in the checks that completed, but "
+                f"{items}." if failed else
+                f"No deal-killers found, but {items}.")
         return ("check", text + caveat), counts
     if failed:
         return ("unknown", "No red flags in the checks that completed."

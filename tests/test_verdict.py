@@ -111,3 +111,14 @@ def test_estimate_status_is_neutral_everywhere():
                                      "info", "About 1–2 homesites."),
                                 "sources": None})
     assert "lc-card info" in out and "Estimate" in out
+
+
+def test_verdict_headline_counts_the_items_to_check():
+    from verdict import rating
+    def cards(n):
+        return [{"question": f"Q{i}", "status": "check", "headline": "x"}
+                for i in range(n)]
+    one = rating(cards(1))[0][1]
+    seven = rating(cards(7))[0][1]
+    assert one == "No deal-killers found, but 1 item to look into."
+    assert seven == "No deal-killers found, but 7 items to look into."

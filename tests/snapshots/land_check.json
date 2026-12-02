@@ -26,7 +26,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "check",
-        "headline": "Very steep ground."
+        "headline": "Very steep ground (18% over 30% slope)."
       },
       "Is the water safe to drink?": {
         "status": "good",
@@ -56,16 +56,16 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but some items to check."
+        "No deal-killers found, but 4 items to look into."
       ],
       "risks": [
         "Homesites: Neches & Trinity Valleys GCD's well rules aren't in our dataset, so the lot count may be high.",
-        "Land: Very steep ground.",
+        "Land: Very steep ground (18% over 30% slope).",
         "Septic: Yes, but probably an engineered system, not a basic one."
       ],
       "opportunities": [
         "Public water: Norwood WSC serves this area, so you may not need a well",
-        "Room for about 57–81 homesites on wells and septic — about 7 along existing road frontage without new roads (rough count; see Lots & water systems)"
+        "Room for about 57–81 homesites on wells and septic — about 2 along existing road frontage without new roads (rough count; Neches & Trinity Valleys GCD's well rules aren't in our data, so it may be high)"
       ]
     },
     "cost": {
@@ -186,7 +186,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but some items to check."
+        "No deal-killers found, but 5 items to look into."
       ],
       "risks": [
         "Homesites: Set by Austin's zoning.",
@@ -276,7 +276,7 @@
         "headline": "Fronts a public road: County Road 140, Skillet Dr."
       },
       "How many homesites could it hold?": {
-        "status": "good",
+        "status": "info",
         "headline": "About 1–2 homesites on wells and septic."
       },
       "Will it take a septic system?": {
@@ -285,7 +285,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "check",
-        "headline": "3% of the tract in the 100-year floodplain and steep ground."
+        "headline": "3% of the tract in the 100-year floodplain and steep ground (46% over 15% slope)."
       },
       "Is the water safe to drink?": {
         "status": "good",
@@ -315,11 +315,11 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but some items to check."
+        "No deal-killers found, but 4 items to look into."
       ],
       "risks": [
         "Water supply: With a private well — no public water system serves this spot.",
-        "Land: 3% of the tract in the 100-year floodplain and steep ground.",
+        "Land: 3% of the tract in the 100-year floodplain and steep ground (46% over 15% slope).",
         "Septic: Yes, but probably an engineered system, not a basic one."
       ],
       "opportunities": [
@@ -454,7 +454,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but some items to check."
+        "No deal-killers found, but 6 items to look into."
       ],
       "risks": [
         "Homesites: Too small for its own well and septic, but it could work on public water.",
@@ -811,7 +811,7 @@
         "headline": "Fronts a public road: E County Road 128, E County Road 129, S County Road 1180."
       },
       "How many homesites could it hold?": {
-        "status": "good",
+        "status": "info",
         "headline": "About 19–22 homesites on wells and septic."
       },
       "Will it take a septic system?": {
@@ -858,7 +858,7 @@
         "Land: Flood risk is unmapped, 2 pipelines cross it and oil or gas well paths run under it."
       ],
       "opportunities": [
-        "Room for about 19–22 homesites on wells and septic — about 19 along existing road frontage without new roads (rough count; see Lots & water systems)"
+        "Room for about 19–22 homesites on wells and septic — about 8 along existing road frontage without new roads (rough count; see Lots & water systems)"
       ]
     },
     "cost": {
@@ -1268,7 +1268,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but some items to check."
+        "No deal-killers found, but 3 items to look into."
       ],
       "risks": [
         "Homesites: Too small for its own well and septic, but it could work on public water.",
@@ -1525,7 +1525,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but some items to check."
+        "No deal-killers found, but 5 items to look into."
       ],
       "risks": [
         "Homesites: Set by Kerrville's zoning.",
