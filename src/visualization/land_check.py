@@ -225,11 +225,16 @@ def water_future_answer(facts):
                 f"{M['search_mi']:g} mi, but "
                 f"{word(M['other_wells'], 'it doesn’t', 'they don’t')} track"
                 " the water a well here would draw.")
+        # New-well reports can't settle it, but a big change is worth
+        # saying, with both readings of it.
+        details.append(facts.get("new_well_note"))
         details.append(water_context.monitoring_rule_text(
             M.get("search_mi")))
         details.append("Ask the groundwater district whether levels are "
                        "falling in this area.")
         return _answer(q, "unknown", headline, details, tab="Water")
+    # One finding: the monitored trend decides; when new-well reports moved
+    # much more, say so here and why they differ.
     details = [trend["detail"]]
     margin = facts.get("margin_years")
     if trend["kind"] in ("falling", "mixed") and margin and margin < 100:
@@ -238,7 +243,8 @@ def water_future_answer(facts):
             f"year, a typical well here would reach its bottom in roughly "
             f"{margin:,.0f} years, sooner for the pump; deepening a well "
             "costs money.")
-    if trend["kind"] == "mixed":
+    details.append(facts.get("new_well_note"))
+    if trend["kind"] == "mixed" or facts.get("new_well_note"):
         details.append("Ask the groundwater district how levels are moving "
                        "in the aquifer your well would tap.")
     return _answer(q, trend["status"], trend["headline"], details,

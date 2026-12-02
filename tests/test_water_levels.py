@@ -135,3 +135,36 @@ def test_report_rows_label_each_number():
     assert "not a current reading" in html
     assert "42 ft (2001–2005) → 74 ft (2022–2026)" in html
     assert "2 ft deeper (2001–2010 → 2017–2026, 5 wells)" in html
+
+
+# ---- the "Will the water last?" card: one combined finding
+
+def test_card_keeps_monitored_trend_and_explains_new_wells():
+    import land_check
+    facts = report_facts()
+    card = land_check.water_future_answer(facts)
+    assert card["headline"] == facts["trend"]["headline"]
+    assert card["status"] == facts["trend"]["status"]
+    assert card["details"][0] == facts["trend"]["detail"]
+    assert facts["new_well_note"] in card["details"]
+    assert any("groundwater district" in d for d in card["details"])
+
+
+def test_card_without_monitoring_mentions_new_wells_honestly():
+    import land_check
+    facts = report_facts(with_trend=False)
+    facts["monitoring"] = {"aquifers": ["Hickory"], "chart_wells": [],
+                           "other_wells": 0, "search_mi": 10}
+    card = land_check.water_future_answer(facts)
+    assert card["status"] == "unknown"
+    joined = " ".join(card["details"])
+    assert "can't tell which" in joined
+    assert "groundwater district" in joined
+
+
+def test_card_unchanged_without_a_gap():
+    import land_check
+    facts = report_facts()
+    facts["new_well_note"] = None
+    card = land_check.water_future_answer(facts)
+    assert not any("new well" in d.lower() for d in card["details"])
