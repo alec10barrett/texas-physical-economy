@@ -1516,6 +1516,14 @@ def report_payload(facts, R, answers, items, site_label, prepared_by=None,
     }
 
 
+def _log_pdf(county, branded):
+    """Usage log for a PDF download (runs in the script thread on click)."""
+    usage.log("pdf_created", county=county, branded=branded)
+    usage.log("pdf_downloaded", county=county)
+    if features.flag("EMAIL_CAPTURE"):
+        usage.save_email(st.session_state.get("lc_email"), county)
+
+
 def render_report_download(facts, R, answers, items, site_label):
     st.markdown("#### Land report (PDF)")
     if not features.allowed("pdf_report"):
@@ -1537,30 +1545,22 @@ def render_report_download(facts, R, answers, items, site_label):
                 key="lc_email", placeholder="you@example.com")
             email_ok = bool(re.match(r"[^@\s]+@[^@\s]+\.[^@\s]+$",
                                      email or ""))
-        report_key = f"lc_pdf_{R['lat']}_{R['lon']}"
-        if st.button("Create PDF report", type="primary",
-                     disabled=not email_ok, width="stretch"):
-            with st.spinner("Building the PDF (map imagery takes a few "
-                            "seconds)…"):
-                payload = report_payload(
-                    facts, R, answers, items, site_label,
-                    (prepared_by or "").strip() or None,
-                    logo.getvalue() if logo else None)
-                st.session_state[report_key] = pdf_report.build_pdf(payload)
-            usage.log("pdf_created", county=R["county"],
-                      branded=bool(prepared_by or logo))
-            if features.flag("EMAIL_CAPTURE"):
-                usage.save_email(st.session_state.get("lc_email"),
-                                 R["county"])
+        payload = report_payload(
+            facts, R, answers, items, site_label,
+            (prepared_by or "").strip() or None,
+            logo.getvalue() if logo else None)
+        # One click: the PDF is built when the button is pressed (a
+        # callable runs on its own thread, so no Streamlit calls inside).
+        st.download_button(
+            "📄 Download PDF report", data=lambda: pdf_report.build_pdf(
+                payload),
+            file_name=f"land_report_{R['lat']:.4f}_{R['lon']:.4f}.pdf",
+            mime="application/pdf", type="primary", width="stretch",
+            disabled=not email_ok, on_click=_log_pdf,
+            args=(R["county"], bool(prepared_by or logo)),
+            help="Builds the report with map imagery; takes a few seconds.")
         if not email_ok and features.flag("EMAIL_CAPTURE"):
-            st.caption("Enter your email to create the PDF.")
-        if st.session_state.get(report_key):
-            st.download_button(
-                "📄 Download PDF", data=st.session_state[report_key],
-                file_name=f"land_report_{R['lat']:.4f}_{R['lon']:.4f}.pdf",
-                mime="application/pdf", width="stretch",
-                on_click=usage.log, args=("pdf_downloaded",),
-                kwargs={"county": R["county"]})
+            st.caption("Enter your email to download the PDF.")
     st.caption(
         "A screening summary from public records, not a survey, title "
         "opinion, engineering study or water test. Confirm every "
