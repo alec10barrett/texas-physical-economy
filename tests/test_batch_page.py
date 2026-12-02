@@ -212,6 +212,9 @@ def test_only_ready_rows_are_run(monkeypatch):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     assert builtins._bc_calls == [(30.6624, -97.7604), (30.75, -98.23)]
+    assert [s.value for s in at.success] == [
+        "Checked 2 of 2 tracts. 2 rows were skipped before the run "
+        "(outside Texas or unreadable)."]
     results = _results(at)
     assert results["error"].isna().sum() == 2
     assert results["error"].str.startswith("Skipped").sum() == 2

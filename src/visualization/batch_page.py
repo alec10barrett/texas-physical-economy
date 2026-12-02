@@ -412,7 +412,7 @@ def render_preview(checks):
     if unreadable:
         parts.append(f"{unreadable} we can't read")
     st.markdown("#### Your tracts")
-    st.write(", ".join(parts).capitalize() + "."
+    st.write(", ".join(parts) + "."
              + (" Only the ready rows will be checked; fix the others in "
                 "your file and upload it again to include them."
                 if ready < len(checks) else ""))
@@ -498,7 +498,10 @@ def render():
     if results is None:
         return
     remaining = _remaining()
-    errors = int(results["error"].notna().sum())
+    errors = results["error"].fillna("")
+    skipped = int(errors.str.startswith("Skipped").sum())
+    failed = int((errors != "").sum()) - skipped
+    checked = len(results) - skipped - failed
     if remaining:
         planned = len(st.session_state.get("bc_planned") or [])
         st.warning(f"The check stopped after {planned - len(remaining)} of "
@@ -507,10 +510,12 @@ def render():
                       "check the rest." if upload is not None else
                       "Upload the same file again to check the rest."))
     else:
-        st.success(f"Checked {len(results) - errors} of {len(results)} "
-                   "tracts."
-                   + (f" {errors} couldn't be checked (see the error "
-                      "column)." if errors else ""))
+        st.success(f"Checked {checked} of {checked + failed} tracts."
+                   + (f" {failed} couldn't be checked (see the error "
+                      "column)." if failed else "")
+                   + (f" {skipped} row{'s were' if skipped != 1 else ' was'}"
+                      " skipped before the run (outside Texas or "
+                      "unreadable)." if skipped else ""))
     st.dataframe(results, hide_index=True, width="stretch")
     left, right = st.columns(2)
     left.download_button("Download results (CSV)",
