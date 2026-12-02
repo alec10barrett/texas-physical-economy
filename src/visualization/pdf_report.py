@@ -42,9 +42,11 @@ IMAGERY = ("https://basemap.nationalmap.gov/arcgis/rest/services/"
 STATUS_COLOR = {"good": colors.HexColor("#2e9e44"),
                 "check": colors.HexColor("#c99400"),
                 "problem": colors.HexColor("#d63b3b"),
-                "unknown": colors.HexColor("#8a8a8a")}
+                "unknown": colors.HexColor("#8a8a8a"),
+                "info": colors.HexColor("#2b6cb0")}
 STATUS_WORD = {"good": "LOOKS GOOD", "check": "LOOK INTO THIS",
-               "problem": "LIKELY PROBLEM", "unknown": "NOT ENOUGH DATA"}
+               "problem": "LIKELY PROBLEM", "unknown": "NOT ENOUGH DATA",
+               "info": "ESTIMATE"}
 DISCLAIMER = (
     "Screening estimate from public records. It is not engineering, "
     "geoscience, hydrogeologic, surveying, appraisal, title or legal work, "

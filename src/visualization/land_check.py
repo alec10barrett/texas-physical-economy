@@ -46,6 +46,9 @@ STATUS = {
     "check": ("🟡", "Look into this"),
     "problem": ("🔴", "Likely problem"),
     "unknown": ("⚪", "Not enough data"),
+    # A fact or estimate with nothing to pass or fail (e.g. a homesite
+    # count with no limit to flag); never part of the overall rating.
+    "info": ("🔵", "Estimate"),
 }
 
 
@@ -621,7 +624,8 @@ def lots_answer(R, checks=None):
                     + ("the lot count may be high." if n > 1 else
                        "confirm a new home well is allowed here."))
         else:
-            status = "good"
+            # A count is an estimate, not a pass: nothing to flag here.
+            status = "info"
     elif has_water and public["max_lots"]:
         headline = ("Too small for its own well and septic, but it could "
                     "work on public water.")
@@ -988,6 +992,7 @@ CARD_CSS = """
 .lc-card.check { border-top-color: #d9a200; }
 .lc-card.problem { border-top-color: #d63b3b; }
 .lc-card.unknown { border-top-color: #9a9a9a; }
+.lc-card.info { border-top-color: #2b6cb0; }
 .lc-top { display: flex; justify-content: space-between; align-items: center;
   gap: 8px; margin-bottom: 6px; }
 .lc-q { font-size: .74em; text-transform: uppercase; letter-spacing: .05em;
@@ -1001,9 +1006,11 @@ CARD_CSS = """
 .lc-pill.check { background: rgba(217,162,0,.16); color: #8a6400; }
 .lc-pill.problem { background: rgba(214,59,59,.13); color: #b52a2a; }
 .lc-pill.unknown { background: rgba(128,128,128,.15); color: #666; }
+.lc-pill.info { background: rgba(43,108,176,.13); color: #245d99; }
 @media (prefers-color-scheme: dark) {
   .lc-pill.good { color: #6fd185; } .lc-pill.check { color: #f0c548; }
-  .lc-pill.problem { color: #ff8a8a; } .lc-pill.unknown { color: #bbb; } }
+  .lc-pill.problem { color: #ff8a8a; } .lc-pill.unknown { color: #bbb; }
+  .lc-pill.info { color: #7fb3f0; } }
 .lc-h { font-weight: 650; font-size: 1.02em; line-height: 1.35;
   margin-bottom: 8px; }
 .lc-d { font-size: .9em; line-height: 1.5; opacity: .9; margin: 0 0 6px; }
@@ -1026,6 +1033,7 @@ CARD_CSS = """
 .lc-verdict.check { border-left-color: #d9a200; }
 .lc-verdict.problem { border-left-color: #d63b3b; }
 .lc-verdict.unknown { border-left-color: #9a9a9a; }
+.lc-verdict.info { border-left-color: #2b6cb0; }
 .lc-verdict h3 { margin: 6px 0 2px; padding: 0; font-size: 1.45em;
   line-height: 1.3; }
 .lc-stats { display: grid; gap: 10px; margin: 14px 0 12px;
@@ -1047,6 +1055,7 @@ CARD_CSS = """
 .lc-dot.good { background: #2e9e44; } .lc-dot.check { background: #d9a200; }
 .lc-dot.problem { background: #d63b3b; }
 .lc-dot.unknown { background: #9a9a9a; }
+.lc-dot.info { background: #2b6cb0; }
 .lc-dot.plus { background: #2b6cb0; }
 .lc-tally { font-size: .82em; opacity: .75; }
 .lc-hero h2 { margin-bottom: 0; }
@@ -1085,7 +1094,8 @@ SECTIONS = [
 TALLY_WORDS = {"problem": ("likely problem", "likely problems"),
                "check": ("to look into", "to look into"),
                "unknown": ("not enough data", "not enough data"),
-               "good": ("looks good", "look good")}
+               "good": ("looks good", "look good"),
+               "info": ("estimate", "estimates")}
 
 
 def _md_inline(text):
@@ -1102,7 +1112,7 @@ def pill_html(status):
 def tally_text(statuses):
     """'1 likely problem · 4 to look into · 6 look good'."""
     parts = []
-    for k in ("problem", "check", "unknown", "good"):
+    for k in ("problem", "check", "unknown", "good", "info"):
         n = sum(s == k for s in statuses)
         if n:
             parts.append(f"{n} {TALLY_WORDS[k][0 if n == 1 else 1]}")

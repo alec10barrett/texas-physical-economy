@@ -54,7 +54,7 @@ def rating(answers, failed=0):
     (service errors); the verdict then says it covers only what ran, so a
     failed flood or road check can't read as "no deal-killers"."""
     counts = {k: sum(a["status"] == k for a in answers)
-              for k in ("good", "check", "problem", "unknown")}
+              for k in ("good", "check", "problem", "unknown", "info")}
     caveat = (f" ({plural(failed, 'check')} couldn't run — reload to retry)"
               if failed else "")
     if counts["problem"]:

@@ -23,7 +23,9 @@ def lots_R(max_lots, district_name=None, district=None, public_lots=None,
 
 def test_lot_potential_is_an_opportunity_not_a_risk():
     card = land_check.lots_answer(lots_R(81, "Some GCD", {"min_lot_acres": 2}))
-    assert card["status"] == "good"
+    # A count is an estimate, not a pass: neutral "info", not "good".
+    assert card["status"] == "info"
+    assert land_check.STATUS["info"][1] == "Estimate"
     assert "81 homesites" in card["opportunity"]
     assert card not in verdict.top_risks([card])
 
@@ -75,3 +77,23 @@ def test_failed_checks_qualify_the_verdict():
     assert rated[0] == "unknown"
     rated, _ = verdict.rating([A("q", "good", "h")])
     assert rated == ("good", "No red flags found in public records.")
+
+
+def test_estimate_status_is_neutral_everywhere():
+    import pdf_report
+    answers = [A("q", "info", "h"), A("r", "good", "h")]
+    rated, counts = verdict.rating(answers)
+    assert rated[0] == "good" and counts["info"] == 1
+    assert verdict.top_risks(answers) == []
+    assert land_check.tally_text(["info", "good", "info"]) == \
+        "1 looks good · 2 estimates"
+    for status in land_check.STATUS:
+        assert status in pdf_report.STATUS_COLOR
+        assert status in pdf_report.STATUS_WORD
+        assert status in land_check.TALLY_WORDS
+        for cls in ("lc-card", "lc-pill", "lc-dot"):
+            assert f".{cls}.{status}" in land_check.CARD_CSS
+    out = land_check.card_html({**A("How many homesites could it hold?",
+                                     "info", "About 1–2 homesites."),
+                                "sources": None})
+    assert "lc-card info" in out and "Estimate" in out
