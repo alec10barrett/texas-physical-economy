@@ -285,6 +285,66 @@ def septic_answer(R):
          f"{why}.", lot_text, agent_text], tab="Septic & soils")
 
 
+def steep_side(terrain, pct=15, cfg=None):
+    """Which side of the tract the ground steeper than pct% is on
+    ("west", "northwest", ...), read from the slope grid inside the tract:
+    a side is named when at least slopes.steep_side_share of the steep
+    cells lie in that half of the tract (split at the tract's center).
+    None when there's no grid or the steep ground is spread out."""
+    import numpy as np
+    grid = (terrain or {}).get("slope_grid")
+    if grid is None:
+        return None
+    grid = np.asarray(grid, dtype=float)
+    inside = np.isfinite(grid)
+    steep = inside & (np.nan_to_num(grid) > pct)
+    if not steep.any():
+        return None
+    rows, cols = np.indices(grid.shape)
+    x, y = cols - cols[inside].mean(), rows[inside].mean() - rows  # y: north
+    need = (cfg or load_config())["slopes"]["steep_side_share"]["value"]
+    n = steep.sum()
+
+    def side(values, positive, negative):
+        if (values[steep] > 0).sum() >= need * n:
+            return positive
+        if (values[steep] < 0).sum() >= need * n:
+            return negative
+        return ""
+    name = side(y, "north", "south") + side(x, "east", "west")
+    return name or None
+
+
+def slope_line(terrain, homesite=None):
+    """(issue for the headline or None, sentence) for the slope check: the
+    steep share and the slope it's measured against, where on the tract
+    the steep part is when the grid shows it, and the largest flat
+    building area."""
+    share = terrain["steep_share"]
+    kind = slope_class(share)
+    relief = f"{terrain['relief_ft']:,.0f} ft of relief"
+    if kind not in ("steep", "very_steep"):
+        return None, f"Mostly gentle ground ({relief})."
+    pct = 30 if kind == "very_steep" else 15
+    side = steep_side(terrain, pct)
+    where = (f", mostly on the {side} side" if side else
+             ", spread across the tract")
+    text = (f"{share[pct]:.0%} of the tract is steeper than {pct}% slope"
+            f"{where} ({relief}). "
+            + ("That's too steep for a standard septic field and costly to "
+               "build on" if kind == "very_steep" else
+               "Pick the house site carefully and expect extra site work"))
+    if homesite and homesite.get("found"):
+        flat = load_config()["homesite"]["max_slope_pct"]["value"]
+        text += (f"; the largest area under {flat:g}% slope and out of the "
+                 f"floodplain is about {homesite['area_acres']:,.1f} acres")
+    elif homesite and homesite.get("found") is False:
+        text += ("; no flat, flood-free area big enough for a house pad was "
+                 "found")
+    word_ = "very steep ground" if kind == "very_steep" else "steep ground"
+    return f"{word_} ({share[pct]:.0%} over {pct}% slope)", text + "."
+
+
 def land_risks_answer(R):
     q = "Flood, slopes, pipelines?"
     flood, constraints, terrain = R["flood"], R["constraints"], R["terrain"]
@@ -296,6 +356,7 @@ def land_risks_answer(R):
                         "on a map."], tab="Flood, slopes & pipelines")
     worst = "good"
     lines = []
+    lead = []  # sentences about what the headline names: shown first
     issues = []  # short names of what was found, for the headline
 
     def bump(level, issue=None):
@@ -311,15 +372,15 @@ def land_risks_answer(R):
         lines.append("Flood map service didn't respond; check again later.")
     elif not flood.get("mapped"):
         bump("check", "flood risk is unmapped")
-        lines.append("FEMA has no digital flood map here. Unmapped doesn't "
-                     "mean safe — ask the county where water collects.")
+        lead.append("FEMA has no digital flood map here. Unmapped doesn't "
+                    "mean safe — ask the county where water collects.")
     else:
         sfha, way = flood.get("sfha_share", 0), flood.get("floodway_share", 0)
         if sfha > 0:
             bump("problem" if sfha >= 0.25 or way > 0 else "check",
                  f"{sfha:.0%} of the tract in the 100-year floodplain"
                  + (" (some floodway)" if way > 0 else ""))
-            lines.append(
+            lead.append(
                 f"{sfha:.0%} of the tract is in the 100-year floodplain"
                 + (f", including {way:.0%} in the floodway, where building "
                    "is generally off-limits" if way > 0 else "")
@@ -340,7 +401,7 @@ def land_risks_answer(R):
             feet = constraints["pipeline_feet_inside"]
             what = sorted({(p.get("commodity") or "pipeline").lower()
                            for p in crossing})
-            lines.append(
+            lead.append(
                 f"{plural(len(crossing), 'pipeline')} "
                 f"{word(len(crossing), 'crosses', 'cross')} the tract (about "
                 f"{feet:,.0f} ft; {', '.join(what)}). You can't build on the "
@@ -348,27 +409,17 @@ def land_risks_answer(R):
         if constraints.get("horizontal_under"):
             bump("check", "oil or gas well paths run under it")
             n = constraints["horizontal_under"]
-            lines.append(f"{plural(n, 'horizontal oil or gas well path')} "
-                         f"{word(n, 'runs', 'run')} under the tract.")
+            lead.append(f"{plural(n, 'horizontal oil or gas well path')} "
+                        f"{word(n, 'runs', 'run')} under the tract.")
         if not crossing and not constraints.get("horizontal_under"):
             lines.append("No mapped pipelines cross it.")
     if terrain:
-        share = terrain["steep_share"]
-        kind = slope_class(share)
-        if kind == "very_steep":
-            bump("check", "very steep ground")
-            lines.append(f"{share[30]:.0%} is steeper than 30%, too steep "
-                         "for a standard septic field and costly to build "
-                         "on.")
-        elif kind == "steep":
-            bump("check", "steep ground")
-            lines.append(f"{share[15]:.0%} is steeper than 15% "
-                         f"({terrain['relief_ft']:,.0f} ft of relief): pick "
-                         "the house site carefully and expect extra site "
-                         "work.")
+        issue, text = slope_line(terrain, R.get("homesite"))
+        if issue:
+            bump("check", issue)
+            lead.append(text)
         else:
-            lines.append(f"Mostly gentle ground ({terrain['relief_ft']:,.0f} "
-                         "ft of relief).")
+            lines.append(text)
     else:
         bump("unknown")
         lines.append("Slopes not checked: the USGS elevation service didn't "
@@ -382,7 +433,10 @@ def land_risks_answer(R):
     if issues and worst in ("check", "problem"):
         named = and_list(issues)
         headline = named[0].upper() + named[1:] + "."
-    return _answer(q, worst, headline, lines, tab="Flood, slopes & pipelines")
+    # What the headline names comes first, so the card never hides it
+    # under "More".
+    return _answer(q, worst, headline, lead + lines,
+                   tab="Flood, slopes & pipelines")
 
 
 def minerals_answer(facts, R):

@@ -199,6 +199,12 @@ slopes:
     kind: method
     source_url: "docs/METHODOLOGY_COSTS.md#slopes"
     based_on: "If 10% or more of the tract is over 30% slope (TCEQ's limit for standard septic fields), flag it as very steep"
+  steep_side_share:
+    value: 0.7
+    unit: share_of_steep_ground
+    kind: method
+    source_url: "docs/METHODOLOGY_COSTS.md#slopes"
+    based_on: "Assumption: the land card says the steep ground is 'mostly on the west side' (or north, south, east) only when at least this share of it lies in that half of the tract; otherwise it says it's spread across the tract"
 
 survey:
   city_lot:

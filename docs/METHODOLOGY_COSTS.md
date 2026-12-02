@@ -118,6 +118,11 @@ the provider for a quote.
   or a stepped foundation).
 - **Slope data didn't load:** the range covers both, at Low confidence.
 
+The land card says which side of the tract the steep ground is on only when
+at least `steep_side_share` of it lies in that half of the tract (split at
+the tract's center). This is our assumption, not a published rule;
+otherwise the card says the steep ground is spread across the tract.
+
 ## Survey {#survey}
 
 A boundary survey, priced by the tract's size: city lot, rural acreage, or
