@@ -50,6 +50,14 @@ def test_owner_type_is_not_shown():
     assert not any("owner" in k.lower() for k in rows)
 
 
+def test_search_radius_is_stated():
+    assert "within 5 mi" in lc.radius_note(5)
+    assert "sidebar" in lc.radius_note(7.5) and "7.5 mi" in lc.radius_note(7.5)
+    assert lc.radius_note(None) == ""
+    rows = dict(lc.summary_rows(_tract_R(), {"radius": 5}, {}))
+    assert rows["Well search radius"].startswith("5 mi")
+
+
 def test_short_provider_drops_corporate_suffix():
     assert short_provider("Oncor Electric Delivery Company LLC") == \
         "Oncor Electric Delivery"

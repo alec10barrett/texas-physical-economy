@@ -1162,6 +1162,15 @@ def key_stats(facts, R, v):
     return stats
 
 
+def radius_note(radius):
+    """Where the water figures come from, next to the verdict: the sidebar
+    radius changes them."""
+    if not radius:
+        return ""
+    return (f"Water figures use driller reports within {radius:g} mi; "
+            "changing the radius in the sidebar can change them.")
+
+
 def render_verdict(v, facts, R, answers):
     status, text = v["rating"]
     stats = "".join(
@@ -1185,7 +1194,8 @@ def render_verdict(v, facts, R, answers):
         CARD_CSS + f"<div class='lc-verdict {status}'>{pill_html(status)}"
         f"<h3>{html.escape(text)}</h3>"
         f"<div class='lc-tally'>{len(answers)} checks: "
-        f"{tally_text([a['status'] for a in answers])}</div>"
+        f"{tally_text([a['status'] for a in answers])}. "
+        f"{html.escape(radius_note(facts.get('radius')))}</div>"
         f"<div class='lc-stats'>{stats}</div>"
         + (f"<div class='lc-cols'>{cols}</div>" if cols else "")
         + "</div>", unsafe_allow_html=True)
@@ -1382,6 +1392,8 @@ def summary_rows(R, facts, checks):
         ("Appraisal", (parcel.get("appraisal_district") or "—").title()),
         ("Aquifer", aquifers[0] if aquifers else "none mapped"),
         ("Groundwater district", R["district_name"] or "none"),
+        ("Well search radius", f"{facts['radius']:g} mi (driller reports "
+         "used for the water figures)" if facts.get("radius") else "—"),
         ("Road frontage", ", ".join(road.get("roads") or []) or "none found"
          if road.get("fronts_road") else
          ("none found" if road and not road.get("error") else "not checked")),
