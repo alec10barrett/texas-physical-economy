@@ -75,7 +75,7 @@ ROAD_LAYER_GROWTH = 0.02
 ROAD_LAYER_CHECK_S = 3600
 ROAD_LAYER_STATE = (Path(__file__).resolve().parents[2]
                     / "data/processed/land_context/road_layer.json")
-_road_layer = {"checked": 0.0, "count": None}
+_road_layer = {"checked": 0.0, "count": None, "ok": True}
 
 
 class RoadMapIncomplete(RuntimeError):
@@ -161,15 +161,20 @@ def _path_to_tract_m(paths, lat, lon, rings):
     return best
 
 
-def road_layer_count(timeout=20):
-    """Segments in the TxDOT road layer, checked at most once an hour."""
+def road_layer_trusted(timeout=20):
+    """Whether TxDOT's road layer looks complete. Counts its segments and
+    judges them (road_layer_ok) at most once an hour, and reuses that
+    verdict in between, so a reload caught once stays caught for the
+    hour instead of each later lookup comparing the count with itself."""
     now = time.time()
     if _road_layer["count"] is None or \
             now - _road_layer["checked"] > ROAD_LAYER_CHECK_S:
         data = _query(ROADS, {"where": "1=1", "returnCountOnly": "true"},
                       timeout)
-        _road_layer.update(checked=now, count=int(data["count"]))
-    return _road_layer["count"]
+        count = int(data["count"])
+        _road_layer.update(checked=now, count=count,
+                           ok=road_layer_ok(count))
+    return _road_layer["ok"]
 
 
 def road_layer_ok(count, state_path=ROAD_LAYER_STATE):
@@ -227,7 +232,7 @@ def road_access(lat, lon, rings=None, timeout=20):
                 "nearest_m": 0.0}
     # A "no frontage" answer is only as good as the layer: refuse it while
     # TxDOT is mid-reload. (Raised, so callers don't cache it.)
-    if not road_layer_ok(road_layer_count(timeout)):
+    if not road_layer_trusted(timeout):
         raise RoadMapIncomplete(
             "TxDOT's road map is being updated and looks incomplete, so "
             "road access wasn't checked. Try again later.")

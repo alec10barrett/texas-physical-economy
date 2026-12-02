@@ -245,3 +245,22 @@ def test_road_map_reload_says_so_on_the_card(monkeypatch):
     card = buyer_checks.access_answer(checks, True, lambda *a, **k: a)
     assert card[1] == "unknown"
     assert "being updated" in card[3][0]
+
+
+def test_road_layer_verdict_holds_for_the_hour(tmp_path, monkeypatch):
+    """Caught mid-reload once, later lookups in the same hour stay refused
+    (they don't compare the stored count with itself)."""
+    from matching import land_context as lc
+    state = tmp_path / "road_layer.json"
+    state.write_text('{"max_count": 76000, "last_count": 76000}')
+    monkeypatch.setattr(lc, "ROAD_LAYER_STATE", state)
+    monkeypatch.setattr(lc, "_road_layer",
+                        {"checked": 0.0, "count": None, "ok": True})
+    monkeypatch.setattr(lc, "road_layer_ok",
+                        lambda count, path=state: count <= 76000 * 1.02)
+    calls = []
+    monkeypatch.setattr(lc, "_query",
+                        lambda *a, **k: calls.append(1) or {"count": 344000})
+    assert not lc.road_layer_trusted()
+    assert not lc.road_layer_trusted()
+    assert len(calls) == 1
