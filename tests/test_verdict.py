@@ -34,7 +34,10 @@ def test_unknown_district_rules_make_it_a_risk_that_names_the_limit():
     card = land_check.lots_answer(
         lots_R(81, "Neches & Trinity Valleys GCD", None))
     assert card["status"] == "check"
-    assert card["opportunity"]  # the upside still shows
+    # The upside still shows, with the card's caveat attached.
+    assert card["opportunity"].startswith("Room for up to 81 homesites")
+    assert ("Neches & Trinity Valleys GCD's well rules aren't in our data, "
+            "so it may be high") in card["opportunity"]
     text = verdict.risk_text(card)
     assert text.startswith("Homesites: Neches & Trinity Valleys GCD's well "
                            "rules aren't in our dataset")

@@ -642,9 +642,13 @@ def lots_answer(R, checks=None):
         along_road = (f" — about {f['lots_most']:,} along existing road "
                       "frontage without new roads"
                       if f and f["lots_most"] < n else "")
+        # Same caveat as the card: without the district's rules the count
+        # may be high.
+        caveat = (f"{R['district_name']}'s well rules aren't in our data, "
+                  "so it may be high" if R["district_name"]
+                  and not R["district"] else "see Lots & water systems")
         a["opportunity"] = (f"Room for {count} homesites on wells and "
-                            f"septic{along_road} (rough count; see Lots & "
-                            "water systems)")
+                            f"septic{along_road} (rough count; {caveat})")
     elif has_water and public["max_lots"] >= 2:
         a["opportunity"] = (f"Room for up to {public['max_lots']:,} "
                             "homesites on public water (rough count)")
@@ -1205,9 +1209,11 @@ def key_stats(facts, R, v):
         n = private["max_lots"]
         low = min((R.get("private_low") or {}).get("max_lots", n), n)
         value = (f"{low:,}–{n:,}" if low < n else f"{n:,}") if n else "None"
-        stats.append(("Homesites", value,
-                      f"on wells & septic, {private['lot_acres']:,.1f}-acre "
-                      "lots" if n else "too small for well & septic"))
+        note = (f"on wells & septic, {private['lot_acres']:,.1f}-acre lots"
+                if n else "too small for well & septic")
+        if n and R["district_name"] and not R["district"]:
+            note += "; may be high (district's well rules not in our data)"
+        stats.append(("Homesites", value, note))
     else:
         stats.append(("Homesites", "?", "enter acreage below"))
     cost = v["cost"]
