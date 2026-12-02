@@ -14,6 +14,9 @@ class SiteInputs:
     acres: float | None = None
     acres_source: str | None = None        # "parcel" | "entered" | None
     inside_city: str | None = None
+    # appraisal roll (None = not on the roll)
+    improvement_value: float | None = None
+    year_built: int | None = None
     # water
     water_utility: str | None = None
     well_reports: int = 0
@@ -67,8 +70,11 @@ def inputs_from_results(facts, R, checks=None):
     road = checks.get("road")
     electric = checks.get("electric")
     city = checks.get("city")
+    parcel = R.get("parcel") or {}
     return SiteInputs(
         acres=acres, acres_source=source,
+        improvement_value=parcel.get("improvement_value"),
+        year_built=parcel.get("year_built"),
         inside_city=(city or {}).get("inside_city") if _ok(city) else None,
         water_utility=systems[0] if systems else None,
         well_reports=int(facts.get("depth_reports") or 0),

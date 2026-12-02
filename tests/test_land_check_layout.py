@@ -35,6 +35,80 @@ def test_no_lone_card_in_a_row():
     assert lc.grid_class(4) == "c2" and lc.grid_class(3) == "c3"
 
 
+def _tract_R():
+    return {"parcel": {"parcel_id": "49628", "owner_type": "Individual",
+                       "appraisal_district": "BURNET APPRAISAL DISTRICT"},
+            "parcel_acres": 5.1, "county": "Burnet",
+            "district_name": "Central Texas GCD", "lat": 30.8, "lon": -98.3,
+            "inputs": {"acres": None}}
+
+
+def test_owner_type_is_not_shown():
+    R = _tract_R()
+    assert "owner" not in lc.tract_summary(R, {}).lower()
+    rows = dict(lc.summary_rows(R, {}, {}))
+    assert not any("owner" in k.lower() for k in rows)
+
+
+def test_search_radius_is_stated():
+    assert "within 5 mi" in lc.radius_note(5)
+    assert "sidebar" in lc.radius_note(7.5) and "7.5 mi" in lc.radius_note(7.5)
+    assert lc.radius_note(None) == ""
+    rows = dict(lc.summary_rows(_tract_R(), {"radius": 5}, {}))
+    assert rows["Well search radius"].startswith("5 mi")
+
+
+def test_active_drillers_count_only_water_supply_wells():
+    import pandas as pd
+    reports = pd.DataFrame({
+        "company_name": ["Boring Env"] * 5 + ["Home Wells"] * 2
+        + ["Old Driller"] * 3,
+        "water_supply_use": [False] * 5 + [True] * 2 + [True] * 3,
+        "year": [2025] * 7 + [2010] * 3})
+    assert lc.active_drillers(reports) == ["Home Wells"]
+    assert lc.active_drillers(reports.iloc[:0]) == []
+
+
+def _terrain(grid, steep15, steep30=0.0):
+    import numpy as np
+    return {"slope_grid": np.asarray(grid, dtype=float), "cell_dx_m": 4.0,
+            "cell_dy_m": 4.0, "relief_ft": 40.0,
+            "steep_share": {10: steep15, 15: steep15, 30: steep30}}
+
+
+def test_steep_side_reads_the_slope_grid():
+    import numpy as np
+    grid = np.full((20, 20), 3.0)
+    grid[:, 14:] = 25.0                       # east side is steep
+    assert lc.steep_side(_terrain(grid, 0.3)) == "east"
+    grid = np.full((20, 20), 3.0)
+    grid[:6, :] = 25.0                        # north edge
+    assert lc.steep_side(_terrain(grid, 0.3)) == "north"
+    grid = np.full((20, 20), 3.0)
+    grid[::2, ::2] = 25.0                     # scattered evenly
+    assert lc.steep_side(_terrain(grid, 0.25)) is None
+    assert lc.steep_side({"steep_share": {15: 0.3}}) is None
+
+
+def test_land_card_puts_headline_issues_first():
+    import numpy as np
+    grid = np.full((20, 20), 3.0)
+    grid[:, 11:] = 25.0
+    R = {"parcel": {"rings": [[[0, 0], [1, 0], [1, 1]]]},
+         "flood": {"mapped": True, "sfha_share": 0.03, "floodway_share": 0},
+         "constraints": {"crossing": [], "horizontal_under": 0},
+         "terrain": _terrain(grid, 0.45),
+         "homesite": {"found": True, "area_acres": 2.1}}
+    card = lc.land_risks_answer(R)
+    assert "steep ground (45% over 15% slope)" in card["headline"]
+    first_two = " ".join(card["details"][:lc.SHOWN_DETAILS])
+    assert "floodplain" in first_two
+    assert "45% of the tract is steeper than 15% slope, mostly on the east" \
+        in first_two
+    assert "2.1 acres" in first_two
+    assert card["details"][-1] == "No mapped pipelines cross it."
+
+
 def test_short_provider_drops_corporate_suffix():
     assert short_provider("Oncor Electric Delivery Company LLC") == \
         "Oncor Electric Delivery"

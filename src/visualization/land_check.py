@@ -46,6 +46,9 @@ STATUS = {
     "check": ("🟡", "Look into this"),
     "problem": ("🔴", "Likely problem"),
     "unknown": ("⚪", "Not enough data"),
+    # A fact or estimate with nothing to pass or fail (e.g. a homesite
+    # count with no limit to flag); never part of the overall rating.
+    "info": ("🔵", "Estimate"),
 }
 
 
@@ -291,6 +294,66 @@ def septic_answer(R):
          f"{why}.", lot_text, agent_text], tab="Septic & soils")
 
 
+def steep_side(terrain, pct=15, cfg=None):
+    """Which side of the tract the ground steeper than pct% is on
+    ("west", "northwest", ...), read from the slope grid inside the tract:
+    a side is named when at least slopes.steep_side_share of the steep
+    cells lie in that half of the tract (split at the tract's center).
+    None when there's no grid or the steep ground is spread out."""
+    import numpy as np
+    grid = (terrain or {}).get("slope_grid")
+    if grid is None:
+        return None
+    grid = np.asarray(grid, dtype=float)
+    inside = np.isfinite(grid)
+    steep = inside & (np.nan_to_num(grid) > pct)
+    if not steep.any():
+        return None
+    rows, cols = np.indices(grid.shape)
+    x, y = cols - cols[inside].mean(), rows[inside].mean() - rows  # y: north
+    need = (cfg or load_config())["slopes"]["steep_side_share"]["value"]
+    n = steep.sum()
+
+    def side(values, positive, negative):
+        if (values[steep] > 0).sum() >= need * n:
+            return positive
+        if (values[steep] < 0).sum() >= need * n:
+            return negative
+        return ""
+    name = side(y, "north", "south") + side(x, "east", "west")
+    return name or None
+
+
+def slope_line(terrain, homesite=None):
+    """(issue for the headline or None, sentence) for the slope check: the
+    steep share and the slope it's measured against, where on the tract
+    the steep part is when the grid shows it, and the largest flat
+    building area."""
+    share = terrain["steep_share"]
+    kind = slope_class(share)
+    relief = f"{terrain['relief_ft']:,.0f} ft of relief"
+    if kind not in ("steep", "very_steep"):
+        return None, f"Mostly gentle ground ({relief})."
+    pct = 30 if kind == "very_steep" else 15
+    side = steep_side(terrain, pct)
+    where = (f", mostly on the {side} side" if side else
+             ", spread across the tract")
+    text = (f"{share[pct]:.0%} of the tract is steeper than {pct}% slope"
+            f"{where} ({relief}). "
+            + ("That's too steep for a standard septic field and costly to "
+               "build on" if kind == "very_steep" else
+               "Pick the house site carefully and expect extra site work"))
+    if homesite and homesite.get("found"):
+        flat = load_config()["homesite"]["max_slope_pct"]["value"]
+        text += (f"; the largest area under {flat:g}% slope and out of the "
+                 f"floodplain is about {homesite['area_acres']:,.1f} acres")
+    elif homesite and homesite.get("found") is False:
+        text += ("; no flat, flood-free area big enough for a house pad was "
+                 "found")
+    word_ = "very steep ground" if kind == "very_steep" else "steep ground"
+    return f"{word_} ({share[pct]:.0%} over {pct}% slope)", text + "."
+
+
 def land_risks_answer(R):
     q = "Flood, slopes, pipelines?"
     flood, constraints, terrain = R["flood"], R["constraints"], R["terrain"]
@@ -302,6 +365,7 @@ def land_risks_answer(R):
                         "on a map."], tab="Flood, slopes & pipelines")
     worst = "good"
     lines = []
+    lead = []  # sentences about what the headline names: shown first
     issues = []  # short names of what was found, for the headline
 
     def bump(level, issue=None):
@@ -317,15 +381,15 @@ def land_risks_answer(R):
         lines.append("Flood map service didn't respond; check again later.")
     elif not flood.get("mapped"):
         bump("check", "flood risk is unmapped")
-        lines.append("FEMA has no digital flood map here. Unmapped doesn't "
-                     "mean safe — ask the county where water collects.")
+        lead.append("FEMA has no digital flood map here. Unmapped doesn't "
+                    "mean safe — ask the county where water collects.")
     else:
         sfha, way = flood.get("sfha_share", 0), flood.get("floodway_share", 0)
         if sfha > 0:
             bump("problem" if sfha >= 0.25 or way > 0 else "check",
                  f"{sfha:.0%} of the tract in the 100-year floodplain"
                  + (" (some floodway)" if way > 0 else ""))
-            lines.append(
+            lead.append(
                 f"{sfha:.0%} of the tract is in the 100-year floodplain"
                 + (f", including {way:.0%} in the floodway, where building "
                    "is generally off-limits" if way > 0 else "")
@@ -346,7 +410,7 @@ def land_risks_answer(R):
             feet = constraints["pipeline_feet_inside"]
             what = sorted({(p.get("commodity") or "pipeline").lower()
                            for p in crossing})
-            lines.append(
+            lead.append(
                 f"{plural(len(crossing), 'pipeline')} "
                 f"{word(len(crossing), 'crosses', 'cross')} the tract (about "
                 f"{feet:,.0f} ft; {', '.join(what)}). You can't build on the "
@@ -354,27 +418,17 @@ def land_risks_answer(R):
         if constraints.get("horizontal_under"):
             bump("check", "oil or gas well paths run under it")
             n = constraints["horizontal_under"]
-            lines.append(f"{plural(n, 'horizontal oil or gas well path')} "
-                         f"{word(n, 'runs', 'run')} under the tract.")
+            lead.append(f"{plural(n, 'horizontal oil or gas well path')} "
+                        f"{word(n, 'runs', 'run')} under the tract.")
         if not crossing and not constraints.get("horizontal_under"):
             lines.append("No mapped pipelines cross it.")
     if terrain:
-        share = terrain["steep_share"]
-        kind = slope_class(share)
-        if kind == "very_steep":
-            bump("check", "very steep ground")
-            lines.append(f"{share[30]:.0%} is steeper than 30%, too steep "
-                         "for a standard septic field and costly to build "
-                         "on.")
-        elif kind == "steep":
-            bump("check", "steep ground")
-            lines.append(f"{share[15]:.0%} is steeper than 15% "
-                         f"({terrain['relief_ft']:,.0f} ft of relief): pick "
-                         "the house site carefully and expect extra site "
-                         "work.")
+        issue, text = slope_line(terrain, R.get("homesite"))
+        if issue:
+            bump("check", issue)
+            lead.append(text)
         else:
-            lines.append(f"Mostly gentle ground ({terrain['relief_ft']:,.0f} "
-                         "ft of relief).")
+            lines.append(text)
     else:
         bump("unknown")
         lines.append("Slopes not checked: the USGS elevation service didn't "
@@ -388,7 +442,10 @@ def land_risks_answer(R):
     if issues and worst in ("check", "problem"):
         named = and_list(issues)
         headline = named[0].upper() + named[1:] + "."
-    return _answer(q, worst, headline, lines, tab="Flood, slopes & pipelines")
+    # What the headline names comes first, so the card never hides it
+    # under "More".
+    return _answer(q, worst, headline, lead + lines,
+                   tab="Flood, slopes & pipelines")
 
 
 def minerals_answer(facts, R):
@@ -573,7 +630,8 @@ def lots_answer(R, checks=None):
                     + ("the lot count may be high." if n > 1 else
                        "confirm a new home well is allowed here."))
         else:
-            status = "good"
+            # A count is an estimate, not a pass: nothing to flag here.
+            status = "info"
     elif has_water and public["max_lots"]:
         headline = ("Too small for its own well and septic, but it could "
                     "work on public water.")
@@ -589,10 +647,14 @@ def lots_answer(R, checks=None):
         f = R.get("frontage")
         along_road = (f" — about {f['lots_most']:,} along existing road "
                       "frontage without new roads"
-                      if f and f["lots_most"] < n else "")
+                      if f and 0 < f["lots_most"] < n else "")
+        # Same caveat as the card: without the district's rules the count
+        # may be high.
+        caveat = (f"{R['district_name']}'s well rules aren't in our data, "
+                  "so it may be high" if R["district_name"]
+                  and not R["district"] else "see Lots & water systems")
         a["opportunity"] = (f"Room for {count} homesites on wells and "
-                            f"septic{along_road} (rough count; see Lots & "
-                            "water systems)")
+                            f"septic{along_road} (rough count; {caveat})")
     elif has_water and public["max_lots"] >= 2:
         a["opportunity"] = (f"Room for up to {public['max_lots']:,} "
                             "homesites on public water (rough count)")
@@ -646,6 +708,22 @@ def all_answers(facts, R, checks=None):
 # BEFORE YOU BUY: a checklist built from the answers
 # ---------------------------------------------------------
 
+def active_drillers(reports, n=3, years=5):
+    """Companies with the most water-supply well reports nearby in the last
+    few years. Only water-supply wells (domestic, stock, irrigation, public
+    supply, industrial) count: monitoring wells and environmental borings
+    are drilled by different firms and say nothing about home wells."""
+    if reports is None or reports.empty or "company_name" not in reports:
+        return []
+    if "water_supply_use" in reports:
+        reports = reports[reports["water_supply_use"].astype(bool)]
+    if reports.empty:
+        return []
+    recent = reports[reports["year"] >= reports["year"].max() - (years - 1)]
+    return (recent["company_name"].dropna().value_counts()
+            .index[:n].tolist())
+
+
 def checklist(facts, R, N, checks=None):
     """(task, why, who) items, most important first."""
     items = []
@@ -681,12 +759,7 @@ def checklist(facts, R, N, checks=None):
             "private wells.",
             utility_name(systems[0])))
     else:
-        drillers = []
-        recent = N["supply_near"]
-        if not recent.empty and "company_name" in recent:
-            drillers = (recent[recent["year"] >= recent["year"].max() - 4]
-                        ["company_name"].dropna().value_counts()
-                        .index[:3].tolist())
+        drillers = active_drillers(N["supply_near"])
         items.append((
             "Ask a local well driller what they'd expect here",
             "Depth, yield, water quality and price for this exact spot. "
@@ -929,6 +1002,7 @@ CARD_CSS = """
 .lc-card.check { border-top-color: #d9a200; }
 .lc-card.problem { border-top-color: #d63b3b; }
 .lc-card.unknown { border-top-color: #9a9a9a; }
+.lc-card.info { border-top-color: #2b6cb0; }
 .lc-top { display: flex; justify-content: space-between; align-items: center;
   gap: 8px; margin-bottom: 6px; }
 .lc-q { font-size: .74em; text-transform: uppercase; letter-spacing: .05em;
@@ -942,9 +1016,11 @@ CARD_CSS = """
 .lc-pill.check { background: rgba(217,162,0,.16); color: #8a6400; }
 .lc-pill.problem { background: rgba(214,59,59,.13); color: #b52a2a; }
 .lc-pill.unknown { background: rgba(128,128,128,.15); color: #666; }
+.lc-pill.info { background: rgba(43,108,176,.13); color: #245d99; }
 @media (prefers-color-scheme: dark) {
   .lc-pill.good { color: #6fd185; } .lc-pill.check { color: #f0c548; }
-  .lc-pill.problem { color: #ff8a8a; } .lc-pill.unknown { color: #bbb; } }
+  .lc-pill.problem { color: #ff8a8a; } .lc-pill.unknown { color: #bbb; }
+  .lc-pill.info { color: #7fb3f0; } }
 .lc-h { font-weight: 650; font-size: 1.02em; line-height: 1.35;
   margin-bottom: 8px; }
 .lc-d { font-size: .9em; line-height: 1.5; opacity: .9; margin: 0 0 6px; }
@@ -967,6 +1043,7 @@ CARD_CSS = """
 .lc-verdict.check { border-left-color: #d9a200; }
 .lc-verdict.problem { border-left-color: #d63b3b; }
 .lc-verdict.unknown { border-left-color: #9a9a9a; }
+.lc-verdict.info { border-left-color: #2b6cb0; }
 .lc-verdict h3 { margin: 6px 0 2px; padding: 0; font-size: 1.45em;
   line-height: 1.3; }
 .lc-stats { display: grid; gap: 10px; margin: 14px 0 12px;
@@ -988,6 +1065,7 @@ CARD_CSS = """
 .lc-dot.good { background: #2e9e44; } .lc-dot.check { background: #d9a200; }
 .lc-dot.problem { background: #d63b3b; }
 .lc-dot.unknown { background: #9a9a9a; }
+.lc-dot.info { background: #2b6cb0; }
 .lc-dot.plus { background: #2b6cb0; }
 .lc-tally { font-size: .82em; opacity: .75; }
 .lc-hero h2 { margin-bottom: 0; }
@@ -1026,7 +1104,8 @@ SECTIONS = [
 TALLY_WORDS = {"problem": ("likely problem", "likely problems"),
                "check": ("to look into", "to look into"),
                "unknown": ("not enough data", "not enough data"),
-               "good": ("looks good", "look good")}
+               "good": ("looks good", "look good"),
+               "info": ("estimate", "estimates")}
 
 
 def _md_inline(text):
@@ -1043,7 +1122,7 @@ def pill_html(status):
 def tally_text(statuses):
     """'1 likely problem · 4 to look into · 6 look good'."""
     parts = []
-    for k in ("problem", "check", "unknown", "good"):
+    for k in ("problem", "check", "unknown", "good", "info"):
         n = sum(s == k for s in statuses)
         if n:
             parts.append(f"{n} {TALLY_WORDS[k][0 if n == 1 else 1]}")
@@ -1136,14 +1215,18 @@ def key_stats(facts, R, v):
         n = private["max_lots"]
         low = min((R.get("private_low") or {}).get("max_lots", n), n)
         value = (f"{low:,}–{n:,}" if low < n else f"{n:,}") if n else "None"
-        stats.append(("Homesites", value,
-                      f"on wells & septic, {private['lot_acres']:,.1f}-acre "
-                      "lots" if n else "too small for well & septic"))
+        note = (f"on wells & septic, {private['lot_acres']:,.1f}-acre lots"
+                if n else "too small for well & septic")
+        if n and R["district_name"] and not R["district"]:
+            note += "; may be high (district's well rules not in our data)"
+        stats.append(("Homesites", value, note))
     else:
         stats.append(("Homesites", "?", "enter acreage below"))
     cost = v["cost"]
     stats.append(("Cost to make buildable", f"~{_money(cost['typical'])}",
-                  f"likely {_range(cost['p10'], cost['p90'])}, one homesite"))
+                  f"likely {_range(cost['p10'], cost['p90'])}, "
+                  + ("if you build a new home (buildings already on record)"
+                     if cost.get("existing_buildings") else "one homesite")))
     systems = ((facts.get("regulation") or {}).get("systems")
                or (R["utility"] or {}).get("inside") or [])
     if systems:
@@ -1166,6 +1249,15 @@ def key_stats(facts, R, v):
                       "in the 100-year floodplain" if share else
                       "FEMA's 100-year floodplain"))
     return stats
+
+
+def radius_note(radius):
+    """Where the water figures come from, next to the verdict: the sidebar
+    radius changes them."""
+    if not radius:
+        return ""
+    return (f"Water figures use driller reports within {radius:g} mi; "
+            "changing the radius in the sidebar can change them.")
 
 
 def render_verdict(v, facts, R, answers):
@@ -1191,7 +1283,8 @@ def render_verdict(v, facts, R, answers):
         CARD_CSS + f"<div class='lc-verdict {status}'>{pill_html(status)}"
         f"<h3>{html.escape(text)}</h3>"
         f"<div class='lc-tally'>{len(answers)} checks: "
-        f"{tally_text([a['status'] for a in answers])}</div>"
+        f"{tally_text([a['status'] for a in answers])}. "
+        f"{html.escape(radius_note(facts.get('radius')))}</div>"
         f"<div class='lc-stats'>{stats}</div>"
         + (f"<div class='lc-cols'>{cols}</div>" if cols else "")
         + "</div>", unsafe_allow_html=True)
@@ -1203,9 +1296,14 @@ def render_costs(v):
     acres_note = ("" if v["acres_known"] else
                   "<div class='lc-d'>Tract size unknown: enter acreage below "
                   "to narrow the driveway, power and survey ranges.</div>")
+    existing = cost.get("existing_buildings")
     st.markdown(
         CARD_CSS + "<div class='lc-costbox'>"
-        "<div class='lc-q'>Cost to make it buildable (one homesite)</div>"
+        "<div class='lc-q'>Cost to make it buildable (one homesite"
+        + (", if you build a new home" if existing else "") + ")</div>"
+        + (f"<div class='lc-d'><b>{html.escape(existing.split(':')[0])}"
+           f"</b>:{html.escape(existing.split(':', 1)[1])}</div>"
+           if existing else "") +
         f"<div class='lc-total'>Typically <b>{_money(cost['typical'])}"
         f"</b> one-time <span class='lc-d'>(likely range "
         f"{_range(cost['p10'], cost['p90'])})</span> "
@@ -1217,6 +1315,9 @@ def render_costs(v):
            f"<b>{_range(*annual)}/yr</b></div>"
            + cost_rows_html(cost["annual"], per_year=True)
            if annual else "")
+        + "".join(f"<div class='lc-d' style='margin-top:8px'><b>Not "
+                  f"priced</b> · {html.escape(text)}</div>"
+                  for text in cost.get("not_priced") or [])
         + f"<div class='lc-src'>{html.escape(COST_NOTE)} Tap a line for "
         "what it's based on.</div></div>", unsafe_allow_html=True)
 
@@ -1232,8 +1333,6 @@ def tract_summary(R, facts, in_title=False):
         parts.append(f"parcel {parcel['parcel_id']}")
     if R["county"] and not in_title:
         parts.append(f"{R['county']} County")
-    if parcel and parcel.get("owner_type"):
-        parts.append(f"{parcel['owner_type'].lower()} owner")
     regulation = facts.get("regulation") or {}
     aquifers = regulation.get("majors") or regulation.get("minors") or []
     if aquifers:
@@ -1361,6 +1460,10 @@ def key_fields(facts, R, answers):
         "buildable_cost_p10": round(v["cost"]["p10"], -2),
         "buildable_cost_p90": round(v["cost"]["p90"], -2),
         "buildable_cost_confidence": v["cost"]["confidence"],
+        "land_value": parcel.get("land_value"),
+        "improvement_value": parcel.get("improvement_value"),
+        "existing_buildings_likely": bool(v["cost"].get(
+            "existing_buildings")),
         "annual_cost_low": (round(v["cost"]["annual_total"][0], -1)
                             if v["cost"]["annual_total"] else None),
         "annual_cost_high": (round(v["cost"]["annual_total"][1], -1)
@@ -1387,10 +1490,11 @@ def summary_rows(R, facts, checks):
          if R["parcel_acres"] else
          (f"{R['inputs']['acres']:,.2f} acres (entered)"
           if R["inputs"]["acres"] else "unknown")),
-        ("Owner type", parcel.get("owner_type") or "—"),
         ("Appraisal", (parcel.get("appraisal_district") or "—").title()),
         ("Aquifer", aquifers[0] if aquifers else "none mapped"),
         ("Groundwater district", R["district_name"] or "none"),
+        ("Well search radius", f"{facts['radius']:g} mi (driller reports "
+         "used for the water figures)" if facts.get("radius") else "—"),
         ("Road frontage", ", ".join(road.get("roads") or []) or "none found"
          if road.get("fronts_road") else
          ("none found" if road and not road.get("error") else "not checked")),
@@ -1418,6 +1522,14 @@ def report_payload(facts, R, answers, items, site_label, prepared_by=None,
     }
 
 
+def _log_pdf(county, branded):
+    """Usage log for a PDF download (runs in the script thread on click)."""
+    usage.log("pdf_created", county=county, branded=branded)
+    usage.log("pdf_downloaded", county=county)
+    if features.flag("EMAIL_CAPTURE"):
+        usage.save_email(st.session_state.get("lc_email"), county)
+
+
 def render_report_download(facts, R, answers, items, site_label):
     st.markdown("#### Land report (PDF)")
     if not features.allowed("pdf_report"):
@@ -1439,30 +1551,22 @@ def render_report_download(facts, R, answers, items, site_label):
                 key="lc_email", placeholder="you@example.com")
             email_ok = bool(re.match(r"[^@\s]+@[^@\s]+\.[^@\s]+$",
                                      email or ""))
-        report_key = f"lc_pdf_{R['lat']}_{R['lon']}"
-        if st.button("Create PDF report", type="primary",
-                     disabled=not email_ok, width="stretch"):
-            with st.spinner("Building the PDF (map imagery takes a few "
-                            "seconds)…"):
-                payload = report_payload(
-                    facts, R, answers, items, site_label,
-                    (prepared_by or "").strip() or None,
-                    logo.getvalue() if logo else None)
-                st.session_state[report_key] = pdf_report.build_pdf(payload)
-            usage.log("pdf_created", county=R["county"],
-                      branded=bool(prepared_by or logo))
-            if features.flag("EMAIL_CAPTURE"):
-                usage.save_email(st.session_state.get("lc_email"),
-                                 R["county"])
+        payload = report_payload(
+            facts, R, answers, items, site_label,
+            (prepared_by or "").strip() or None,
+            logo.getvalue() if logo else None)
+        # One click: the PDF is built when the button is pressed (a
+        # callable runs on its own thread, so no Streamlit calls inside).
+        st.download_button(
+            "📄 Download PDF report", data=lambda: pdf_report.build_pdf(
+                payload),
+            file_name=f"land_report_{R['lat']:.4f}_{R['lon']:.4f}.pdf",
+            mime="application/pdf", type="primary", width="stretch",
+            disabled=not email_ok, on_click=_log_pdf,
+            args=(R["county"], bool(prepared_by or logo)),
+            help="Builds the report with map imagery; takes a few seconds.")
         if not email_ok and features.flag("EMAIL_CAPTURE"):
-            st.caption("Enter your email to create the PDF.")
-        if st.session_state.get(report_key):
-            st.download_button(
-                "📄 Download PDF", data=st.session_state[report_key],
-                file_name=f"land_report_{R['lat']:.4f}_{R['lon']:.4f}.pdf",
-                mime="application/pdf", width="stretch",
-                on_click=usage.log, args=("pdf_downloaded",),
-                kwargs={"county": R["county"]})
+            st.caption("Enter your email to download the PDF.")
     st.caption(
         "A screening summary from public records, not a survey, title "
         "opinion, engineering study or water test. Confirm every "

@@ -280,15 +280,45 @@ def electric_item(inputs, cfg):
                 "Several providers mapped here. " if inputs.electric_providers
                 else "Provider not checked. ")
     return CostItem(
-        "electric", "Electric service", low_ft * per[0] + fees[0],
+        "electric", "Electric: line from the road", low_ft * per[0] + fees[0],
         high_ft * per[1] + fees[1], "Low",
         provider + f"Priced as a line from the road to the building spot "
         f"({ft_range(low_ft, high_ft)}; {note}) at "
         f"${per[0]:,.0f}–{per[1]:,.0f}/ft (overhead to underground), plus "
-        "new-service fees. Still Low confidence: where the nearest power "
-        "line runs isn't public, so it may not be along the road. Ask the "
-        "provider for a quote.",
+        "new-service fees. Assumes the provider's line already runs along "
+        "the road; " + LINE_EXTENSION_NOTE,
         [e["line_per_ft"]["source_url"], e["coop_fees"]["source_url"]])
+
+
+# Where the provider's nearest line runs isn't public, so an extension to
+# reach the road can't be priced; it's listed as not priced rather than
+# guessed.
+LINE_EXTENSION_NOTE = ("if the provider has to extend its lines to reach "
+                       "the tract, that is extra and not priced here. Ask "
+                       "the provider for a quote.")
+
+
+def existing_buildings(inputs, cfg):
+    """A plain sentence when the appraisal roll suggests a house is already
+    on the tract (improvement value at or above the configured minimum),
+    else None. Market value alone is never used: high land prices aren't
+    buildings."""
+    value = inputs.improvement_value
+    floor = _val(cfg["existing_buildings"]["improvement_value_min"])
+    if not value or value < floor:
+        return None
+    built = f", built {inputs.year_built}" if inputs.year_built else ""
+    return (f"Looks like this tract already has buildings: the appraisal "
+            f"district values its improvements at {format_money(value)}"
+            f"{built}. These costs are for building a new home; an existing "
+            "house may already have a well, septic and power, so inspect "
+            "those instead.")
+
+
+def not_priced(inputs):
+    """Costs that may apply but can't be priced from public records, as
+    sentences for the cost box."""
+    return ["Power line extension: " + LINE_EXTENSION_NOTE]
 
 
 # ---------------------------------------------------------
@@ -537,6 +567,8 @@ def estimate_homesite_costs(inputs, cfg=None, rates=None):
         "bounds": (sum(i.low for i in items), sum(i.high for i in items)),
         "confidence": confidence,
         "annual": annual,
+        "not_priced": not_priced(inputs),
+        "existing_buildings": existing_buildings(inputs, cfg),
         "annual_total": ((sum(i.low for i in annual),
                           sum(i.high for i in annual)) if annual else None),
         "config_retrieved": cfg.get("retrieved"),

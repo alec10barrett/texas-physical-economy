@@ -113,6 +113,7 @@ def summarize(attributes):
                           if attrs.get("stat_land_use") not in ("Null", "")
                           else None),
         "market_value": _number(attrs.get("mkt_value")),
+        "land_value": _number(attrs.get("land_value")),
         "improvement_value": _number(attrs.get("imp_value")),
         "year_built": int(year_built) if year_built and year_built > 1800
         else None,

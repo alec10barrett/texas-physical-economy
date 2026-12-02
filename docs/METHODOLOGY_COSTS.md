@@ -89,8 +89,9 @@ We price a power line from the road to the building spot, using the same
 route as the driveway, plus typical co-op new-service fees.
 
 This stays Low confidence. Utilities don't publish where their
-neighborhood lines run, so the nearest line may not be along the road. Ask
-the provider for a quote.
+neighborhood lines run, so the nearest line may not be along the road. If
+the provider has to extend its lines to reach the tract, that cost is
+listed as "not priced" rather than guessed. Ask the provider for a quote.
 
 ## Driveway {#driveway}
 
@@ -117,6 +118,19 @@ the provider for a quote.
 - **No flat area big enough:** steep-site work (cut, fill and compaction,
   or a stepped foundation).
 - **Slope data didn't load:** the range covers both, at Low confidence.
+
+The land card says which side of the tract the steep ground is on only when
+at least `steep_side_share` of it lies in that half of the tract (split at
+the tract's center). This is our assumption, not a published rule;
+otherwise the card says the steep ground is spread across the tract.
+
+## Existing buildings {#existing-buildings}
+
+The appraisal roll splits market value into land and improvements. When
+the improvement value is at least `improvement_value_min`, we assume a house
+is probably already there (our assumption; barns and sheds usually appraise
+lower) and label the estimate as the cost of building a new home. We never
+infer buildings from market value alone.
 
 ## Survey {#survey}
 

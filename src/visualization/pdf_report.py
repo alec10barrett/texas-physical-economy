@@ -42,9 +42,11 @@ IMAGERY = ("https://basemap.nationalmap.gov/arcgis/rest/services/"
 STATUS_COLOR = {"good": colors.HexColor("#2e9e44"),
                 "check": colors.HexColor("#c99400"),
                 "problem": colors.HexColor("#d63b3b"),
-                "unknown": colors.HexColor("#8a8a8a")}
+                "unknown": colors.HexColor("#8a8a8a"),
+                "info": colors.HexColor("#2b6cb0")}
 STATUS_WORD = {"good": "LOOKS GOOD", "check": "LOOK INTO THIS",
-               "problem": "LIKELY PROBLEM", "unknown": "NOT ENOUGH DATA"}
+               "problem": "LIKELY PROBLEM", "unknown": "NOT ENOUGH DATA",
+               "info": "ESTIMATE"}
 DISCLAIMER = (
     "Screening estimate from public records. It is not engineering, "
     "geoscience, hydrogeologic, surveying, appraisal, title or legal work, "
@@ -248,7 +250,13 @@ def build_pdf(report):
             story.append(_p(f"+ {text}", st["body"]))
     story.append(Spacer(1, 6))
     cost = v["cost"]
-    story.append(_p("Cost to make it buildable (one homesite)", st["h2"]))
+    existing = cost.get("existing_buildings")
+    story.append(_p("Cost to make it buildable (one homesite"
+                    + (", if you build a new home" if existing else "")
+                    + ")", st["h2"]))
+    if existing:
+        head, rest = existing.split(":", 1)
+        story.append(_p(f"**{head}:**{rest}", st["body"]))
     story.append(_p(f"**Typically {_money(cost['typical'])} one-time** "
                     f"(likely range {_money(cost['p10'])}–"
                     f"{_money(cost['p90'])}) · {cost['confidence']} "
@@ -263,6 +271,8 @@ def build_pdf(report):
                         f"{_money(cost['annual_total'][1])}/yr**",
                         st["body"]))
         story.append(_cost_table(cost["annual"], st, per_year=True))
+    for text in cost.get("not_priced") or []:
+        story.append(_p(f"**Not priced:** {text}", st["small"]))
     story.append(_p(report.get("cost_note", ""), st["small"]))
 
     story.append(PageBreak())

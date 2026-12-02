@@ -250,9 +250,17 @@ def city_tax_answer(checks, parcel, answer):
         code = (parcel.get("land_use_code") or "").upper()
         district = (parcel.get("appraisal_district") or "").title()
         value = parcel.get("market_value")
+        land, imp = parcel.get("land_value"), parcel.get("improvement_value")
+        split = "; ".join(p for p in [
+            f"land ${land:,.0f}" if land else None,
+            (f"buildings and other improvements ${imp:,.0f}"
+             + (f", built {parcel['year_built']}"
+                if parcel.get("year_built") else "")) if imp else
+            ("no improvement value recorded" if land else None)] if p)
         tax_line = (f"Appraisal: {district or 'county appraisal district'}"
                     + (f", market value ${value:,.0f}" if value else "")
-                    + (f" (tax year {parcel['tax_year']})"
+                    + (f" ({split})" if split else "")
+                    + (f", tax year {parcel['tax_year']}"
                        if parcel.get("tax_year") else "") + ".")
         lines.append(tax_line)
         if code.startswith("D1") or code == "D":
@@ -321,8 +329,12 @@ def utilities_answer(checks, answer):
             lines.append("In ERCOT's competitive areas the investor-owned "
                          "utility owns the wires and you choose a retail "
                          "electric provider.")
-        lines.append("A line extension to a building site can cost thousands "
-                      "of dollars; ask the provider for a quote.")
+        # Must agree with the cost estimate's electric line (src/costs).
+        lines.append("The cost estimate covers a line from the road to the "
+                     "house site, assuming the provider's lines run along "
+                     "the road. If it has to extend its lines to reach the "
+                     "tract, that's extra and not priced: ask the provider "
+                     "for a quote.")
         if puc:
             lines.append("The PUC calls these maps unofficial (its official "
                          "maps are on file by county), so confirm with the "
