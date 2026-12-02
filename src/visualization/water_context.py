@@ -586,8 +586,11 @@ def water_level_trend(monitored, margin_years=None):
     direction = "deeper" if change > 0 else "shallower"
     aquifers = monitored.get("aquifers") or []
     where = f" in the {and_list(aquifers)}" if aquifers else ""
-    detail = (f"In {monitored['wells']} state-monitored wells{where} within "
-              f"{monitored['search_mi']:g} mi, water is typically "
+    search_mi = monitored.get("search_mi")
+    area = (f"within {search_mi:g} mi" if search_mi is not None
+            else "in the county")
+    detail = (f"In {monitored['wells']} state-monitored wells{where} {area}, "
+              f"water is typically "
               f"{abs(change):,.0f} ft {direction} now than in 2001–2010, "
               f"and {share:.0%} of those wells declined.")
     return {"kind": kind, "status": status, "headline": headline,

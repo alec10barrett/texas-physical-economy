@@ -174,3 +174,14 @@ def test_no_samples_in_matched_aquifer_says_so():
     f = site_report.quality_finding(_facts(pd.DataFrame()))
     assert f["status"] == "unknown"
     assert "Brazos River Alluvium" in f["headline"]
+
+
+def test_county_trend_has_no_radius():
+    """The area overview groups monitored wells by county (search_mi None)."""
+    import area_summary
+    import water_context
+    change = pd.DataFrame({"county": ["Falls"] * 4,
+                           "change_ft": [12.0, 15.0, 9.0, 20.0]})
+    trend = water_context.water_level_trend(
+        area_summary.county_level_change(change, "Falls", 15))
+    assert "in the county" in trend["detail"]
