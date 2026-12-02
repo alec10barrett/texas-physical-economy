@@ -1,20 +1,45 @@
 """Build the Texas fixed-broadband summary from the FCC National Broadband
 Map (Broadband Data Collection) location-level availability files.
 
-The FCC's public data API needs a free FCC account and API token:
+Two ways to get the data:
+
+A. Download the files yourself (no API token needed; start here. The
+   page may ask you to sign in with a free FCC account.)
+   1. Open https://broadbandmap.fcc.gov/data-download, "By State" tab.
+   2. Pick the latest "Availability Data As Of" date and the state Texas.
+   3. Under Fixed Broadband, download each wired and fixed-wireless
+      technology: Cable, Copper, Fiber to the Premises, Licensed Fixed
+      Wireless, Licensed-by-Rule Fixed Wireless, Unlicensed Fixed Wireless.
+      (Satellite files aren't needed; they're ignored.) Each file is named
+      bdc_48_<Technology>_fixed_broadband_<as-of date>_<revision>.zip.
+   4. Put the zips in data/raw/external/fcc_bdc/ and run:
+        python -I src/ingestion/fetch_fcc_broadband.py \
+            --from-dir data/raw/external/fcc_bdc --as-of YYYY-MM-DD
+      where the date is the as-of date in the file names.
+
+B. Let the script download them through the FCC's public data API, which
+   needs a free FCC account and API token:
   1. Sign in at https://broadbandmap.fcc.gov (create an FCC user account).
   2. Account > Manage API Access > Generate token.
   3. Set FCC_USERNAME (your account email) and FCC_API_TOKEN.
-
   python src/ingestion/fetch_fcc_broadband.py            # download + build
-  python src/ingestion/fetch_fcc_broadband.py --from-dir DIR --as-of DATE
-      (build from availability CSV/zip files you downloaded yourself)
+
+File layout (checked against the FCC's "Specifications for Data Downloads
+from the National Broadband Map", June 28 2024): one row per location and
+provider with location_id, technology (10 copper, 40 cable, 50 fiber, 60/61
+satellite, 70/71/72 fixed wireless), max_advertised_download_speed and
+_upload_speed, business_residential_code (B/R/X), block_geoid (15-digit
+2020 census block) and brand_name. Location coordinates are not published.
 
 Output: data/processed/broadband/blocks.csv.gz, tracts.csv.gz,
         manifest.json (as-of date, files used)
 
-NOTE: the API calls follow the FCC Public Data API specification but have
-not been run against the live API yet (no credentials during development).
+NOTE: the file layout above is confirmed against the FCC spec. The API
+calls (way B) are NOT: the FCC's API documentation couldn't be read during
+development and they have never run against the live API. Prefer way A.
+Memory: the summary keeps every location in memory (about 12 million for
+Texas), so allow several GB; the downloaded zips are cached under
+data/raw/external/fcc_bdc/ so a re-run doesn't download again.
 """
 
 import argparse
@@ -127,6 +152,11 @@ def main(argv=None):
             sys.exit("--from-dir needs --as-of (the FCC data date)")
         paths = sorted(Path(args.from_dir).glob("*.csv")) + sorted(
             Path(args.from_dir).glob("*.zip"))
+        # FCC-named files: only the fixed availability files (not mobile
+        # coverage or summary files that may sit in the same folder).
+        named = [p for p in paths if "fixed_broadband" in p.name
+                 and "summary" not in p.name]
+        paths = named or paths
         as_of = args.as_of
     else:
         headers = _headers()

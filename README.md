@@ -124,7 +124,10 @@ from a CSV and compares 2-5 side by side.
   - Live lookups in `src/matching/land_context.py`: TxDOT roads and city
     limits, PUC electric service areas (HIFLD territories as a fallback),
     USFWS critical habitat, and USFS wildfire hazard.
-  - Broadband isn't pulled yet. The FCC map has no keyless API.
+  - Broadband isn't loaded until you run the FCC import (see
+    `src/ingestion/fetch_fcc_broadband.py`; download the Texas files from
+    broadbandmap.fcc.gov/data-download; the page may ask for a free FCC
+    account).
 - **Feature flags and plans** live in `src/visualization/features.py`. They
   are set with env vars `TPEO_<FLAG>` or a `[features]` table in
   `.streamlit/secrets.toml`. `PAYWALL` is off by default, so everything is
