@@ -191,7 +191,7 @@ def render():
             progress = st.progress(0.0)
             results, pdfs = run_batch(df, make_pdfs, progress)
             st.session_state["bc_results"] = results
-            st.session_state["bc_pdfs"] = pdfs
+            st.session_state["bc_pdf_files"] = pdfs
     results = st.session_state.get("bc_results")
     if results is None:
         return
@@ -205,7 +205,7 @@ def render():
                          results.to_csv(index=False).encode(),
                          "land_check_batch.csv", "text/csv",
                          width="stretch")
-    pdfs = st.session_state.get("bc_pdfs") or {}
+    pdfs = st.session_state.get("bc_pdf_files") or {}
     if pdfs:
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
