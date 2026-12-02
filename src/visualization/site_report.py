@@ -279,10 +279,15 @@ def quality_finding(facts):
                 f" lab-sampled{where} (samples {span}): too few to judge.")
         if limited_hits:
             names = and_list([r["name"] for r in limited_hits])
+            hits = and_list([f"{r['above']} over the {r['name']} limit "
+                             f"({r['limit']})" for r in limited_hits])
+            summary = (f"Only {plural(n, 'well')} in "
+                       f"{which or 'nearby aquifers'} "
+                       f"{'was' if n == 1 else 'were'} lab-sampled{where} "
+                       f"(samples {span}), too few to judge: {hits}.")
             return {"status": "check", "level": "limited",
                     "headline": f"Limited data — test the water for {names}.",
-                    "details": [base] + [over(r) for r in limited_hits]
-                    + [test_all, caveat] + context,
+                    "details": [summary, test_all, caveat] + context,
                     "todo": (f"Test the water for {names}",
                              "Limited data: " + over(limited_hits[0])
                              + " Test any well before closing.", LAB)}

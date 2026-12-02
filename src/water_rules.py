@@ -72,9 +72,8 @@ def yield_shortfall(median_gpm, cfg=None):
     low, high = rule("yield.household_need_gpm", cfg)
     if median_gpm >= low:
         return None
-    return (f"Low yield: nearby wells typically produce about "
-            f"{max(median_gpm, 0):,.0f} gallons a minute, below the "
-            f"{low:g}–{high:g} a home needs. Plan on a storage tank "
+    return (f"That's below the {low:g}–{high:g} gallons a minute a home "
+            "needs. Plan on a storage tank "
             "(a few hundred gallons or more) filled slowly between uses, "
             "ask a driller whether a deeper well would produce more, and "
             "get a yield test on any existing well before closing.")

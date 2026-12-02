@@ -147,6 +147,18 @@ def provider_name(name):
     return re.sub(r"\s+", " ", name).rstrip(",")
 
 
+CORPORATE_SUFFIX = re.compile(
+    r"(,?\s+(Inc\.?|LLC|L\.?P\.?|Corp\.?|Corporation|Company|Co\.))+$",
+    re.IGNORECASE)
+
+
+def short_provider(name):
+    """'Oncor Electric Delivery Company LLC' -> 'Oncor Electric Delivery',
+    for headlines; the full name stays in the card details."""
+    full = provider_name(name)
+    return CORPORATE_SUFFIX.sub("", full).strip() or full
+
+
 def describe_provider(p):
     kind = {"cooperative": "co-op", "investor-owned": "investor-owned",
             "municipal": "city-owned"}.get(p.get("type"), "utility")
@@ -287,12 +299,16 @@ def utilities_answer(checks, answer):
         names = [f"{provider_name(p['name'])} ({describe_provider(p)})"
                  + (f", {p['phone']}" if p.get("phone") else "")
                  for p in electric]
+        short = [short_provider(p["name"]) for p in electric]
         if len(electric) == 1:
-            headline = f"Electric service: {provider_name(electric[0]['name'])}"
+            headline = f"Electric service: {short[0]}"
             lines.append(f"Provider: {names[0]}.")
+        elif len(electric) == 2:
+            headline = f"Electric service: {short[0]} or {short[1]}"
         else:
-            headline = ("Electric service available (two or more utilities "
-                        "mapped)")
+            headline = (f"Electric service: {len(electric)} providers map "
+                        "here")
+        if len(electric) > 1:
             lines.append(
                 "Mapped providers: " + "; ".join(names[:4]) + ". "
                 + ("Where service areas overlap, more than one utility may "
