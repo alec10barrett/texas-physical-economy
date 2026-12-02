@@ -34,6 +34,7 @@ Sources (all public, no key):
 import json
 import math
 import time
+from pathlib import Path
 
 import requests
 
@@ -63,6 +64,21 @@ WILDFIRE = ("https://imagery.geoplatform.gov/iipp/rest/services/"
 # A parcel line usually sits at the edge of the road right-of-way, so the
 # road centerline is 10-30 m away for county roads and streets.
 FRONTAGE_M = 30
+# TxDOT republishes the road layer monthly, and mid-reload it can hold a
+# fraction of its roads (2026-12-02: 57,000 segments, 6,271 in Harris).
+# A half-empty layer would read as "possibly landlocked", so the road
+# check refuses to answer when the layer has fewer than this share of the
+# most segments we've seen. Assumption, not a published figure.
+ROAD_LAYER_MIN_SHARE = 0.8
+ROAD_LAYER_GROWTH = 0.02
+ROAD_LAYER_CHECK_S = 3600
+ROAD_LAYER_STATE = (Path(__file__).resolve().parents[2]
+                    / "data/processed/land_context/road_layer.json")
+_road_layer = {"checked": 0.0, "count": None}
+
+
+class RoadMapIncomplete(RuntimeError):
+    """TxDOT's road layer looks partly loaded; don't trust a "no road"."""
 ROAD_SEARCH_M = 1500
 # Tex. Loc. Gov't Code §42.021: ETJ reach by city population.
 ETJ_MILES = [(100_000, 5.0), (50_000, 3.5), (25_000, 2.0), (5_000, 1.0),
@@ -144,6 +160,38 @@ def _path_to_tract_m(paths, lat, lon, rings):
     return best
 
 
+def road_layer_count(timeout=20):
+    """Segments in the TxDOT road layer, checked at most once an hour."""
+    now = time.time()
+    if _road_layer["count"] is None or \
+            now - _road_layer["checked"] > ROAD_LAYER_CHECK_S:
+        data = _query(ROADS, {"where": "1=1", "returnCountOnly": "true"},
+                      timeout)
+        _road_layer.update(checked=now, count=int(data["count"]))
+    return _road_layer["count"]
+
+
+def road_layer_ok(count, state_path=ROAD_LAYER_STATE):
+    """False while the layer looks partly loaded: well below the most
+    segments seen before, or still growing since the last check (TxDOT
+    loads a republished layer over hours; a finished one doesn't grow
+    2% between checks). Updates the stored state.
+    With no history yet, trusts the layer."""
+    try:
+        state = json.loads(Path(state_path).read_text())
+    except (OSError, ValueError):
+        state = {}
+    seen, last = state.get("max_count", 0), state.get("last_count")
+    growing = last is not None and count > last * (1 + ROAD_LAYER_GROWTH)
+    try:
+        Path(state_path).parent.mkdir(parents=True, exist_ok=True)
+        Path(state_path).write_text(json.dumps(
+            {"max_count": max(seen, count), "last_count": count}))
+    except OSError:
+        pass
+    return not growing and count >= ROAD_LAYER_MIN_SHARE * seen
+
+
 def road_access(lat, lon, rings=None, timeout=20):
     """Public roads touching the tract, else the nearest one. Frontage is
     the map server's own 30 m buffer test. Also returns the nearby road
@@ -176,6 +224,12 @@ def road_access(lat, lon, rings=None, timeout=20):
     if fronting:
         return {**result, "fronts_road": True, "roads": fronting[:4],
                 "nearest_m": 0.0}
+    # A "no frontage" answer is only as good as the layer: refuse it while
+    # TxDOT is mid-reload. (Raised, so callers don't cache it.)
+    if not road_layer_ok(road_layer_count(timeout)):
+        raise RoadMapIncomplete(
+            "TxDOT's road map is being updated and looks incomplete, so "
+            "road access wasn't checked. Try again later.")
     return {**result, "fronts_road": False,
             "roads": [roads[0][1]] if roads else [],
             "nearest_m": roads[0][0] if roads else None}

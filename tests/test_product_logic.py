@@ -212,3 +212,16 @@ def test_gwdb_publication_date_read_from_manifest(tmp_path):
         "Sat, 28 Nov 2026 03:02:48 GMT (text files dated 2026-11-27 21:00; "
         "page says updated nightly)")}))
     assert land_check._gwdb_published(path) == "2026-11-27"
+
+
+def test_road_layer_mid_reload_is_not_trusted(tmp_path):
+    """A half-loaded TxDOT road layer must not read as 'landlocked'."""
+    from matching import land_context as lc
+    state = tmp_path / "road_layer.json"
+    assert lc.road_layer_ok(300_000, state)          # no history: trust
+    assert lc.road_layer_ok(300_500, state)          # stable
+    assert not lc.road_layer_ok(57_000, state)       # dropped: reloading
+    assert not lc.road_layer_ok(74_603, state)       # still growing
+    assert not lc.road_layer_ok(200_000, state)      # growing, below 80%
+    assert not lc.road_layer_ok(300_000, state)      # last jump
+    assert lc.road_layer_ok(300_000, state)          # stable again
