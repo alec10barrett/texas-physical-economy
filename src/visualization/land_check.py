@@ -1226,8 +1226,6 @@ def tract_summary(R, facts, in_title=False):
         parts.append(f"parcel {parcel['parcel_id']}")
     if R["county"] and not in_title:
         parts.append(f"{R['county']} County")
-    if parcel and parcel.get("owner_type"):
-        parts.append(f"{parcel['owner_type'].lower()} owner")
     regulation = facts.get("regulation") or {}
     aquifers = regulation.get("majors") or regulation.get("minors") or []
     if aquifers:
@@ -1381,7 +1379,6 @@ def summary_rows(R, facts, checks):
          if R["parcel_acres"] else
          (f"{R['inputs']['acres']:,.2f} acres (entered)"
           if R["inputs"]["acres"] else "unknown")),
-        ("Owner type", parcel.get("owner_type") or "—"),
         ("Appraisal", (parcel.get("appraisal_district") or "—").title()),
         ("Aquifer", aquifers[0] if aquifers else "none mapped"),
         ("Groundwater district", R["district_name"] or "none"),

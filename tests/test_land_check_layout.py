@@ -35,6 +35,21 @@ def test_no_lone_card_in_a_row():
     assert lc.grid_class(4) == "c2" and lc.grid_class(3) == "c3"
 
 
+def _tract_R():
+    return {"parcel": {"parcel_id": "49628", "owner_type": "Individual",
+                       "appraisal_district": "BURNET APPRAISAL DISTRICT"},
+            "parcel_acres": 5.1, "county": "Burnet",
+            "district_name": "Central Texas GCD", "lat": 30.8, "lon": -98.3,
+            "inputs": {"acres": None}}
+
+
+def test_owner_type_is_not_shown():
+    R = _tract_R()
+    assert "owner" not in lc.tract_summary(R, {}).lower()
+    rows = dict(lc.summary_rows(R, {}, {}))
+    assert not any("owner" in k.lower() for k in rows)
+
+
 def test_short_provider_drops_corporate_suffix():
     assert short_provider("Oncor Electric Delivery Company LLC") == \
         "Oncor Electric Delivery"
