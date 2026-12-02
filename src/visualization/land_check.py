@@ -1302,6 +1302,9 @@ def render_costs(v):
            f"<b>{_range(*annual)}/yr</b></div>"
            + cost_rows_html(cost["annual"], per_year=True)
            if annual else "")
+        + "".join(f"<div class='lc-d' style='margin-top:8px'><b>Not "
+                  f"priced</b> · {html.escape(text)}</div>"
+                  for text in cost.get("not_priced") or [])
         + f"<div class='lc-src'>{html.escape(COST_NOTE)} Tap a line for "
         "what it's based on.</div></div>", unsafe_allow_html=True)
 

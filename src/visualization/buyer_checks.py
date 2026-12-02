@@ -321,8 +321,12 @@ def utilities_answer(checks, answer):
             lines.append("In ERCOT's competitive areas the investor-owned "
                          "utility owns the wires and you choose a retail "
                          "electric provider.")
-        lines.append("A line extension to a building site can cost thousands "
-                      "of dollars; ask the provider for a quote.")
+        # Must agree with the cost estimate's electric line (src/costs).
+        lines.append("The cost estimate covers a line from the road to the "
+                     "house site, assuming the provider's lines run along "
+                     "the road. If it has to extend its lines to reach the "
+                     "tract, that's extra and not priced: ask the provider "
+                     "for a quote.")
         if puc:
             lines.append("The PUC calls these maps unofficial (its official "
                          "maps are on file by county), so confirm with the "

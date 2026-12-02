@@ -265,6 +265,8 @@ def build_pdf(report):
                         f"{_money(cost['annual_total'][1])}/yr**",
                         st["body"]))
         story.append(_cost_table(cost["annual"], st, per_year=True))
+    for text in cost.get("not_priced") or []:
+        story.append(_p(f"**Not priced:** {text}", st["small"]))
     story.append(_p(report.get("cost_note", ""), st["small"]))
 
     story.append(PageBreak())

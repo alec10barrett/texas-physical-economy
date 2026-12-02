@@ -89,8 +89,9 @@ We price a power line from the road to the building spot, using the same
 route as the driveway, plus typical co-op new-service fees.
 
 This stays Low confidence. Utilities don't publish where their
-neighborhood lines run, so the nearest line may not be along the road. Ask
-the provider for a quote.
+neighborhood lines run, so the nearest line may not be along the road. If
+the provider has to extend its lines to reach the tract, that cost is
+listed as "not priced" rather than guessed. Ask the provider for a quote.
 
 ## Driveway {#driveway}
 

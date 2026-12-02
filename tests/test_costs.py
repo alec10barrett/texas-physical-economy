@@ -29,6 +29,25 @@ def items(result):
     return {i.key: i for i in result["items"]}
 
 
+# ---- electric: the cost line and the Power card tell the same story
+
+def test_line_extension_is_listed_not_priced_and_card_agrees():
+    import buyer_checks
+    result = est.estimate_homesite_costs(site())
+    line = items(result)["electric"]
+    assert line.label == "Electric: line from the road"
+    assert "not priced here" in line.based_on
+    assert any(t.startswith("Power line extension:")
+               for t in result["not_priced"])
+    card = buyer_checks.utilities_answer(
+        {"electric": [{"name": "PEDERNALES ELECTRIC COOP",
+                       "type": "cooperative", "source": "puc"}]},
+        lambda q, s, h, d, sources=None: {"details": d})
+    text = " ".join(card["details"])
+    assert "thousands" not in text      # no unpriced figure that the
+    assert "not priced" in text         # cost line contradicts
+
+
 # ---- config: every default sourced, no silent numbers
 
 def test_config_every_entry_has_source_and_basis():
