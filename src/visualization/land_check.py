@@ -21,6 +21,7 @@ import buyer_checks
 import edwards
 import features
 import pdf_report
+import plan as plans
 import usage
 import water_rules
 import feasibility as fz
@@ -445,8 +446,11 @@ def land_risks_answer(R):
         headline = named[0].upper() + named[1:] + "."
     # What the headline names comes first, so the card never hides it
     # under "More".
-    return _answer(q, worst, headline, lead + lines,
+    card = _answer(q, worst, headline, lead + lines,
                    tab="Flood, slopes & pipelines")
+    # One line per issue the headline names stays visible (up to 3).
+    card["shown"] = min(3, max(SHOWN_DETAILS, len(lead)))
+    return card
 
 
 def minerals_answer(facts, R):
@@ -980,11 +984,14 @@ def failed_lookups(R):
     return failed
 
 
-def verdict(answers, facts, R, checks):
+def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
+    """Overall rating (the same for every plan) with the risks and upside
+    ranked for the buyer's plan."""
     rated, counts = rating(answers, len(failed_lookups(R)))
-    return {"rating": rated, "counts": counts,
-            "risks": top_risks(answers),
-            "opportunities": opportunities(answers),
+    return {"rating": rated, "counts": counts, "plan": plan,
+            "risks": top_risks(answers, order=plans.risk_order(plan)),
+            "opportunities": opportunities(
+                answers, lambda a: plans.wanted_upside(a, plan)),
             "cost": homesite_costs(facts, R, checks),
             "acres_known": bool(R["parcel_acres"]
                                 or R["inputs"]["acres"])}
@@ -1091,19 +1098,8 @@ CARD_CSS = """
 </style>
 """
 
-SHOWN_DETAILS = 2  # details shown before "More" on a card
+SHOWN_DETAILS = 1  # details shown before "More" on a card
 
-SECTIONS = [
-    ("Water", ["Can I get water?", "Is the water safe to drink?",
-               "Will the water last?", "Edwards Aquifer rules?"]),
-    ("Building a home", ["Will it take a septic system?",
-                         "How many homesites could it hold?",
-                         "Is there road access?", "Power and internet?"]),
-    ("The land and the law", ["Flood, slopes, pipelines?",
-                              "City rules and property taxes?",
-                              "Oil, gas and mineral rights?",
-                              "Wildfire and protected species?"]),
-]
 TALLY_WORDS = {"problem": ("likely problem", "likely problems"),
                "check": ("to look into", "to look into"),
                "unknown": ("not enough data", "not enough data"),
@@ -1135,8 +1131,9 @@ def tally_text(statuses):
 def card_html(a):
     def para(d):
         return f"<p class='lc-d'>{_md_inline(d)}</p>"
-    shown = "".join(para(d) for d in a["details"][:SHOWN_DETAILS])
-    rest = a["details"][SHOWN_DETAILS:]
+    keep = a.get("shown", SHOWN_DETAILS)
+    shown = "".join(para(d) for d in a["details"][:keep])
+    rest = a["details"][keep:]
     more = (f"<details class='lc-more'><summary>More ({len(rest)})"
             f"</summary>{''.join(para(d) for d in rest)}</details>"
             if rest else "")
@@ -1157,11 +1154,11 @@ def card_html(a):
             + "</div>")
 
 
-def group_answers(answers):
-    """[(section title, [answers])] in SECTIONS order; anything not listed
-    joins the last section."""
+def group_answers(answers, plan=plans.DEFAULT_PLAN):
+    """[(section title, [answers])] in the plan's section order; anything
+    not listed joins the last section."""
     placed, groups = set(), []
-    for title, questions in SECTIONS:
+    for title, questions in plans.sections(plan):
         cards = [a for q in questions for a in answers if a["question"] == q]
         placed.update(id(a) for a in cards)
         groups.append([title, cards])
@@ -1174,9 +1171,9 @@ def grid_class(n):
     return "c2" if n in (2, 4) else "c3"
 
 
-def render_cards(answers):
+def render_cards(answers, plan=plans.DEFAULT_PLAN):
     out = [CARD_CSS]
-    for title, cards in group_answers(answers):
+    for title, cards in group_answers(answers, plan):
         out.append(f"<div class='lc-section'><h4>{html.escape(title)}</h4>"
                    f"<span class='lc-tally'>"
                    f"{tally_text([a['status'] for a in cards])}</span></div>"
@@ -1210,48 +1207,167 @@ def cost_rows_html(items, per_year=False):
         for i in items)
 
 
-def key_stats(facts, R, v):
-    """The four numbers a buyer asks first: (label, value, note)."""
-    stats = []
-    if R["lots_ready"]:
-        private = R["private"]
-        n = private["max_lots"]
-        low = min((R.get("private_low") or {}).get("max_lots", n), n)
-        value = (f"{low:,}–{n:,}" if low < n else f"{n:,}") if n else "None"
-        note = (f"on wells & septic, {private['lot_acres']:,.1f}-acre lots"
-                if n else "too small for well & septic")
-        if n and R["district_name"] and not R["district"]:
-            note += "; may be high (district's well rules not in our data)"
-        stats.append(("Homesites", value, note))
-    else:
-        stats.append(("Homesites", "?", "enter acreage below"))
+def _tile_lots(facts, R, v):
+    if not R["lots_ready"]:
+        return ("Homesites", "?", "enter acreage below")
+    private = R["private"]
+    n = private["max_lots"]
+    low = min((R.get("private_low") or {}).get("max_lots", n), n)
+    value = (f"{low:,}–{n:,}" if low < n else f"{n:,}") if n else "None"
+    note = (f"on wells & septic, {private['lot_acres']:,.1f}-acre lots"
+            if n else "too small for well & septic")
+    if n and R["district_name"] and not R["district"]:
+        note += "; may be high (district's well rules not in our data)"
+    return ("Homesites", value, note)
+
+
+def _tile_cost(facts, R, v):
     cost = v["cost"]
-    stats.append(("Cost to make buildable", f"~{_money(cost['typical'])}",
-                  f"likely {_range(cost['p10'], cost['p90'])}, "
-                  + ("if you build a new home (buildings already on record)"
-                     if cost.get("existing_buildings") else "one homesite")))
+    split = v.get("plan") == "split"
+    existing = cost.get("existing_buildings")
+    return ("Cost per lot (buyer's)" if split else "Cost to make buildable",
+            f"~{_money(cost['typical'])}",
+            f"likely {_range(cost['p10'], cost['p90'])}, "
+            + ("to build one home on a lot" if split else
+               "if you build a new home (buildings already on record)"
+               if existing else "one homesite"))
+
+
+def _tile_water(facts, R, v):
     systems = ((facts.get("regulation") or {}).get("systems")
                or (R["utility"] or {}).get("inside") or [])
     if systems:
-        stats.append(("Water", "Public system",
-                      utility_name(systems[0])))
-    elif facts.get("yield_gpm") and facts["reports"] >= 10:
-        stats.append(("Well yield", f"{facts['yield_gpm']:,.0f} gpm",
-                      f"typical of {plural(facts['reports'], 'nearby well')}"
-                      f", ~{facts['depth_ft']:,.0f} ft deep"))
-    else:
-        stats.append(("Water", "Unclear", "too few nearby wells"))
+        return ("Water", "Public system", utility_name(systems[0]))
+    if facts.get("yield_gpm") and facts["reports"] >= 10:
+        return ("Well yield", f"{facts['yield_gpm']:,.0f} gpm",
+                f"typical of {plural(facts['reports'], 'nearby well')}"
+                f", ~{facts['depth_ft']:,.0f} ft deep")
+    return ("Water", "Unclear", "too few nearby wells")
+
+
+def _tile_flood(facts, R, v):
     flood = R.get("flood") or {}
     if not R["parcel"] or flood.get("error") or not flood:
-        stats.append(("Flood", "Not checked", "no tract outline or no reply"))
-    elif not flood.get("mapped"):
-        stats.append(("Flood", "Unmapped", "no FEMA map; ask the county"))
-    else:
-        share = flood.get("sfha_share", 0)
-        stats.append(("Flood", f"{share:.0%}" if share else "Outside",
-                      "in the 100-year floodplain" if share else
-                      "FEMA's 100-year floodplain"))
-    return stats
+        return ("Flood", "Not checked", "no tract outline or no reply")
+    if not flood.get("mapped"):
+        return ("Flood", "Unmapped", "no FEMA map; ask the county")
+    share = flood.get("sfha_share", 0)
+    return ("Flood", f"{share:.0%}" if share else "Outside",
+            "in the 100-year floodplain" if share else
+            "FEMA's 100-year floodplain")
+
+
+def _tile_septic(facts, R, v):
+    soils = R.get("soils")
+    if not soils:
+        return ("Septic", "Not checked", "no soil ratings for this tract")
+    summary = soils["summary"]
+    very = summary.get("Very limited", 0)
+    if very >= 0.5:
+        return ("Septic", "Engineered likely",
+                f"{very:.0%} of the soil is poor for a basic drain field")
+    ok = summary.get("Not limited", 0) + summary.get("Somewhat limited", 0)
+    return ("Septic", "Workable",
+            f"{ok:.0%} of the soil is fair or good for a drain field")
+
+
+def _tile_access(facts, R, v):
+    road = (R.get("checks") or {}).get("road")
+    if not road or road.get("error"):
+        return ("Road access", "Not checked", "TxDOT road map unavailable")
+    if road.get("fronts_road"):
+        return ("Road access", "Fronts a road",
+                ", ".join(road.get("roads") or [])[:60])
+    if road.get("nearest_m") is None:
+        return ("Road access", "None nearby",
+                "no public road within about a mile")
+    return ("Road access", "No frontage",
+            f"nearest road {road['nearest_m'] * 3.281:,.0f} ft away")
+
+
+def _tile_frontage(facts, R, v):
+    f = R.get("frontage")
+    if not f:
+        return ("Lots on the road", "—", "road check didn't run")
+    if f["total_ft"] < 1:
+        return ("Lots on the road", "None", "no mapped road frontage")
+    fewest, most = f["lots_fewest"], f["lots_most"]
+    value = f"{fewest:,}–{most:,}" if fewest != most else f"{most:,}"
+    return ("Lots on the road", value,
+            f"along {f['total_ft']:,.0f} ft of road, without new roads")
+
+
+def _tile_district(facts, R, v):
+    name = R["district_name"]
+    if not name:
+        return ("Groundwater district", "None",
+                "no district well permits apply")
+    if R["district"]:
+        return ("Groundwater district", "Rules loaded", name)
+    return ("Groundwater district", "Rules missing",
+            f"{name}: not in our data, so lot counts may be high")
+
+
+def _value_text(amount):
+    """$10,003,270 -> '$10.0M'; smaller amounts as '$687k'."""
+    if amount >= 1_000_000:
+        return f"${amount / 1_000_000:,.1f}M"
+    return _money(amount)
+
+
+def _tile_value(facts, R, v):
+    parcel = R["parcel"] or {}
+    market, land = parcel.get("market_value"), parcel.get("land_value")
+    acres = R["parcel_acres"]
+    if not market and not land:
+        return ("Appraised value", "—", "no appraisal record here")
+    note = "appraisal district's market value"
+    if land and acres:
+        note = (f"land {_value_text(land)}, about "
+                f"{_value_text(land / acres)} an acre")
+    elif land:
+        note = f"land {_value_text(land)}"
+    return ("Appraised value", _value_text(market or land), note)
+
+
+def _tile_minerals(facts, R, v):
+    oil_gas = facts.get("oil_gas")
+    if not oil_gas:
+        return ("Oil & gas", "Not checked", "Railroad Commission data "
+                "didn't load")
+    counts = oil_gas["counts"]
+    active = (counts.get("Oil or gas (incl. shut-in)", 0)
+              + counts.get("Permitted location", 0))
+    injection = counts.get("Injection / disposal", 0)
+    constraints = R.get("constraints") or {}
+    under = (constraints.get("horizontal_under") or 0
+             if not constraints.get("error") else 0)
+    miles = oil_gas["miles"]
+    if active or injection or under:
+        what = []
+        if active:
+            what.append(plural(active, "active well"))
+        if injection:
+            what.append(plural(injection, "disposal well"))
+        if under:
+            what.append("a well path under the tract")
+        return ("Oil & gas", "Active nearby",
+                f"{', '.join(what)} within {miles:.0f} mi")
+    return ("Oil & gas", "Quiet", f"no active wells within {miles:.0f} mi")
+
+
+TILES = {"lots": _tile_lots, "cost": _tile_cost, "water": _tile_water,
+         "flood": _tile_flood, "septic": _tile_septic,
+         "access": _tile_access, "frontage": _tile_frontage,
+         "district": _tile_district, "value": _tile_value,
+         "minerals": _tile_minerals}
+
+
+def key_stats(facts, R, v):
+    """The four numbers that lead the report for the buyer's plan:
+    (label, value, note)."""
+    plan = v.get("plan", plans.DEFAULT_PLAN)
+    return [TILES[name](facts, R, v) for name in plans.get(plan)["tiles"]]
 
 
 def radius_note(radius):
@@ -1295,6 +1411,7 @@ def render_verdict(v, facts, R, answers):
 
 def render_costs(v):
     cost = v["cost"]
+    plan = plans.get(v.get("plan"))
     annual = cost["annual_total"]
     acres_note = ("" if v["acres_known"] else
                   "<div class='lc-d'>Tract size unknown: enter acreage below "
@@ -1302,8 +1419,7 @@ def render_costs(v):
     existing = cost.get("existing_buildings")
     st.markdown(
         CARD_CSS + "<div class='lc-costbox'>"
-        "<div class='lc-q'>Cost to make it buildable (one homesite"
-        + (", if you build a new home" if existing else "") + ")</div>"
+        f"<div class='lc-q'>{html.escape(plan['cost_title_existing'] if existing else plan['cost_title'])}</div>"
         + (f"<div class='lc-d'><b>{html.escape(existing.split(':')[0])}"
            f"</b>:{html.escape(existing.split(':', 1)[1])}</div>"
            if existing else "") +
@@ -1313,14 +1429,18 @@ def render_costs(v):
         f"<span class='lc-conf' title='{cost['confidence']} confidence'>"
         f"{CONFIDENCE_ICON[cost['confidence']]} {cost['confidence']}"
         "</span></div>" + acres_note
+        + (f"<div class='lc-d'>Every year: <b>{_range(*annual)}/yr</b>"
+           "</div>" if annual else "")
+        + f"<details class='lc-more'><summary>See the "
+          f"{len(cost['items']) + len(cost['annual'] if annual else [])} "
+          "cost lines</summary>"
         + cost_rows_html(cost["items"])
-        + (f"<div class='lc-q' style='margin-top:12px'>Every year · "
-           f"<b>{_range(*annual)}/yr</b></div>"
-           + cost_rows_html(cost["annual"], per_year=True)
-           if annual else "")
+        + (cost_rows_html(cost["annual"], per_year=True) if annual else "")
+        + "</details>"
         + "".join(f"<div class='lc-d' style='margin-top:8px'><b>Not "
                   f"priced</b> · {html.escape(text)}</div>"
-                  for text in cost.get("not_priced") or [])
+                  for text in (cost.get("not_priced") or [])
+                  + plan["cost_not_priced"])
         + f"<div class='lc-src'>{html.escape(COST_NOTE)} Tap a line for "
         "what it's based on.</div></div>", unsafe_allow_html=True)
 
@@ -1363,7 +1483,8 @@ def render_acreage_prompt(R):
             key=fzp.acres_key(R["lat"], R["lon"]))
 
 
-def render_overview(facts, R, N, answers, items, site_label, checks):
+def render_overview(facts, R, N, answers, items, site_label, checks,
+                    plan=plans.DEFAULT_PLAN):
     lat, lon = R["lat"], R["lon"]
     coords = f"{lat:.4f}, {lon:.4f}"
     in_title = False
@@ -1395,16 +1516,16 @@ def render_overview(facts, R, N, answers, items, site_label, checks):
         st.info(st.session_state["_lc_asof_note"])
     gw.render_candidate_prompt("land")
 
-    v = verdict(answers, facts, R, checks)
+    v = verdict(answers, facts, R, checks, plan)
     render_verdict(v, facts, R, answers)
     map_col, cost_col = st.columns([1, 1], gap="medium")
     with map_col:
-        fzp.render_map(R, height=460)
+        fzp.render_map(R, height=360)
     with cost_col:
         render_costs(v)
     if not R["parcel_acres"]:
         render_acreage_prompt(R)
-    render_cards(answers)
+    render_cards(answers, plan)
 
     st.markdown("#### Before you buy")
     st.caption("Built from the findings above. Tick them off as you go.")
@@ -1415,9 +1536,9 @@ def render_overview(facts, R, N, answers, items, site_label, checks):
             st.caption(f"Who: {who}")
 
 
-def key_fields(facts, R, answers):
+def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN):
     """One flat row per tract: what batch CSVs and comparisons show."""
-    v = verdict(answers, facts, R, R.get("checks") or {})
+    v = verdict(answers, facts, R, R.get("checks") or {}, plan)
     by_q = {a["question"]: a for a in answers}
     parcel = R["parcel"] or {}
     systems = ((facts.get("regulation") or {}).get("systems")
@@ -1427,6 +1548,7 @@ def key_fields(facts, R, answers):
     road = (R.get("checks") or {}).get("road") or {}
     flood = R["flood"] or {}
     row = {
+        "planned_use": plans.label(plan),
         "overall": STATUS[v["rating"][0]][1],
         "overall_detail": v["rating"][1],
         "county": R["county"],
@@ -1506,7 +1628,7 @@ def summary_rows(R, facts, checks):
 
 
 def report_payload(facts, R, answers, items, site_label, prepared_by=None,
-                   logo_bytes=None):
+                   logo_bytes=None, plan=plans.DEFAULT_PLAN):
     lat, lon = R["lat"], R["lon"]
     parcel = R["parcel"] or {}
     checks = R.get("checks") or {}
@@ -1514,9 +1636,11 @@ def report_payload(facts, R, answers, items, site_label, prepared_by=None,
         "title": site_label or f"{lat:.4f}, {lon:.4f}",
         "lat": lat, "lon": lon, "rings": parcel.get("rings"),
         "flood_rings": (R["flood"] or {}).get("flood_rings"),
-        "summary_rows": summary_rows(R, facts, checks),
-        "verdict": verdict(answers, facts, R, checks),
-        "answers": answers, "checklist": items,
+        "summary_rows": ([("Planned use", plans.label(plan))]
+                         + summary_rows(R, facts, checks)),
+        "verdict": verdict(answers, facts, R, checks, plan),
+        "answers": plans.ordered_answers(answers, plan),
+        "checklist": items,
         "prepared_by": prepared_by, "logo_bytes": logo_bytes,
         "data_as_of": (data_dates().get("wells_through")
                        or data_dates().get("wells")),
@@ -1533,7 +1657,8 @@ def _log_pdf(county, branded):
         usage.save_email(st.session_state.get("lc_email"), county)
 
 
-def render_report_download(facts, R, answers, items, site_label):
+def render_report_download(facts, R, answers, items, site_label,
+                           plan=plans.DEFAULT_PLAN):
     st.markdown("#### Land report (PDF)")
     if not features.allowed("pdf_report"):
         st.info("The full PDF report is part of the paid plan.")
@@ -1557,7 +1682,7 @@ def render_report_download(facts, R, answers, items, site_label):
         payload = report_payload(
             facts, R, answers, items, site_label,
             (prepared_by or "").strip() or None,
-            logo.getvalue() if logo else None)
+            logo.getvalue() if logo else None, plan)
         # One click: the PDF is built when the button is pressed (a
         # callable runs on its own thread, so no Streamlit calls inside).
         st.download_button(
@@ -1671,7 +1796,7 @@ def measure_frontage(R, checks):
 
 
 def evaluate_site(wells, lat, lon, radius=5, year_range=(2001, 2100),
-                  supply_only=True):
+                  supply_only=True, plan=plans.DEFAULT_PLAN):
     """Every fact, answer and checklist item for one site. No rendering, so
     batch mode and the regression tests use exactly what the page shows."""
     N = gw.nearby(wells, lat, lon, radius, year_range, supply_only)
@@ -1686,7 +1811,7 @@ def evaluate_site(wells, lat, lon, radius=5, year_range=(2001, 2100),
     R["homesite"] = find_homesite(R, checks)
     R["frontage"] = measure_frontage(R, checks)
     return (facts, R, N, all_answers(facts, R, checks),
-            checklist(facts, R, N, checks))
+            plans.order_checklist(checklist(facts, R, N, checks), plan))
 
 
 SKELETON = (CARD_CSS + "<div class='lc-grid'>" + "".join(
@@ -1870,6 +1995,31 @@ def render_area(wells, county):
     gw.render_area_map(sample, summary["center"])
 
 
+def _save_plan():
+    value = st.session_state.get("lc_plan")
+    if plans.valid(value):
+        st.session_state["_setting_lc_plan"] = value
+        usage.log("plan_selected", plan=value)
+
+
+def plan_control():
+    """"What are you planning?" picker. Land check and Batch & compare share
+    it (session key lc_plan, backed by _setting_lc_plan so a lost widget
+    state or a cleared choice can't change the report). Returns the plan
+    id."""
+    gw._pin_setting("lc_plan", plans.DEFAULT_PLAN, plans.valid)
+    st.segmented_control(
+        "What are you planning for this land?", list(plans.PLANS),
+        format_func=plans.label, key="lc_plan", on_change=_save_plan,
+        selection_mode="single",
+        help="The facts stay the same. The plan changes which four numbers "
+             "lead, how the risks and cards are ordered, the cost wording "
+             "and the checklist order.")
+    plan = st.session_state.get("_setting_lc_plan", plans.DEFAULT_PLAN)
+    st.caption(plans.get(plan)["blurb"])
+    return plan
+
+
 def render(advanced=None):
     wells, lith = gw.load_or_stop()
     gw._init_site()
@@ -1889,11 +2039,12 @@ def render(advanced=None):
         sync_url(page=PAGE_NAME, area=county)
         return
 
+    plan = plan_control()
     placeholder = st.empty()
     placeholder.markdown(SKELETON, unsafe_allow_html=True)
     try:
         facts, R, N, answers, items = evaluate_site(
-            wells, lat, lon, radius, year_range, supply_only)
+            wells, lat, lon, radius, year_range, supply_only, plan)
     except Exception as exc:
         placeholder.empty()
         usage.log("error", where="evaluate_site", kind=type(exc).__name__)
@@ -1903,12 +2054,13 @@ def render(advanced=None):
     placeholder.empty()
     site_label = gw.site_label_for(lat, lon)
     log_site(R, answers)
-    render_overview(facts, R, N, answers, items, site_label, R["checks"])
-    render_report_download(facts, R, answers, items, site_label)
+    render_overview(facts, R, N, answers, items, site_label, R["checks"],
+                    plan)
+    render_report_download(facts, R, answers, items, site_label, plan)
 
     st.divider()
     render_details(wells, lith, facts, R, N, lat, lon, radius, year_range)
-    sync_url(**permalink_params(R, radius))
+    sync_url(**permalink_params(R, radius, plan))
 
 
 # ---------------------------------------------------------
@@ -1919,10 +2071,12 @@ URL_INPUTS = {"acres": float, "lot": float, "flood": int, "ease": int,
               "hpw": int}
 
 
-def permalink_params(R, radius):
+def permalink_params(R, radius, plan=plans.DEFAULT_PLAN):
     ss = st.session_state
     params = {"page": PAGE_NAME, "lat": f"{R['lat']:.4f}",
               "lon": f"{R['lon']:.4f}", "radius": radius}
+    if plan != plans.DEFAULT_PLAN:
+        params["plan"] = plan
     acres = ss.get(fzp.acres_key(R["lat"], R["lon"]))
     if acres is not None and (not R["parcel_acres"]
                               or abs(acres - R["parcel_acres"]) > 1e-6):
@@ -1968,6 +2122,8 @@ def restore_from_url():
                 ss[key] = bool(value) if name == "flood" else value
             except ValueError:
                 pass
+    if plans.valid(query.get("plan")):
+        ss["_setting_lc_plan"] = query["plan"]
     as_of = data_dates().get("wells")
     if query.get("asof") and as_of and query["asof"] != as_of:
         ss["_lc_asof_note"] = (f"This link was made with data as of "

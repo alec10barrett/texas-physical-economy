@@ -15,7 +15,7 @@ def test_cards_group_into_sections_in_order():
                _a("Oil, gas and mineral rights?"), _a("Something new?")]
     groups = lc.group_answers(answers)
     assert [t for t, _ in groups] == ["Water", "Building a home",
-                                      "The land and the law"]
+                                      "Land, law and rights"]
     assert groups[-1][1][-1]["question"] == "Something new?"
 
 
@@ -27,7 +27,9 @@ def test_tally_reads_in_plain_words():
 
 def test_card_folds_extra_details_and_labels_status():
     out = lc.card_html(_a("Can I get water?", "check"))
-    assert "More (1)" in out and "Look into this" in out
+    assert "More (2)" in out and "Look into this" in out
+    assert "<p class='lc-d'>one</p>" in out
+    assert "<p class='lc-d'>two</p></details>" not in out
     assert "🟡" not in out
 
 
@@ -101,7 +103,7 @@ def test_land_card_puts_headline_issues_first():
          "homesite": {"found": True, "area_acres": 2.1}}
     card = lc.land_risks_answer(R)
     assert "steep ground (45% over 15% slope)" in card["headline"]
-    first_two = " ".join(card["details"][:lc.SHOWN_DETAILS])
+    first_two = " ".join(card["details"][:card["shown"]])
     assert "floodplain" in first_two
     assert "45% of the tract is steeper than 15% slope, mostly on the east" \
         in first_two

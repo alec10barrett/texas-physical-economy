@@ -147,6 +147,7 @@ render()
 |---|---|
 | Wording helpers (plurals, lists, period note) | `src/wording.py` |
 | Verdict: rating, risks, opportunities | `src/verdict.py` |
+| Buyer's plan (build / split / hold): tiles, ranking, card and checklist order | `src/plan.py`; `land_check.TILES`, `plan_control` |
 | County ("area") summary | `src/area_summary.py`; `land_check.render_area` |
 | Best building spot | `src/matching/homesite.py` (slope grid + flood + roads) |
 | Road frontage and lots without new roads | `src/matching/frontage.py`; `config/lots.yaml` |

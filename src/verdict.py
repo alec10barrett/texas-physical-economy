@@ -36,17 +36,21 @@ def risk_text(a):
             f"{a.get('risk_text') or a['headline']}")
 
 
-def top_risks(answers, n=3):
-    rank = {q: i for i, q in enumerate(RISK_ORDER)}
+def top_risks(answers, n=3, order=None):
+    """The flagged cards that matter most. order: question titles, most
+    important first (the plan's); default RISK_ORDER."""
+    rank = {q: i for i, q in enumerate(order or RISK_ORDER)}
     flagged = [a for a in answers if a["status"] in ("problem", "check")]
     flagged.sort(key=lambda a: (a["status"] != "problem",
                                 rank.get(a["question"], 99)))
     return flagged[:n]
 
 
-def opportunities(answers):
-    """Upside worth knowing (lot potential, public water), as text."""
-    return [a["opportunity"] for a in answers if a.get("opportunity")]
+def opportunities(answers, wanted=None):
+    """Upside worth knowing (lot potential, public water), as text. wanted:
+    a function that says whether a card's upside belongs (the plan's)."""
+    return [a["opportunity"] for a in answers
+            if a.get("opportunity") and (wanted is None or wanted(a))]
 
 
 def rating(answers, failed=0):

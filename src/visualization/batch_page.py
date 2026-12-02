@@ -309,7 +309,7 @@ def _remaining():
 
 
 def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None,
-              radius=None):
+              radius=None, plan=None):
     """Run the Land check on the rows marked Ready in `checks` (the
     preview() table), or just the row numbers in `only`.
 
@@ -321,6 +321,7 @@ def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None,
     radius in miles, the same for every row (default: the Land check
     default)."""
     radius = radius or gw.DEFAULT_RADIUS_MI
+    plan = plan or land_check.plans.DEFAULT_PLAN
     saved = st.session_state.setdefault("bc_rows", {})
     pdfs = st.session_state.setdefault("bc_pdf_files", {})
     cols = _columns(df)
@@ -349,14 +350,14 @@ def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None,
             if acres:
                 st.session_state[fzp.acres_key(lat, lon)] = acres
             facts, R, N, answers, items = land_check.evaluate_site(
-                wells, lat, lon, radius)
+                wells, lat, lon, radius, plan=plan)
             out.update({"location": where, "lat": lat, "lon": lon,
                         "radius_mi": radius,
-                        **land_check.key_fields(facts, R, answers),
+                        **land_check.key_fields(facts, R, answers, plan),
                         "error": None})
             if make_pdfs:
                 payload = land_check.report_payload(
-                    facts, R, answers, items, where)
+                    facts, R, answers, items, where, plan=plan)
                 name = re.sub(r"[^A-Za-z0-9]+", "_", label)[:40] or "tract"
                 pdfs[f"{i + 1:02d}_{name}.pdf"] = pdf_report.build_pdf(
                     payload)
@@ -438,6 +439,7 @@ def render():
         st.info("Batch mode is part of the paid plan.")
         return
     radius = gw.radius_setting()
+    plan = land_check.plan_control()
     st.download_button("Download a CSV template", TEMPLATE.encode(),
                        "land_check_template.csv", "text/csv")
     counties = available_counties()
@@ -470,7 +472,8 @@ def render():
         # A different file starts fresh; the same file keeps its results.
         source = hashlib.sha1(upload.getvalue()).hexdigest()
         if st.session_state.get("bc_source") != source:
-            for key in ("bc_rows", "bc_pdf_files", "bc_planned", "bc_radius"):
+            for key in ("bc_rows", "bc_pdf_files", "bc_planned", "bc_radius",
+                        "bc_plan"):
                 st.session_state.pop(key, None)
             st.session_state["bc_source"] = source
         checks = preview(df)
@@ -488,6 +491,7 @@ def render():
                 st.session_state["bc_pdf_files"] = {}
                 # One radius for the whole run; finishing it reuses it.
                 st.session_state["bc_radius"] = radius
+                st.session_state["bc_plan"] = plan
                 st.session_state["bc_planned"] = [
                     i + 1 for i in range(len(checks))
                     if checks.iloc[i]["status"] == READY]
@@ -499,6 +503,7 @@ def render():
             run_batch(df, make_pdfs, progress, checks,
                       only=set(remaining) if resume else None,
                       radius=st.session_state.get("bc_radius", radius),
+                      plan=st.session_state.get("bc_plan", plan),
                       on_row=lambda: live.dataframe(
                           results_frame(), hide_index=True, width="stretch"))
             progress.empty()

@@ -101,6 +101,13 @@ coordinates. You get an overall verdict with the biggest risks and a rough
 extra-cost range, then one card per buyer question, a "before you buy"
 checklist with contacts, and a PDF report.
 
+A picker asks what the buyer plans: **Build a home**, **Split into lots**
+or **Hold or invest** (`src/plan.py`). The plan changes which four numbers
+lead, how the risks, cards and checklist are ordered, and how the cost box
+is worded. It never changes the facts, a card's rating or the overall
+verdict. It travels in the share link (`plan=`), the PDF ("Planned use")
+and Batch & compare.
+
 The cards cover water, road access, homesites, septic, flood/slopes/pipelines,
 Edwards Aquifer, water quality, water levels, city/ETJ and taxes, power,
 wildfire and habitat, and minerals. **Batch & compare** runs up to 25 tracts

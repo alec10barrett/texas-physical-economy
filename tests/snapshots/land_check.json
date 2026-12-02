@@ -59,13 +59,12 @@
         "No deal-killers found, but 4 items to look into."
       ],
       "risks": [
-        "Homesites: Neches & Trinity Valleys GCD's well rules aren't in our dataset, so the lot count may be high.",
+        "Septic: Yes, but probably an engineered system, not a basic one.",
         "Land: Very steep ground (18% over 30% slope).",
-        "Septic: Yes, but probably an engineered system, not a basic one."
+        "Water levels: Water levels are falling here."
       ],
       "opportunities": [
-        "Public water: Norwood WSC serves this area, so you may not need a well",
-        "Room for about 57–81 homesites on wells and septic — about 2 along existing road frontage without new roads (rough count; Neches & Trinity Valleys GCD's well rules aren't in our data, so it may be high)"
+        "Public water: Norwood WSC serves this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -121,10 +120,10 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Call Norwood WSC about a water connection",
       "Call Neches & Trinity Valleys GCD",
       "Have a site evaluator test the soil for septic",
+      "Order a title search that covers the minerals",
       "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
@@ -189,9 +188,9 @@
         "No deal-killers found, but 5 items to look into."
       ],
       "risks": [
-        "Homesites: Set by Austin's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water quality: Test for dissolved solids (salty taste): some nearby wells exceed the limit."
+        "Water quality: Test for dissolved solids (salty taste): some nearby wells exceed the limit.",
+        "Water levels: Water levels are falling here."
       ],
       "opportunities": [
         "Public water: City of Austin Water & Wastewater serves this area, so you may not need a well"
@@ -250,10 +249,10 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Call City of Austin Water & Wastewater about a water connection",
       "Test the water for dissolved solids (salty taste)",
       "Have a site evaluator test the soil for septic",
+      "Order a title search that covers the minerals",
       "Ask the City of Austin what applies",
       "Get a boundary survey"
     ]
@@ -319,12 +318,10 @@
       ],
       "risks": [
         "Water supply: With a private well — no public water system serves this spot.",
-        "Land: 3% of the tract in the 100-year floodplain and steep ground (46% over 15% slope).",
-        "Septic: Yes, but probably an engineered system, not a basic one."
+        "Septic: Yes, but probably an engineered system, not a basic one.",
+        "Land: 3% of the tract in the 100-year floodplain and steep ground (46% over 15% slope)."
       ],
-      "opportunities": [
-        "Room for about 1–2 homesites on wells and septic (rough count; see Lots & water systems)"
-      ]
+      "opportunities": []
     },
     "cost": {
       "headline": [
@@ -384,11 +381,11 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Ask a local well driller what they'd expect here",
       "Call Central Texas GCD",
       "Have a site evaluator test the soil for septic",
       "Check the floodplain with the county",
+      "Order a title search that covers the minerals",
       "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
@@ -457,8 +454,8 @@
         "No deal-killers found, but 6 items to look into."
       ],
       "risks": [
-        "Homesites: Too small for its own well and septic, but it could work on public water.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
+        "Water quality: Test for dissolved solids (salty taste): some nearby wells exceed the limit.",
         "Edwards Aquifer: Over the Edwards Aquifer recharge zone: extra TCEQ rules for building and septic."
       ],
       "opportunities": [
@@ -518,12 +515,12 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Call City of Georgetown about a water connection",
       "Test the water for dissolved solids (salty taste)",
-      "Ask whether you'll need an Edwards Aquifer protection plan",
       "Have a site evaluator test the soil for septic",
+      "Order a title search that covers the minerals",
       "Ask the City of Georgetown what applies",
+      "Ask whether you'll need an Edwards Aquifer protection plan",
       "Get a boundary survey"
     ]
   },
@@ -588,8 +585,8 @@
       ],
       "risks": [
         "Land: 95% of the tract in the 100-year floodplain (some floodway).",
-        "Homesites: Set by Seguin's zoning.",
-        "Septic: Yes, but probably an engineered system, not a basic one."
+        "Septic: Yes, but probably an engineered system, not a basic one.",
+        "Water levels: Water levels are slipping: small typical change, but most wells declined."
       ],
       "opportunities": [
         "Public water: City of Seguin serves this area, so you may not need a well"
@@ -653,13 +650,13 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Call City of Seguin about a water connection",
       "Call Guadalupe County GCD",
       "Have a site evaluator test the soil for septic",
       "Check the floodplain with the county",
-      "If you plan to split it, ask the county about platting",
+      "Order a title search that covers the minerals",
       "Ask the City of Seguin what applies",
+      "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
   },
@@ -787,9 +784,9 @@
     },
     "checklist": [
       "Confirm legal access before anything else",
-      "Order a title search that covers the minerals",
       "Ask a local well driller what they'd expect here",
       "Have a site evaluator test the soil for septic",
+      "Order a title search that covers the minerals",
       "Get a boundary survey"
     ]
   },
@@ -857,9 +854,7 @@
         "Water supply: With a private well — no public water system serves this spot.",
         "Land: Flood risk is unmapped, 2 pipelines cross it and oil or gas well paths run under it."
       ],
-      "opportunities": [
-        "Room for about 19–22 homesites on wells and septic — about 8 along existing road frontage without new roads (rough count; see Lots & water systems)"
-      ]
+      "opportunities": []
     },
     "cost": {
       "headline": [
@@ -919,14 +914,14 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
-      "Get copies of the pipeline easements",
       "Ask a local well driller what they'd expect here",
       "Test the water for dissolved solids (salty taste), arsenic and nitrate",
       "Have a site evaluator test the soil for septic",
       "Check the floodplain with the county",
-      "If you plan to split it, ask the county about platting",
+      "Get copies of the pipeline easements",
+      "Order a title search that covers the minerals",
       "Ask the City of Midland what applies",
+      "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
   },
@@ -991,8 +986,8 @@
       ],
       "risks": [
         "Land: 100% of the tract in the 100-year floodplain.",
-        "Homesites: Set by Galveston's zoning.",
-        "Septic: Yes, but probably an engineered system, not a basic one."
+        "Septic: Yes, but probably an engineered system, not a basic one.",
+        "Water quality: Limited data — test the water for arsenic and dissolved solids (salty taste)."
       ],
       "opportunities": [
         "Public water: City of Galveston serves this area, so you may not need a well"
@@ -1061,12 +1056,12 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Call City of Galveston about a water connection",
       "Call Harris-Galveston Subsidence District",
       "Test the water for arsenic and dissolved solids (salty taste)",
       "Have a site evaluator test the soil for septic",
       "Check the floodplain with the county",
+      "Order a title search that covers the minerals",
       "Ask the City of Galveston what applies",
       "Get a boundary survey"
     ]
@@ -1132,8 +1127,8 @@
       ],
       "risks": [
         "Land: 64% of the tract in the 100-year floodplain (some floodway).",
-        "Homesites: Set by Lake Jackson's zoning.",
-        "Septic: Yes, but probably an engineered system, not a basic one."
+        "Septic: Yes, but probably an engineered system, not a basic one.",
+        "City & taxes: Inside the city limits of Lake Jackson."
       ],
       "opportunities": [
         "Public water: City of Lake Jackson serves this area, so you may not need a well"
@@ -1197,13 +1192,13 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Call City of Lake Jackson about a water connection",
       "Call Brazoria County GCD",
       "Have a site evaluator test the soil for septic",
       "Check the floodplain with the county",
-      "If you plan to split it, ask the county about platting",
+      "Order a title search that covers the minerals",
       "Ask the City of Lake Jackson what applies",
+      "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
   },
@@ -1271,13 +1266,12 @@
         "No deal-killers found, but 3 items to look into."
       ],
       "risks": [
-        "Homesites: Too small for its own well and septic, but it could work on public water.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water levels: Water levels are falling here."
+        "Water levels: Water levels are falling here.",
+        "Homesites: Too small for its own well and septic, but it could work on public water."
       ],
       "opportunities": [
-        "Public water: CLWSC Canyon Lake Shores serves this area, so you may not need a well",
-        "Room for up to 2 homesites on public water (rough count)"
+        "Public water: CLWSC Canyon Lake Shores serves this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -1333,10 +1327,10 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Call CLWSC Canyon Lake Shores about a water connection",
       "Call Comal Trinity GCD",
       "Have a site evaluator test the soil for septic",
+      "Order a title search that covers the minerals",
       "Get a boundary survey"
     ]
   },
@@ -1401,8 +1395,8 @@
       ],
       "risks": [
         "Water quality: Plan on treatment for arsenic, dissolved solids (salty taste), fluoride and nitrate.",
-        "Homesites: Mesa UWCD's well rules aren't in our dataset, so confirm a new home well is allowed here.",
-        "Water levels: Water levels are falling here."
+        "Water levels: Water levels are falling here.",
+        "City & taxes: Probably in Lamesa's extraterritorial jurisdiction (ETJ)."
       ],
       "opportunities": []
     },
@@ -1459,11 +1453,11 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Ask a local well driller what they'd expect here",
       "Call Mesa UWCD",
       "Test the water for arsenic, dissolved solids (salty taste), fluoride and nitrate",
       "Have a site evaluator test the soil for septic",
+      "Order a title search that covers the minerals",
       "Ask the City of Lamesa what applies",
       "Get a boundary survey"
     ]
@@ -1528,9 +1522,9 @@
         "No deal-killers found, but 5 items to look into."
       ],
       "risks": [
-        "Homesites: Set by Kerrville's zoning.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water levels: Water levels are falling here."
+        "Water levels: Water levels are falling here.",
+        "City & taxes: Inside the city limits of Kerrville."
       ],
       "opportunities": [
         "Public water: City of Kerrville serves this area, so you may not need a well"
@@ -1589,10 +1583,10 @@
       }
     },
     "checklist": [
-      "Order a title search that covers the minerals",
       "Call City of Kerrville about a water connection",
       "Call Headwaters GCD",
       "Have a site evaluator test the soil for septic",
+      "Order a title search that covers the minerals",
       "Ask the City of Kerrville what applies",
       "Get a boundary survey"
     ]
