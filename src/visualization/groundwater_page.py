@@ -703,28 +703,33 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     levels = near.loc[~near["artesian"], "static_level_ft"].dropna()
     depths = near["total_depth_ft"].dropna()
     yields = near["yield_gpm"].dropna()
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Reports", f"{len(near):,}")
-    c2.metric(
+    # A wrapping row of content-width stats: on narrow screens they move
+    # to a new line instead of cutting off their labels and values.
+    stats = st.container(horizontal=True, gap="medium")
+    stats.metric("Reports", f"{len(near):,}", width="content")
+    stats.metric(
         "Well depth",
         fmt_ft(depths.median()) if enough else "—",
+        width="content",
         help="Typical (median) depth drillers reported. "
              f"Middle half: {fmt_ft(depths.quantile(.25))}–"
              f"{fmt_ft(depths.quantile(.75))} "
              f"({plural(len(depths), 'report')}).",
     )
-    c3.metric(
+    stats.metric(
         "Depth to water",
         fmt_ft(levels.median()) if enough and len(levels) else "—",
+        width="content",
         help="Typical (median) water level below the ground when the well "
              "was finished. Flowing (artesian) wells excluded. "
              f"Middle half: {fmt_ft(levels.quantile(.25))}–"
              f"{fmt_ft(levels.quantile(.75))} "
              f"({plural(len(levels), 'report')}).",
     )
-    c4.metric(
+    stats.metric(
         "Yield",
         f"{yields.median():,.0f} gpm" if enough and len(yields) else "—",
+        width="content",
         help="Typical gallons per minute reported per well. A home needs "
              "roughly 5–10 gpm. Most tests are short estimates, not pump "
              f"tests ({plural(len(yields), 'report')}).",
@@ -733,7 +738,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     dry_n = len(supply_near)
     small = water_rules.is_small(dry_n)
     interval = water_rules.wilson_interval(dry_k, dry_n)
-    c5.metric(
+    stats.metric(
         "Dry holes",
         (f"{dry_k} of {dry_n}" if small else f"{dry_rate:.1%}")
         if dry_rate is not None else "—",
@@ -742,6 +747,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
             f"{(dry_rate - state_dry_rate) * 100:+.1f} pts vs Texas"
         ) if dry_rate is not None else None,
         delta_color="off" if small else "inverse",
+        width="content",
         help="Share of nearby water wells the driller plugged within 48 "
              "hours of drilling, which usually means a dry or unusable "
              f"hole. Statewide: {state_dry_rate:.1%}."
@@ -1335,21 +1341,27 @@ def render_statewide_trends(wells):
 
     deeper = change[change["change_ft"] > 0]
     agree = change[change["methods_agree"] == "Yes"]
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Counties compared", f"{len(change):,}",
-              help=f"{len(all_compared) - len(change):,} more counties have "
-                   "enough reports overall but too few matched cells.")
-    c2.metric(
+    # A wrapping row of content-width stats: on narrow screens they move
+    # to a new line instead of cutting off their labels and values.
+    stats = st.container(horizontal=True, gap="medium")
+    stats.metric("Counties compared", f"{len(change):,}", width="content",
+                 help=f"{len(all_compared) - len(change):,} more counties "
+                      "have enough reports overall but too few matched "
+                      "cells.")
+    stats.metric(
         "Finding water deeper", f"{len(deeper):,}",
+        width="content",
         help="Counties whose median within-cell change is deeper.",
     )
-    c3.metric(
-        "Median county change",
+    stats.metric(
+        "Median change",
         f"{change['change_ft'].median():+,.0f} ft",
+        width="content",
         help="Positive = deeper water in recent reports, same places.",
     )
-    c4.metric(
+    stats.metric(
         "Methods agree", f"{len(agree) / len(change):.0%}",
+        width="content",
         help="Share of counties where the same-place comparison and the "
              "simple all-wells comparison point the same way (or both are "
              "within ±10 ft). Disagreement means the raw trend was driven "
@@ -1358,9 +1370,10 @@ def render_statewide_trends(wells):
     if "monitoring_confirms" in change:
         checked = deeper[deeper["monitoring_confirms"] != "No monitored wells"]
         confirmed = checked[checked["monitoring_confirms"] == "Yes"]
-        c5.metric(
+        stats.metric(
             "Confirmed by monitoring",
             f"{len(confirmed)} of {len(checked)}",
+            width="content",
             help="Of the counties where new wells find water deeper, how "
                  "many also show deeper water in TWDB-monitored wells (the "
                  "same wells measured in 2001–2010 and 2017–2026; at least 5 "
