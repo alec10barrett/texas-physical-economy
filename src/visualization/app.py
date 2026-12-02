@@ -70,6 +70,10 @@ COMPANY_NAMES_PATH = (
 )
 REPORT_LINKS_PATH = BUSINESS_PATH / "report_business_links.csv"
 
+import data_version  # noqa: E402
+
+data_version.clear_caches_if_changed(st)
+
 st.set_page_config(
     page_title="Texas Land Check",
     page_icon="🗺️",
@@ -2320,6 +2324,7 @@ elif page == "Terms & sources":
         st.markdown(terms_path.read_text() if terms_path.exists()
                     else "Terms not found.")
     with sources_tab:
+        methodology_page.render_data_freshness()
         st.markdown(sources_path.read_text() if sources_path.exists()
                     else "Data sources not found.")
     sync_url(page=page)

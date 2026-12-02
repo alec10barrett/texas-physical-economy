@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Runs the data pipeline every night. The pipeline itself decides what is
+     due (it checks each source and skips what hasn't changed), so a nightly
+     start is cheap. Install: scripts/launchd/install.sh -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.texaslandcheck.pipeline</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{REPO}}/.venv/bin/python</string>
+    <string>{{REPO}}/src/pipeline/cli.py</string>
+    <string>run</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>{{REPO}}</string>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>3</integer>
+    <key>Minute</key><integer>30</integer>
+  </dict>
+  <key>StandardOutPath</key>
+  <string>{{REPO}}/data/pipeline/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>{{REPO}}/data/pipeline/launchd.log</string>
+  <key>Nice</key>
+  <integer>10</integer>
+</dict>
+</plist>

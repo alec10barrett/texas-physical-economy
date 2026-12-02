@@ -147,6 +147,7 @@ render()
 |---|---|
 | Wording helpers (plurals, lists, period note) | `src/wording.py` |
 | Verdict: rating, risks, opportunities | `src/verdict.py` |
+| Data pipeline: source registry, staging and publishing, health checks | `src/pipeline/` (`sources.py`, `core.py`, `health.py`, `cli.py`); see `docs/PIPELINE.md` |
 | Buyer's plan (build / split / hold): tiles, ranking, card and checklist order | `src/plan.py`; `land_check.TILES`, `plan_control` |
 | County ("area") summary | `src/area_summary.py`; `land_check.render_area` |
 | Best building spot | `src/matching/homesite.py` (slope grid + flood + roads) |

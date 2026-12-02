@@ -21,3 +21,6 @@ reports/*.md
 
 # Usage log (events + opt-in emails): never commit
 data/usage/
+
+# pipeline state, logs, staging and rollback copies
+data/pipeline/

@@ -47,6 +47,13 @@ the visualization app:
 python src/visualization/build_census_comparison_data.py
 ```
 
+**The core water data refreshes itself.** The driller reports, the TWDB
+bulk databases (SDR and GWDB), the boundary layers and everything built from
+them are kept current by one command, `python src/pipeline/cli.py run`, which
+checks each source and rebuilds only what changed (and can run nightly). See
+[docs/PIPELINE.md](docs/PIPELINE.md). The manual steps below are what that
+command runs for you; you only need them for the sources it doesn't cover.
+
 Build the groundwater datasets (water levels, yields, depths, lithology)
 behind the **Land check** page. This reads the TWDB SDR bulk
 download in `SDRDownload/SDRDownload/` plus the report links built by

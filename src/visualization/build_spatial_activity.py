@@ -4,7 +4,13 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-SOURCE = Path("data/raw/twdb_well_reports_20261129T160023Z.jsonl")
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from twdb_raw import latest_complete_wells_jsonl  # noqa: E402
+
+SOURCE = latest_complete_wells_jsonl()
 OUTPUT = Path("data/processed/map/spatial_activity_grid.csv")
 SUMMARY = Path("data/processed/map/spatial_activity_summary.json")
 
