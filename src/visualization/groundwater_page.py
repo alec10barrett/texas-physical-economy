@@ -23,6 +23,7 @@ from wording import period_comparison_note, plural, word
 import site_report
 import usage
 import water_rules
+from matching import land_context
 from matching.parcel_index import find_parcel, normalize_id, parse_parcel_query
 from matching.parcels import parcel_for_address
 import water_context
@@ -333,6 +334,13 @@ def geocode_address(address):
             best.get("matchedAddress", address))
 
 
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def lookup_city(name):
+    """Center of a Texas city or town (TxDOT City Boundaries, the layer the
+    city-limits check already uses), or None."""
+    return land_context.city_center(name)
+
+
 def _on_search(centers):
     query = (st.session_state.get("gw_search") or "").strip()
     st.session_state["gw_search_error"] = None
@@ -376,8 +384,10 @@ def _on_search(centers):
                 "Those coordinates are outside Texas."
             )
         return
-    # 2. county name
-    name = re.sub(r"\s+county$", "", query, flags=re.IGNORECASE)
+    # 2. county name ("Hays", "Hays County", "Hays County, TX")
+    name = re.sub(r"\s+county$", "",
+                  land_context.PLACE_SUFFIX.sub("", query).strip(" ,"),
+                  flags=re.IGNORECASE)
     hit = centers[centers["county"].str.lower() == name.lower()]
     if not hit.empty:
         row = hit.iloc[0]
@@ -386,7 +396,19 @@ def _on_search(centers):
                   area=row["county"])
         usage.log("search", county=row["county"], kind="county", ok=True)
         return
-    # 3. street address
+    # 3. city or town name ("Dripping Springs", "near Dripping Springs, TX")
+    place = land_context.place_name(query)
+    if place:
+        try:
+            city = lookup_city(place)
+        except (requests.RequestException, ValueError, KeyError):
+            city = None  # fall through to the address search
+        if city and _in_texas(city["lat"], city["lon"]):
+            _set_site(city["lat"], city["lon"],
+                      f"Center of {city['name']}, TX")
+            usage.log("search", kind="city", ok=True)
+            return
+    # 4. street address
     if not re.search(r"\b(tx|texas)\b", query, flags=re.IGNORECASE):
         query += ", TX"
     try:
@@ -401,8 +423,8 @@ def _on_search(centers):
         return
     if result is None or not _in_texas(result[0], result[1]):
         st.session_state["gw_search_error"] = (
-            "No Texas match. Use a full street address with city, a county "
-            "name, or \"lat, lon\"."
+            "No Texas match. Try a full street address with city, a city or "
+            "town name, a county name, or \"lat, lon\" from a map app."
         )
         usage.log("search", kind="address", ok=False, reason="no match")
         return
@@ -529,19 +551,22 @@ def render_trends_page():
 
 
 def render_search_box(wells):
-    """Main-area site search: address, county, coordinates."""
+    """Main-area site search: address, town, county, coordinates."""
     centers = county_centers(wells)
     search_col, county_col = st.columns([3, 2])
     search_col.text_input(
-        "Address, county, or coordinates",
+        "Address, town, county, or coordinates",
         key="gw_search",
-        placeholder="e.g. 1200 County Road 140, Burnet  ·  Hays County  ·  "
-                    "30.05, -99.14  ·  parcel 849736 Anderson",
+        placeholder="e.g. 1200 County Road 140, Burnet  ·  Dripping Springs"
+                    "  ·  Hays County  ·  30.05, -99.14",
         on_change=_on_search,
         args=(centers,),
-        help="Street addresses are looked up with the US Census Bureau "
-             "geocoder, which receives the text you enter. For rural land "
-             "without an address, paste coordinates from a map app.",
+        help="A town name goes to the middle of that town; for land outside "
+             "town, click the map or paste the tract's coordinates from a "
+             "map app. Town names are looked up in TxDOT's city list and "
+             "street addresses with the US Census Bureau geocoder, which "
+             "receive the text you enter. Parcel IDs work too, e.g. "
+             "\"parcel 849736 Anderson\".",
     )
     county_col.selectbox(
         "Or start from a county",
