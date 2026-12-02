@@ -58,6 +58,17 @@ def test_search_radius_is_stated():
     assert rows["Well search radius"].startswith("5 mi")
 
 
+def test_active_drillers_count_only_water_supply_wells():
+    import pandas as pd
+    reports = pd.DataFrame({
+        "company_name": ["Boring Env"] * 5 + ["Home Wells"] * 2
+        + ["Old Driller"] * 3,
+        "water_supply_use": [False] * 5 + [True] * 2 + [True] * 3,
+        "year": [2025] * 7 + [2010] * 3})
+    assert lc.active_drillers(reports) == ["Home Wells"]
+    assert lc.active_drillers(reports.iloc[:0]) == []
+
+
 def test_short_provider_drops_corporate_suffix():
     assert short_provider("Oncor Electric Delivery Company LLC") == \
         "Oncor Electric Delivery"

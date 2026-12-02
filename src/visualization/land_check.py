@@ -640,6 +640,22 @@ def all_answers(facts, R, checks=None):
 # BEFORE YOU BUY: a checklist built from the answers
 # ---------------------------------------------------------
 
+def active_drillers(reports, n=3, years=5):
+    """Companies with the most water-supply well reports nearby in the last
+    few years. Only water-supply wells (domestic, stock, irrigation, public
+    supply, industrial) count: monitoring wells and environmental borings
+    are drilled by different firms and say nothing about home wells."""
+    if reports is None or reports.empty or "company_name" not in reports:
+        return []
+    if "water_supply_use" in reports:
+        reports = reports[reports["water_supply_use"].astype(bool)]
+    if reports.empty:
+        return []
+    recent = reports[reports["year"] >= reports["year"].max() - (years - 1)]
+    return (recent["company_name"].dropna().value_counts()
+            .index[:n].tolist())
+
+
 def checklist(facts, R, N, checks=None):
     """(task, why, who) items, most important first."""
     items = []
@@ -675,12 +691,7 @@ def checklist(facts, R, N, checks=None):
             "private wells.",
             utility_name(systems[0])))
     else:
-        drillers = []
-        recent = N["supply_near"]
-        if not recent.empty and "company_name" in recent:
-            drillers = (recent[recent["year"] >= recent["year"].max() - 4]
-                        ["company_name"].dropna().value_counts()
-                        .index[:3].tolist())
+        drillers = active_drillers(N["supply_near"])
         items.append((
             "Ask a local well driller what they'd expect here",
             "Depth, yield, water quality and price for this exact spot. "
