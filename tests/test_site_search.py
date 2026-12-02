@@ -149,3 +149,21 @@ def test_city_service_down_falls_back_to_address_search(offline, monkeypatch):
     at.text_input(key="gw_search").input("Dripping Springs").run()
     assert at.error and "No Texas match" in at.error[0].value
     assert _snapshot(at) == before
+
+
+def test_census_places_include_unincorporated_communities(tmp_path):
+    import places
+    path = tmp_path / "tx_places.csv"
+    path.write_text("name,kind,geoid,lat,lon,land_sq_mi\n"
+                    "Driftwood,community,4821400,30.133072,-98.037292,9.1\n"
+                    "Midway,city,1,31.0,-95.7,0.5\n"
+                    "Midway,community,2,32.0,-97.0,4.0\n")
+    places.load_places.cache_clear()
+    found = places.find_place("driftwood", path)
+    assert found["kind"] == "community" and found["lat"] == 30.133072
+    assert places.find_place("Midway", path)["lat"] == 32.0  # larger one
+    assert places.find_place("Spicewood", path) is None
+    assert places.split_name("Driftwood CDP") == ("Driftwood", "community")
+    assert places.split_name("Dripping Springs city") == (
+        "Dripping Springs", "city")
+    places.load_places.cache_clear()

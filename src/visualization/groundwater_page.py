@@ -21,6 +21,7 @@ import streamlit as st
 from wording import period_comparison_note, plural, word
 
 import site_report
+import places
 import usage
 import water_rules
 from matching import land_context
@@ -337,10 +338,19 @@ def geocode_address(address):
 
 
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
-def lookup_city(name):
-    """Center of a Texas city or town (TxDOT City Boundaries, the layer the
-    city-limits check already uses), or None."""
+def _txdot_city(name):
     return land_context.city_center(name)
+
+
+def lookup_city(name):
+    """Center of a Texas town or community, or None. First the Census
+    Gazetteer list built locally (cities, towns and unincorporated
+    communities such as Driftwood; no network), then TxDOT City
+    Boundaries, the layer the city-limits check already uses."""
+    found = places.find_place(name)
+    if found:
+        return found
+    return _txdot_city(name)
 
 
 def _on_search(centers):

@@ -7,6 +7,7 @@
 | Comptroller Active Franchise Taxpayers | Public dataset download/API | Candidate business identity crosswalk | Taxpayer registration is not proof of an operating business |
 | TxDOT Project Information | Public dataset/API | Planned transportation projects | Planned work is not awarded or completed work |
 | Census County Gazetteer (2020) | Official national ZIP file | Texas county land area for reports-per-square-mile comparisons | Geography vintage is 2020; area is not a population or demand denominator |
+| Census Place Gazetteer (2025) | Official national ZIP file, built by `build_places.py` into `data/processed/places/tx_places.csv` | Town and community names for site search: 1,863 Texas cities, towns, villages and census-designated places (unincorporated communities), each with its internal point | Communities the Census doesn't define as places (e.g. Spicewood, Concan) aren't included; a town search goes to the place's internal point, not a specific tract |
 | Census Building Permits Survey (BPS) county files | Annual county text files (`coYYYYa.txt`) | County housing units authorized, used as an exploratory comparison series | County coverage varies by year; absent county-years are unavailable, not zero. The comparison is not causal or predictive. |
 | TWDB Groundwater Conservation Districts | ArcGIS REST (BaseLayerQueryService/MapServer/5), GeoJSON | District for each site, with public contact details | Districts write their own rules; the app links to them and does not summarize them |
 | TWDB major and minor aquifers | ArcGIS REST (BaseLayerQueryService/MapServer/1, /2) | Aquifers mapped beneath a site | Aquifers stack; the one a well taps depends on its depth. Major layer updated 2006, minor 2017 |
@@ -35,6 +36,7 @@
 - TWDB well reports service: https://services.twdb.texas.gov/arcgis/rest/services/Public/WellReports/FeatureServer
 - TWDB groundwater data documentation: https://www.twdb.texas.gov/groundwater/data/data-well-reports.asp
 - Census 2020 county Gazetteer: https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2020_Gazetteer/2020_Gaz_counties_national.zip
+- Census 2025 place Gazetteer: https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2025_Gazetteer/2025_Gaz_place_national.zip
 - Census BPS county files: https://www2.census.gov/econ/bps/County/
 - Census Building Permits Survey: https://www.census.gov/construction/bps/
 - PUC of Texas electric service areas (live lookup; the PUC labels these
