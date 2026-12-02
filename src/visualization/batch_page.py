@@ -9,6 +9,7 @@ Before the run, every row is checked (preview()): rows outside Texas or
 that can't be read are listed with the reason and skipped.
 """
 
+import hashlib
 import io
 import re
 import zipfile
@@ -289,14 +290,40 @@ def locate(row, cols):
     return lat, lon, result[2].title().replace(", Tx,", ", TX")
 
 
-def run_batch(df, make_pdfs, progress, checks):
+def results_frame():
+    """The saved results so far, in the order of the uploaded file."""
+    saved = st.session_state.get("bc_rows") or {}
+    if not saved:
+        return None
+    frame = pd.DataFrame([saved[n] for n in sorted(saved)])
+    if "error" not in frame:
+        frame["error"] = None
+    return frame
+
+
+def _remaining():
+    """Row numbers queued in the last run that never finished."""
+    saved = st.session_state.get("bc_rows") or {}
+    return [n for n in st.session_state.get("bc_planned") or []
+            if n not in saved]
+
+
+def run_batch(df, make_pdfs, progress, checks, only=None, on_row=None):
     """Run the Land check on the rows marked Ready in `checks` (the
-    preview() table). Skipped rows come back with the reason they were
-    skipped in the error column."""
-    wells = gw.load_wells()
+    preview() table), or just the row numbers in `only`.
+
+    Each row is saved to st.session_state["bc_rows"] (its PDF to
+    "bc_pdf_files") as soon as it finishes, so if the run is stopped part
+    way (the visitor clicks something, the connection drops, a later row
+    crashes) the finished rows are kept. Skipped rows are saved with the
+    reason they were skipped in the error column."""
+    saved = st.session_state.setdefault("bc_rows", {})
+    pdfs = st.session_state.setdefault("bc_pdf_files", {})
     cols = _columns(df)
-    rows, pdfs = [], {}
-    todo = int((checks["status"] == READY).sum())
+    todo = [i + 1 for i in range(len(checks))
+            if checks.iloc[i]["status"] == READY
+            and (only is None or i + 1 in only)]
+    wells = gw.load_wells() if todo else None
     done = 0
     for i, (_, row) in enumerate(df.head(MAX_ROWS).iterrows()):
         check = checks.iloc[i]
@@ -304,10 +331,13 @@ def run_batch(df, make_pdfs, progress, checks):
         out = {"label": label}
         if check["status"] != READY:
             out["error"] = f"Skipped ({check['status']}): {check['note']}"
-            rows.append(out)
+            saved[i + 1] = out
             continue
-        progress.progress((done + 0.5) / max(todo, 1),
-                          text=f"Checking {label}…")
+        if i + 1 not in todo:
+            continue
+        progress.progress((done + 0.5) / len(todo),
+                          text=f"Checking {label} ({done + 1} of "
+                               f"{len(todo)})…")
         try:
             lat, lon, where = locate(row, cols)
             lat, lon = round(lat, 4), round(lon, 4)
@@ -328,10 +358,11 @@ def run_batch(df, make_pdfs, progress, checks):
         except Exception as exc:
             out["error"] = str(exc)[:200]
             usage.log("batch_row_error", kind=type(exc).__name__)
-        rows.append(out)
+        saved[i + 1] = out
         done += 1
+        if on_row:
+            on_row()
     progress.progress(1.0, text="Done")
-    return pd.DataFrame(rows), pdfs
 
 
 def render_compare(results):
@@ -430,24 +461,56 @@ def render():
             return
         if len(df) > MAX_ROWS:
             st.warning(f"Only the first {MAX_ROWS} rows will be checked.")
+        # A different file starts fresh; the same file keeps its results.
+        source = hashlib.sha1(upload.getvalue()).hexdigest()
+        if st.session_state.get("bc_source") != source:
+            for key in ("bc_rows", "bc_pdf_files", "bc_planned"):
+                st.session_state.pop(key, None)
+            st.session_state["bc_source"] = source
         checks = preview(df)
         ready = render_preview(checks)
-        if ready and st.button(f"Check {ready} tract{'s' * (ready != 1)}",
-                               type="primary",
-                               help="Takes about 5 to 10 seconds a tract."):
-            usage.log("batch_started", n=ready, pdfs=make_pdfs,
-                      skipped=len(checks) - ready)
+        remaining = _remaining()
+        start = ready and st.button(
+            f"Check {ready} tract{'s' * (ready != 1)}", type="primary",
+            help="Takes about 5 to 10 seconds a tract.")
+        resume = remaining and not start and st.button(
+            f"Finish the remaining {len(remaining)} "
+            f"tract{'s' * (len(remaining) != 1)}")
+        if start or resume:
+            if start:
+                st.session_state["bc_rows"] = {}
+                st.session_state["bc_pdf_files"] = {}
+                st.session_state["bc_planned"] = [
+                    i + 1 for i in range(len(checks))
+                    if checks.iloc[i]["status"] == READY]
+            usage.log("batch_started", n=len(remaining) if resume else ready,
+                      pdfs=make_pdfs, skipped=len(checks) - ready,
+                      resumed=bool(resume))
             progress = st.progress(0.0)
-            results, pdfs = run_batch(df, make_pdfs, progress, checks)
-            st.session_state["bc_results"] = results
-            st.session_state["bc_pdf_files"] = pdfs
-    results = st.session_state.get("bc_results")
+            live = st.empty()
+            run_batch(df, make_pdfs, progress, checks,
+                      only=set(remaining) if resume else None,
+                      on_row=lambda: live.dataframe(
+                          results_frame(), hide_index=True, width="stretch"))
+            progress.empty()
+            live.empty()
+    results = results_frame()
     if results is None:
         return
-    errors = results["error"].notna().sum() if "error" in results else 0
-    st.success(f"Checked {len(results) - errors} of {len(results)} tracts."
-               + (f" {errors} couldn't be checked (see the error column)."
-                  if errors else ""))
+    remaining = _remaining()
+    errors = int(results["error"].notna().sum())
+    if remaining:
+        planned = len(st.session_state.get("bc_planned") or [])
+        st.warning(f"The check stopped after {planned - len(remaining)} of "
+                   f"{planned} tracts. The finished ones are below. "
+                   + ("Use the **Finish the remaining** button above to "
+                      "check the rest." if upload is not None else
+                      "Upload the same file again to check the rest."))
+    else:
+        st.success(f"Checked {len(results) - errors} of {len(results)} "
+                   "tracts."
+                   + (f" {errors} couldn't be checked (see the error "
+                      "column)." if errors else ""))
     st.dataframe(results, hide_index=True, width="stretch")
     left, right = st.columns(2)
     left.download_button("Download results (CSV)",

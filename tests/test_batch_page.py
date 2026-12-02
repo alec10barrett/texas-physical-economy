@@ -33,8 +33,11 @@ def _batch_script():
 
     def fake_evaluate(wells, lat, lon):
         calls.append((lat, lon))
-        if os.environ.get("BC_TEST_FAIL_AT") == f"{lat:.4f}":
-            raise KeyboardInterrupt("simulated stop")
+        if os.environ.get("BC_TEST_STOP_AT") == f"{lat:.4f}":
+            # What Streamlit raises inside a run when the visitor clicks
+            # something else (a rerun) or the session stops.
+            import streamlit as st
+            st.stop()
         return {}, {}, None, {}, []
 
     def fake_geocode(query):
@@ -71,6 +74,13 @@ def _app(monkeypatch):
 
 def _check_button(at):
     return next(b for b in at.button if b.label.startswith("Check "))
+
+
+def _results(at):
+    """Saved results in file order, as the page shows them."""
+    import pandas as pd
+    saved = at.session_state["bc_rows"]
+    return pd.DataFrame([saved[n] for n in sorted(saved)])
 
 
 def test_batch_run_with_pdfs_finishes_without_error(monkeypatch):
@@ -202,7 +212,7 @@ def test_only_ready_rows_are_run(monkeypatch):
     at.run()
     assert not at.exception, [e.value for e in at.exception]
     assert builtins._bc_calls == [(30.6624, -97.7604), (30.75, -98.23)]
-    results = at.session_state["bc_results"]
+    results = _results(at)
     assert results["error"].isna().sum() == 2
     assert results["error"].str.startswith("Skipped").sum() == 2
 
@@ -220,5 +230,61 @@ def test_address_that_geocodes_outside_texas_is_not_run(monkeypatch):
     at.run()
     assert not at.exception
     assert builtins._bc_calls == []
-    results = at.session_state["bc_results"]
+    results = _results(at)
     assert "outside Texas" in results["error"].iloc[0]
+
+
+# ---------------------------------------------------------
+# Partial results
+# ---------------------------------------------------------
+
+FOUR = (b"label,lat,lon\n"
+        b"T1,30.10,-97.70\n"
+        b"T2,30.20,-97.70\n"
+        b"T3,30.30,-97.70\n"
+        b"T4,30.40,-97.70\n")
+
+
+def test_stopped_run_keeps_finished_rows_and_can_resume(monkeypatch):
+    import builtins
+    builtins._bc_calls = []
+    monkeypatch.setenv("BC_TEST_STOP_AT", "30.3000")
+    at = _app(monkeypatch).run()
+    at.file_uploader(key="bc_file").upload("tracts.csv", FOUR, "text/csv")
+    at.run()
+    _check_button(at).click()
+    at.run()
+    # The run stopped on T3; T1 and T2 are saved.
+    assert list(_results(at)["label"]) == ["T1", "T2"]
+
+    # Next rerun (e.g. after the visitor clicked something): the finished
+    # rows are shown, with a note and a button to finish the rest.
+    monkeypatch.delenv("BC_TEST_STOP_AT")
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("stopped after 2 of 4" in w.value for w in at.warning)
+    assert not at.success
+    resume = next(b for b in at.button if b.label.startswith("Finish"))
+    assert resume.label == "Finish the remaining 2 tracts"
+    builtins._bc_calls = []
+    resume.click()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    # Only the unfinished rows ran again.
+    assert builtins._bc_calls == [(30.3, -97.7), (30.4, -97.7)]
+    assert list(_results(at)["label"]) == ["T1", "T2", "T3", "T4"]
+    assert not at.warning
+    assert any("Checked 4 of 4" in s.value for s in at.success)
+
+
+def test_new_file_clears_old_results(monkeypatch):
+    at = _app(monkeypatch).run()
+    at.file_uploader(key="bc_file").upload("tracts.csv", FOUR, "text/csv")
+    at.run()
+    _check_button(at).click()
+    at.run()
+    assert len(_results(at)) == 4
+    at.file_uploader(key="bc_file").set_value(("other.csv", CSV, "text/csv"))
+    at.run()
+    assert "bc_rows" not in at.session_state
+    assert not at.success
