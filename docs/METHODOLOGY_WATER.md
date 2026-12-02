@@ -72,3 +72,41 @@ One rule drives both the card and the chart:
 - **Chart:** shows wells with at least 8 readings since 2000.
 
 Wells in other aquifers are counted and named, but not used.
+
+The trend call: falling = typical change at least 5 ft deeper and at least
+65% of wells declined; rising = the reverse; steady = typical change under
+5 ft and under 65% declined. Anything else is mixed.
+
+## New-well reports {#new-well-reports}
+
+Driller reports record one water level per well, taken when the well was
+finished. Each year's reports are different wells, so their median moves
+when drilling goes deeper, shallower or to other spots, even if the water
+table hasn't moved. They are not a monitoring record. Monitored wells (the
+same wells measured again and again) stay the basis for "Will the water
+last?".
+
+Three numbers can appear, and they measure different things:
+
+- **Typical depth to water** (e.g. "about 53 ft"): the median water level
+  in all nearby driller reports for the selected years (default 2001 to the
+  latest year), at the time each well was finished. Not a current reading.
+- **New-well change** (e.g. "42 → 74 ft"): the median in the first 5
+  report years vs the last 5 (2001–2005 vs 2022–2026 by default). The
+  selected years must span at least 10 (last minus first), and each window
+  needs at least 10 reports with a water level.
+- **Monitored change** (e.g. "about 2 ft deeper"): see Monitored wells.
+
+When the new-well median moved at least **15 ft** and differs from the
+monitored change by at least 15 ft, the "Will the water last?" card says so
+in the same place as the monitored trend. It says the gap doesn't mean the
+water table moved that much, explains that the new-well figure tracks where
+and how deep people drill, and notes when newer wells were also drilled
+deeper (or shallower). With no monitored trend, it says the change could
+mean falling (or rising) levels or a shift in where people drill, and that
+we can't tell which. The card's status is not changed by new-well reports.
+
+15 ft is our judgment, not a published standard: monitored wells count
+5 ft as a real move, and new-well medians mix different wells, depths and
+spots, so we want three times that before saying they tell a different
+story. Values live in `config/water.yaml` under `new_wells`.
