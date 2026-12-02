@@ -61,11 +61,11 @@ CSV = (b"label,address,lat,lon\n"
        b"Tract B,,31.1000,-99.3000\n")
 
 
-def _app():
+def _app(monkeypatch):
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    os.environ["BC_TEST_SRC"] = root
-    os.environ["TPEO_USAGE_LOG"] = "0"
-    os.environ["TPEO_PAYWALL"] = "0"
+    monkeypatch.setenv("BC_TEST_SRC", root)
+    monkeypatch.setenv("TPEO_USAGE_LOG", "0")
+    monkeypatch.setenv("TPEO_PAYWALL", "0")
     return AppTest.from_function(_batch_script, default_timeout=60)
 
 
@@ -73,11 +73,11 @@ def _check_button(at):
     return next(b for b in at.button if b.label.startswith("Check "))
 
 
-def test_batch_run_with_pdfs_finishes_without_error():
+def test_batch_run_with_pdfs_finishes_without_error(monkeypatch):
     # Regression: the run stored its PDFs under the checkbox's widget key
     # ("bc_pdfs"), which raised StreamlitWidgetAlreadyInstantiatedError at
     # the end of every run.
-    at = _app().run()
+    at = _app(monkeypatch).run()
     at.file_uploader(key="bc_file").upload("tracts.csv", CSV, "text/csv")
     at.run()
     at.checkbox(key="bc_pdfs").check()
@@ -89,3 +89,136 @@ def test_batch_run_with_pdfs_finishes_without_error():
     assert at.session_state["bc_pdf_files"]
     labels = [b.label for b in at.get("download_button")]
     assert "Download PDF reports (ZIP)" in labels
+
+
+# ---------------------------------------------------------
+# Row checks before a run
+# ---------------------------------------------------------
+
+def _checks(csv_text):
+    import io
+
+    import pandas as pd
+
+    import batch_page
+    df = pd.read_csv(io.StringIO(csv_text), dtype=str)
+    return batch_page.preview(df)
+
+
+def test_preview_marks_each_row():
+    checks = _checks(
+        "label,address,lat,lon\n"
+        "Good coords,,30.6624,-97.7604\n"
+        "Good address,\"1200 County Road 140, Burnet, TX\",,\n"
+        "Oklahoma,\"100 Main St, Tulsa, OK 74103\",,\n"
+        "Oklahoma by name,\"100 Main St, Tulsa, Oklahoma\",,\n"
+        "Out-of-state ZIP,\"100 Main St, Springfield 62701\",,\n"
+        "Words,,thirty,-97.7\n"
+        "Swapped,,-97.7604,30.6624\n"
+        "No minus,,30.6624,97.7604\n"
+        "Half,,30.66,\n"
+        "Empty,,,\n"
+        "Tulsa coords,,36.154,-95.993\n")
+    status = dict(zip(checks["label"], checks["status"]))
+    assert status == {
+        "Good coords": "Ready", "Good address": "Ready",
+        "Oklahoma": "Outside Texas", "Oklahoma by name": "Outside Texas",
+        "Out-of-state ZIP": "Outside Texas",
+        "Words": "Can't read", "Swapped": "Can't read",
+        "No minus": "Can't read", "Half": "Can't read",
+        "Empty": "Can't read", "Tulsa coords": "Outside Texas"}
+    note = dict(zip(checks["label"], checks["note"]))
+    assert "Oklahoma" in note["Oklahoma"]
+    assert "isn't a number" in note["Words"]
+    assert "swapped" in note["Swapped"]
+    assert "minus" in note["No minus"]
+
+
+def test_texas_addresses_with_state_words_are_not_flagged():
+    import batch_page
+    for address in ("12 Oklahoma Ave, Wichita Falls, TX 76301",
+                    "500 Louisiana St, Houston, Texas",
+                    "1 Main St, El Paso, TX 88510",
+                    "County Road 140, Burnet"):
+        assert batch_page.address_problem(address) is None, address
+
+
+def test_outline_contains_texas_and_not_neighbors():
+    import batch_page
+    inside = {"Texarkana TX": (33.43, -94.05), "El Paso": (31.76, -106.49),
+              "Brownsville": (25.90, -97.50), "Laredo": (27.51, -99.50),
+              "Amarillo": (35.22, -101.83), "Presidio": (29.56, -104.37),
+              "Dalhart": (36.06, -102.52), "Denison": (33.75, -96.54),
+              "Orange": (30.09, -93.74), "Galveston": (29.30, -94.80)}
+    outside = {"Tulsa": (36.154, -95.993), "Ardmore OK": (34.17, -97.13),
+               "Durant OK": (33.99, -96.39), "Altus OK": (34.64, -99.33),
+               "Guymon OK": (36.68, -101.48),
+               "Shreveport LA": (32.5, -93.75),
+               "Lake Charles LA": (30.23, -93.22),
+               "Hobbs NM": (32.70, -103.14), "Clovis NM": (34.40, -103.2),
+               "Las Cruces NM": (32.31, -106.78),
+               "Monterrey MX": (25.67, -100.31)}
+    for name, (lat, lon) in inside.items():
+        assert batch_page.in_texas(lat, lon), name
+    for name, (lat, lon) in outside.items():
+        assert not batch_page.in_texas(lat, lon), name
+
+
+def test_every_texas_well_record_is_inside_the_outline():
+    from pathlib import Path
+
+    import pandas as pd
+    import pytest
+
+    import batch_page
+    path = (Path(__file__).resolve().parents[1]
+            / "data/processed/water_context/gwdb_wells.csv")
+    if not path.exists():
+        pytest.skip("well records not available")
+    wells = pd.read_csv(path, usecols=["latitude", "longitude"]).dropna()
+    missed = [(lat, lon) for lat, lon in wells.itertuples(index=False)
+              if not batch_page.in_texas(lat, lon)]
+    assert not missed, missed[:10]
+
+
+def test_only_ready_rows_are_run(monkeypatch):
+    import builtins
+    builtins._bc_calls = []
+    at = _app(monkeypatch).run()
+    csv = (b"label,address,lat,lon\n"
+           b"Good,,30.6624,-97.7604\n"
+           b"Oklahoma,\"100 Main St, Tulsa, OK 74103\",,\n"
+           b"Words,,thirty,-97.7\n"
+           b"Address,\"1200 County Road 140, Burnet, TX\",,\n")
+    at.file_uploader(key="bc_file").upload("tracts.csv", csv, "text/csv")
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    preview = at.dataframe[0].value
+    assert list(preview["Status"]) == ["✅ Ready", "⛔ Outside Texas",
+                                       "⚠️ Can't read", "✅ Ready"]
+    button = _check_button(at)
+    assert button.label == "Check 2 tracts"
+    button.click()
+    at.run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert builtins._bc_calls == [(30.6624, -97.7604), (30.75, -98.23)]
+    results = at.session_state["bc_results"]
+    assert results["error"].isna().sum() == 2
+    assert results["error"].str.startswith("Skipped").sum() == 2
+
+
+def test_address_that_geocodes_outside_texas_is_not_run(monkeypatch):
+    import builtins
+    builtins._bc_calls = []
+    at = _app(monkeypatch).run()
+    # No state in the text, so it passes the preview, but the geocoder
+    # matches Tulsa: the run must refuse it.
+    csv = b"label,address\nSneaky,\"100 Main St, Tulsa\"\n"
+    at.file_uploader(key="bc_file").upload("tracts.csv", csv, "text/csv")
+    at.run()
+    _check_button(at).click()
+    at.run()
+    assert not at.exception
+    assert builtins._bc_calls == []
+    results = at.session_state["bc_results"]
+    assert "outside Texas" in results["error"].iloc[0]
