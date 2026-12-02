@@ -49,6 +49,7 @@ from common import (  # noqa: E402
     sync_url,
     tdlr_status,
     texas_map_layout,
+    basemap,
     use_filter,
     use_group,
 )
@@ -1850,7 +1851,7 @@ elif page == "County Intelligence":
             size_max=18,
             zoom=7.5,
             center=center,
-            map_style="carto-positron",
+            map_style=basemap(),
             height=480,
             hover_data={
                 "distinct_reports": ":,",

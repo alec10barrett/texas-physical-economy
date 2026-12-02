@@ -23,15 +23,18 @@ from wording import period_comparison_note, plural, word
 import site_report
 import usage
 import water_rules
+from matching import land_context
 from matching.parcel_index import find_parcel, normalize_id, parse_parcel_query
 from matching.parcels import parcel_for_address
 import water_context
 from common import (
     CHART_CONFIG,
     CORE_START_YEAR,
+    basemap,
     company_name_mapping,
     label_counties,
     map_company_names,
+    map_line_color,
     selected_point_lat_lon,
     show_chart,
     texas_map_layout,
@@ -228,6 +231,9 @@ def fmt_ft(value):
 # runs before widgets are drawn and so may change widget values.
 
 DEFAULT_SITE = (32.7, -101.95)  # Lamesa, Southern High Plains
+# Wells within this many miles of the site are used for the water answers.
+DEFAULT_RADIUS_MI = 5
+RADIUS_RANGE_MI = (1, 25)
 TX_BOUNDS = {"lat": (25.0, 37.0), "lon": (-107.0, -93.0)}
 CENSUS_GEOCODER = (
     "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
@@ -284,9 +290,31 @@ def _init_site():
                                                *TX_BOUNDS["lat"]))
     st.session_state["gw_lon"] = float(np.clip(st.session_state["gw_lon"],
                                                *TX_BOUNDS["lon"]))
-    st.session_state.setdefault("gw_radius", 5)
-    if not 1 <= int(st.session_state["gw_radius"]) <= 25:
-        st.session_state["gw_radius"] = 5
+    try:
+        radius = int(st.session_state.get("gw_radius", DEFAULT_RADIUS_MI))
+    except (TypeError, ValueError):
+        radius = DEFAULT_RADIUS_MI
+    if not RADIUS_RANGE_MI[0] <= radius <= RADIUS_RANGE_MI[1]:
+        radius = DEFAULT_RADIUS_MI
+    st.session_state["gw_radius"] = radius
+
+
+# Report settings (radius, years, supply-only) are kept in plain session
+# keys and copied into their widgets before each run draws them. A widget's
+# own state can be dropped by Streamlit (a page it isn't drawn on, an
+# interrupted rerun); the plain key can't, so a search or any other rerun
+# never silently changes the report's settings.
+def _pin_setting(key, default, valid=lambda value: True):
+    store = f"_setting_{key}"
+    ss = st.session_state
+    if store not in ss or not valid(ss[store]):
+        current = ss.get(key, default)
+        ss[store] = current if valid(current) else default
+    ss[key] = ss[store]
+
+
+def _save_setting(key):
+    st.session_state[f"_setting_{key}"] = st.session_state[key]
 
 
 @st.cache_data(ttl=24 * 3600, show_spinner=False)
@@ -306,6 +334,13 @@ def geocode_address(address):
     best = matches[0]
     return (best["coordinates"]["y"], best["coordinates"]["x"],
             best.get("matchedAddress", address))
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def lookup_city(name):
+    """Center of a Texas city or town (TxDOT City Boundaries, the layer the
+    city-limits check already uses), or None."""
+    return land_context.city_center(name)
 
 
 def _on_search(centers):
@@ -351,8 +386,10 @@ def _on_search(centers):
                 "Those coordinates are outside Texas."
             )
         return
-    # 2. county name
-    name = re.sub(r"\s+county$", "", query, flags=re.IGNORECASE)
+    # 2. county name ("Hays", "Hays County", "Hays County, TX")
+    name = re.sub(r"\s+county$", "",
+                  land_context.PLACE_SUFFIX.sub("", query).strip(" ,"),
+                  flags=re.IGNORECASE)
     hit = centers[centers["county"].str.lower() == name.lower()]
     if not hit.empty:
         row = hit.iloc[0]
@@ -361,7 +398,19 @@ def _on_search(centers):
                   area=row["county"])
         usage.log("search", county=row["county"], kind="county", ok=True)
         return
-    # 3. street address
+    # 3. city or town name ("Dripping Springs", "near Dripping Springs, TX")
+    place = land_context.place_name(query)
+    if place:
+        try:
+            city = lookup_city(place)
+        except (requests.RequestException, ValueError, KeyError):
+            city = None  # fall through to the address search
+        if city and _in_texas(city["lat"], city["lon"]):
+            _set_site(city["lat"], city["lon"],
+                      f"Center of {city['name']}, TX")
+            usage.log("search", kind="city", ok=True)
+            return
+    # 4. street address
     if not re.search(r"\b(tx|texas)\b", query, flags=re.IGNORECASE):
         query += ", TX"
     try:
@@ -376,8 +425,8 @@ def _on_search(centers):
         return
     if result is None or not _in_texas(result[0], result[1]):
         st.session_state["gw_search_error"] = (
-            "No Texas match. Use a full street address with city, a county "
-            "name, or \"lat, lon\"."
+            "No Texas match. Try a full street address with city, a city or "
+            "town name, a county name, or \"lat, lon\" from a map app."
         )
         usage.log("search", kind="address", ok=False, reason="no match")
         return
@@ -462,7 +511,7 @@ def render_area_map(points, center):
         marker=dict(size=9, color="#0e6fd8", opacity=0.6),
         hovertemplate="Click to check a tract near here<extra></extra>",
     ))
-    fig.update_layout(map=dict(style="open-street-map",
+    fig.update_layout(map=dict(style=basemap("open-street-map"),
                                center=dict(lat=center[0], lon=center[1]),
                                zoom=8.5),
                       height=420, margin=dict(r=0, t=0, l=0, b=0))
@@ -504,19 +553,22 @@ def render_trends_page():
 
 
 def render_search_box(wells):
-    """Main-area site search: address, county, coordinates."""
+    """Main-area site search: address, town, county, coordinates."""
     centers = county_centers(wells)
     search_col, county_col = st.columns([3, 2])
     search_col.text_input(
-        "Address, county, or coordinates",
+        "Address, town, county, or coordinates",
         key="gw_search",
-        placeholder="e.g. 1200 County Road 140, Burnet  ·  Hays County  ·  "
-                    "30.05, -99.14  ·  parcel 849736 Anderson",
+        placeholder="e.g. 1200 County Road 140, Burnet  ·  Dripping Springs"
+                    "  ·  Hays County  ·  30.05, -99.14",
         on_change=_on_search,
         args=(centers,),
-        help="Street addresses are looked up with the US Census Bureau "
-             "geocoder, which receives the text you enter. For rural land "
-             "without an address, paste coordinates from a map app.",
+        help="A town name goes to the middle of that town; for land outside "
+             "town, click the map or paste the tract's coordinates from a "
+             "map app. Town names are looked up in TxDOT's city list and "
+             "street addresses with the US Census Bureau geocoder, which "
+             "receive the text you enter. Parcel IDs work too, e.g. "
+             "\"parcel 849736 Anderson\".",
     )
     county_col.selectbox(
         "Or start from a county",
@@ -527,13 +579,31 @@ def render_search_box(wells):
         help="Moves the site to the middle of the county's reported wells.",
     )
     if st.session_state.get("gw_search_error"):
-        st.error(st.session_state["gw_search_error"])
+        message = st.session_state["gw_search_error"]
+        if st.session_state.get("gw_site_mode") in ("tract", "area"):
+            message += " The site below hasn't changed."
+        st.error(message)
 
 
 def site_settings(wells, container=None):
     """Controls for the exact point and the well search, in the sidebar's
-    collapsed "Advanced" section when one is passed. Returns
-    (lat, lon, radius, year_range, supply_only)."""
+    collapsed "Advanced" section when one is passed. The search radius
+    changes the water answers and the verdict, so it stays visible in the
+    sidebar itself. Returns (lat, lon, radius, year_range, supply_only)."""
+    _pin_setting("gw_radius", DEFAULT_RADIUS_MI,
+                 lambda v: isinstance(v, int)
+                 and RADIUS_RANGE_MI[0] <= v <= RADIUS_RANGE_MI[1])
+    radius = st.sidebar.slider(
+        "Well search radius (miles)", *RADIUS_RANGE_MI, key="gw_radius",
+        on_change=_save_setting, args=("gw_radius",),
+        help="The water answers use driller reports for wells within this "
+             "distance of the site: well depth, yield, dry holes and water "
+             "quality. A wider circle finds more wells but includes ones "
+             f"farther from your land. Default {DEFAULT_RADIUS_MI} miles.")
+    st.sidebar.caption(
+        "Changes the water answers and the verdict"
+        + (f" (default {DEFAULT_RADIUS_MI} mi)." if radius != DEFAULT_RADIUS_MI
+           else "."))
     box = container or st.sidebar.expander("Advanced")
     max_year = int(wells["year"].max())
     st.session_state["gw_years_default"] = (CORE_START_YEAR, max_year)
@@ -549,16 +619,18 @@ def site_settings(wells, container=None):
         key="gw_lon", on_change=_on_coordinates_changed,
     )
     box.markdown("**Nearby-well search**")
-    radius = box.slider("Search radius (miles)", 1, 25, key="gw_radius",
-                        help="How far around the site to look for driller "
-                             "reports.")
+    _pin_setting("gw_years", (CORE_START_YEAR, max_year),
+                 lambda v: (isinstance(v, (tuple, list)) and len(v) == 2
+                            and CORE_START_YEAR <= v[0] <= v[1] <= max_year))
     year_range = box.slider(
-        "Report year", CORE_START_YEAR, max_year,
-        (CORE_START_YEAR, max_year), key="gw_years",
+        "Report year", CORE_START_YEAR, max_year, key="gw_years",
+        on_change=_save_setting, args=("gw_years",),
         help="TWDB's Submitted Drillers Reports begin in February 2001.",
     )
+    _pin_setting("gw_supply_only", True, lambda v: isinstance(v, bool))
     supply_only = box.checkbox(
-        "Water-supply wells only", value=True, key="gw_supply_only",
+        "Water-supply wells only", key="gw_supply_only",
+        on_change=_save_setting, args=("gw_supply_only",),
         help="Domestic, irrigation, stock, public supply, and industrial "
              "wells. Monitoring wells and soil borings are usually shallow "
              "and would skew depth and water-level figures.",
@@ -622,7 +694,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     if len(near) < MIN_WELLS_FOR_ESTIMATE:
         st.warning(
             f"Only {plural(len(near), 'matching well report')} nearby. Widen the "
-            "search radius (sidebar → Advanced → Nearby-well search). "
+            "well search radius in the sidebar. "
             "Typical values are not shown for fewer than "
             f"{MIN_WELLS_FOR_ESTIMATE} reports."
         )
@@ -633,28 +705,33 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     levels = near.loc[~near["artesian"], "static_level_ft"].dropna()
     depths = near["total_depth_ft"].dropna()
     yields = near["yield_gpm"].dropna()
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Reports", f"{len(near):,}")
-    c2.metric(
+    # A wrapping row of content-width stats: on narrow screens they move
+    # to a new line instead of cutting off their labels and values.
+    stats = st.container(horizontal=True, gap="medium")
+    stats.metric("Reports", f"{len(near):,}", width="content")
+    stats.metric(
         "Well depth",
         fmt_ft(depths.median()) if enough else "—",
+        width="content",
         help="Typical (median) depth drillers reported. "
              f"Middle half: {fmt_ft(depths.quantile(.25))}–"
              f"{fmt_ft(depths.quantile(.75))} "
              f"({plural(len(depths), 'report')}).",
     )
-    c3.metric(
+    stats.metric(
         "Depth to water",
         fmt_ft(levels.median()) if enough and len(levels) else "—",
+        width="content",
         help="Typical (median) water level below the ground when the well "
              "was finished. Flowing (artesian) wells excluded. "
              f"Middle half: {fmt_ft(levels.quantile(.25))}–"
              f"{fmt_ft(levels.quantile(.75))} "
              f"({plural(len(levels), 'report')}).",
     )
-    c4.metric(
+    stats.metric(
         "Yield",
         f"{yields.median():,.0f} gpm" if enough and len(yields) else "—",
+        width="content",
         help="Typical gallons per minute reported per well. A home needs "
              "roughly 5–10 gpm. Most tests are short estimates, not pump "
              f"tests ({plural(len(yields), 'report')}).",
@@ -663,7 +740,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     dry_n = len(supply_near)
     small = water_rules.is_small(dry_n)
     interval = water_rules.wilson_interval(dry_k, dry_n)
-    c5.metric(
+    stats.metric(
         "Dry holes",
         (f"{dry_k} of {dry_n}" if small else f"{dry_rate:.1%}")
         if dry_rate is not None else "—",
@@ -672,6 +749,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
             f"{(dry_rate - state_dry_rate) * 100:+.1f} pts vs Texas"
         ) if dry_rate is not None else None,
         delta_color="off" if small else "inverse",
+        width="content",
         help="Share of nearby water wells the driller plugged within 48 "
              "hours of drilling, which usually means a dry or unusable "
              f"hole. Statewide: {state_dry_rate:.1%}."
@@ -782,7 +860,7 @@ def render_site_map(wells, near, lat, lon, radius):
     ring_lat, ring_lon = circle(lat, lon, radius)
     fig.add_trace(go.Scattermap(
         lat=ring_lat, lon=ring_lon, mode="lines",
-        line=dict(width=2, color="#0e3d7e"),
+        line=dict(width=2, color=map_line_color("#0e3d7e")),
         hoverinfo="skip", name=f"{radius} mi radius",
     ))
     fig.add_trace(go.Scattermap(
@@ -801,7 +879,7 @@ def render_site_map(wells, near, lat, lon, radius):
         ))
     zoom = float(np.clip(11.2 - np.log2(max(radius, 1)) * 1.0, 6, 13))
     fig.update_layout(
-        map=dict(style="carto-positron", center=dict(lat=lat, lon=lon),
+        map=dict(style=basemap(), center=dict(lat=lat, lon=lon),
                  zoom=zoom),
         height=480,
         margin=dict(r=0, t=0, l=0, b=0),
@@ -1265,21 +1343,27 @@ def render_statewide_trends(wells):
 
     deeper = change[change["change_ft"] > 0]
     agree = change[change["methods_agree"] == "Yes"]
-    c1, c2, c3, c4, c5 = st.columns(5)
-    c1.metric("Counties compared", f"{len(change):,}",
-              help=f"{len(all_compared) - len(change):,} more counties have "
-                   "enough reports overall but too few matched cells.")
-    c2.metric(
+    # A wrapping row of content-width stats: on narrow screens they move
+    # to a new line instead of cutting off their labels and values.
+    stats = st.container(horizontal=True, gap="medium")
+    stats.metric("Counties compared", f"{len(change):,}", width="content",
+                 help=f"{len(all_compared) - len(change):,} more counties "
+                      "have enough reports overall but too few matched "
+                      "cells.")
+    stats.metric(
         "Finding water deeper", f"{len(deeper):,}",
+        width="content",
         help="Counties whose median within-cell change is deeper.",
     )
-    c3.metric(
-        "Median county change",
+    stats.metric(
+        "Median change",
         f"{change['change_ft'].median():+,.0f} ft",
+        width="content",
         help="Positive = deeper water in recent reports, same places.",
     )
-    c4.metric(
+    stats.metric(
         "Methods agree", f"{len(agree) / len(change):.0%}",
+        width="content",
         help="Share of counties where the same-place comparison and the "
              "simple all-wells comparison point the same way (or both are "
              "within ±10 ft). Disagreement means the raw trend was driven "
@@ -1288,9 +1372,10 @@ def render_statewide_trends(wells):
     if "monitoring_confirms" in change:
         checked = deeper[deeper["monitoring_confirms"] != "No monitored wells"]
         confirmed = checked[checked["monitoring_confirms"] == "Yes"]
-        c5.metric(
+        stats.metric(
             "Confirmed by monitoring",
             f"{len(confirmed)} of {len(checked)}",
+            width="content",
             help="Of the counties where new wells find water deeper, how "
                  "many also show deeper water in TWDB-monitored wells (the "
                  "same wells measured in 2001–2010 and 2017–2026; at least 5 "

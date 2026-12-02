@@ -33,6 +33,7 @@ Sources (all public, no key):
 
 import json
 import math
+import re
 import time
 from pathlib import Path
 
@@ -272,6 +273,45 @@ def city_status(lat, lon, timeout=20):
             "city_distance_mi": (within[0][0] if within else
                                  nearest[0] if nearest else None),
             "nearest_city": nearest[2] if nearest else None}
+
+
+PLACE_SUFFIX = re.compile(r"[\s,]+(tx|tex|texas)\.?$", re.IGNORECASE)
+PLACE_PREFIX = re.compile(r"^(near|outside|around|city of|town of)\s+",
+                          re.IGNORECASE)
+
+
+def place_name(text):
+    """'near Dripping Springs, TX' -> 'Dripping Springs'. None when the text
+    can't be a bare place name (digits mean a street address)."""
+    name = " ".join((text or "").split())
+    name = PLACE_SUFFIX.sub("", name)
+    name = PLACE_PREFIX.sub("", name).strip(" ,.")
+    if (not name or len(name) > 60 or re.search(r"\d", name)
+            or not re.fullmatch(r"[A-Za-z .'\-]+", name)):
+        return None
+    return name
+
+
+def city_center(name, timeout=10):
+    """A Texas city or town by name (TxDOT City Boundaries, incorporated
+    places only): {"name", "lat", "lon", "population"} for the matching
+    city's polygon center, the most populous one if several match, or
+    None."""
+    where = "UPPER(CITY_NM) = '{}'".format(name.upper().replace("'", "''"))
+    data = _query(CITIES, {"where": where,
+                           "outFields": "CITY_NM,POP2020",
+                           "returnGeometry": "false",
+                           "returnCentroid": "true", "outSR": 4326},
+                  timeout, retries=1)
+    found = [(f["attributes"].get("POP2020") or 0, f["attributes"],
+              f.get("centroid") or {})
+             for f in data.get("features", [])]
+    found = [row for row in found if "x" in row[2] and "y" in row[2]]
+    if not found:
+        return None
+    _, attrs, centroid = max(found, key=lambda row: row[0])
+    return {"name": attrs.get("CITY_NM") or name, "lat": centroid["y"],
+            "lon": centroid["x"], "population": attrs.get("POP2020")}
 
 
 HIFLD_TYPES = {"COOPERATIVE": "cooperative",
