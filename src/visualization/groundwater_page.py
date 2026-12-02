@@ -585,8 +585,23 @@ def render_search_box(wells):
 
 def site_settings(wells, container=None):
     """Controls for the exact point and the well search, in the sidebar's
-    collapsed "Advanced" section when one is passed. Returns
-    (lat, lon, radius, year_range, supply_only)."""
+    collapsed "Advanced" section when one is passed. The search radius
+    changes the water answers and the verdict, so it stays visible in the
+    sidebar itself. Returns (lat, lon, radius, year_range, supply_only)."""
+    _pin_setting("gw_radius", DEFAULT_RADIUS_MI,
+                 lambda v: isinstance(v, int)
+                 and RADIUS_RANGE_MI[0] <= v <= RADIUS_RANGE_MI[1])
+    radius = st.sidebar.slider(
+        "Well search radius (miles)", *RADIUS_RANGE_MI, key="gw_radius",
+        on_change=_save_setting, args=("gw_radius",),
+        help="The water answers use driller reports for wells within this "
+             "distance of the site: well depth, yield, dry holes and water "
+             "quality. A wider circle finds more wells but includes ones "
+             f"farther from your land. Default {DEFAULT_RADIUS_MI} miles.")
+    st.sidebar.caption(
+        "Changes the water answers and the verdict"
+        + (f" (default {DEFAULT_RADIUS_MI} mi)." if radius != DEFAULT_RADIUS_MI
+           else "."))
     box = container or st.sidebar.expander("Advanced")
     max_year = int(wells["year"].max())
     st.session_state["gw_years_default"] = (CORE_START_YEAR, max_year)
@@ -602,14 +617,6 @@ def site_settings(wells, container=None):
         key="gw_lon", on_change=_on_coordinates_changed,
     )
     box.markdown("**Nearby-well search**")
-    _pin_setting("gw_radius", DEFAULT_RADIUS_MI,
-                 lambda v: isinstance(v, int)
-                 and RADIUS_RANGE_MI[0] <= v <= RADIUS_RANGE_MI[1])
-    radius = box.slider("Search radius (miles)", *RADIUS_RANGE_MI,
-                        key="gw_radius", on_change=_save_setting,
-                        args=("gw_radius",),
-                        help="How far around the site to look for driller "
-                             "reports.")
     _pin_setting("gw_years", (CORE_START_YEAR, max_year),
                  lambda v: (isinstance(v, (tuple, list)) and len(v) == 2
                             and CORE_START_YEAR <= v[0] <= v[1] <= max_year))
@@ -685,7 +692,7 @@ def render_water_details(wells, lith, N, facts, lat, lon, radius,
     if len(near) < MIN_WELLS_FOR_ESTIMATE:
         st.warning(
             f"Only {plural(len(near), 'matching well report')} nearby. Widen the "
-            "search radius (sidebar → Advanced → Nearby-well search). "
+            "well search radius in the sidebar. "
             "Typical values are not shown for fewer than "
             f"{MIN_WELLS_FOR_ESTIMATE} reports."
         )
