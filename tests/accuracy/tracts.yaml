@@ -1,0 +1,420 @@
+# Accuracy-audit tract set for Texas Land Check (50 tracts).
+#
+# Each tract: id, lat, lon, region, category, why. Points were checked with
+# tests/accuracy/preflight.py against the parcel service and the Census
+# Geocoder (parcel match, acres, county, incorporated place).
+#
+# `expect:` holds ONLY facts we can state without using the app's own data
+# layers, each as {value, confidence: high|medium, source}. A tract with no
+# `expect:` has no independent ground truth beyond the automated checks
+# (Census county/place, USGS elevation, internal consistency). Nothing here
+# is invented: where a fact could not be confirmed it is left out.
+# Expectation keys understood by run_audit.py:
+#   grid:                 expected grid of the electric provider
+#                         (ERCOT / SPP / WECC / MISO), as the app labels it
+#   electric_any_of:      substrings, one of which should appear in the
+#                         electric provider text
+#   gcd_any_of:           substrings, one of which should appear in the
+#                         groundwater-district name (omit when unsure)
+#   aquifer_any_of:       substrings of the aquifer the app names
+#   edwards_zone:         substring of the Edwards zone the app reports
+#   oil_gas_active:       true when active oil/gas activity is expected
+#   mostly_floodplain:    true when most of the tract is FEMA special flood
+#                         hazard area
+
+tracts:
+  # ---------------- Hill Country (8) ----------------
+  - id: hill_hays_driftwood
+    lat: 30.10
+    lon: -98.00
+    region: Hill Country
+    category: regional
+    why: "Driftwood area, Hays County, 307-acre parcel, Edwards contributing zone, Hays Trinity GCD country"
+    expect:
+      gcd_any_of: {value: ["Hays Trinity"], confidence: high, source: "web search 2026-12-03: Hays Trinity GCD covers western Hays County incl. Driftwood and Wimberley (https://www.drippingspringsnews.com/node/193853; https://www.twdb.texas.gov/groundwater/docs/GCD/htgcd/htgcd_mgmt_plan2016.pdf)"}
+      aquifer_any_of: {value: ["Trinity"], confidence: high, source: "general knowledge: Hays County west of I-35 draws from the Trinity aquifers"}
+  - id: hill_wimberley
+    lat: 30.04
+    lon: -98.10
+    region: Hill Country
+    category: regional
+    why: "Wimberley, Hays County, 8.5-acre improved lot (house on record), Trinity wells"
+    expect:
+      aquifer_any_of: {value: ["Trinity"], confidence: high, source: "general knowledge: Wimberley wells draw from the Trinity aquifers"}
+  - id: hill_blanco
+    lat: 30.12
+    lon: -98.40
+    region: Hill Country
+    category: regional
+    why: "Blanco County, 5-acre lot, no appraisal improvements on record"
+    expect:
+      gcd_any_of: {value: ["Blanco"], confidence: high, source: "general knowledge: Blanco-Pedernales GCD covers Blanco County"}
+  - id: hill_gillespie
+    lat: 30.32
+    lon: -98.95
+    region: Hill Country
+    category: regional
+    why: "Gillespie County rural, 92 acres, Fredericksburg area"
+    expect:
+      gcd_any_of: {value: ["Hill Country"], confidence: high, source: "general knowledge: Hill Country UWCD covers Gillespie County"}
+  - id: hill_kerr
+    lat: 30.10
+    lon: -99.25
+    region: Hill Country
+    category: regional
+    why: "Kerr County rural, 145 acres, Kerrville area"
+    expect:
+      gcd_any_of: {value: ["Headwaters"], confidence: high, source: "general knowledge: Headwaters GCD covers Kerr County"}
+  - id: hill_burnet_640
+    lat: 30.78
+    lon: -98.38
+    region: Hill Country
+    category: regional
+    why: "Burnet County rural, 640 acres, granite country north of Marble Falls"
+    expect:
+      gcd_any_of: {value: ["Central Texas"], confidence: high, source: "general knowledge: Central Texas GCD covers Burnet County"}
+  - id: hill_bandera
+    lat: 29.75
+    lon: -99.25
+    region: Hill Country
+    category: regional
+    why: "Bandera County rural, 320 acres"
+    expect:
+      gcd_any_of: {value: ["Bandera"], confidence: high, source: "general knowledge: Bandera County River Authority and Ground Water District covers Bandera County"}
+  - id: hill_kendall
+    lat: 29.85
+    lon: -98.65
+    region: Hill Country
+    category: regional
+    why: "Kendall County near Boerne, 80 acres"
+    expect:
+      gcd_any_of: {value: ["Cow Creek"], confidence: high, source: "general knowledge: Cow Creek GCD covers Kendall County"}
+
+  # ---------------- Panhandle / High Plains (5) ----------------
+  - id: pan_randall
+    lat: 34.95
+    lon: -101.85
+    region: Panhandle / High Plains
+    category: regional
+    why: "Randall County south of Amarillo; parcel has NO acreage in the source"
+    expect:
+      grid: {value: SPP, confidence: medium, source: "general knowledge: Xcel Energy / Southwestern Public Service (SPP) serves the Amarillo area"}
+      aquifer_any_of: {value: ["Ogallala"], confidence: high, source: "general knowledge: Ogallala is the principal aquifer under the High Plains"}
+  - id: pan_potter
+    lat: 35.35
+    lon: -101.90
+    region: Panhandle / High Plains
+    category: regional
+    why: "Potter County north of Amarillo; parcel has NO acreage in the source"
+    expect:
+      grid: {value: SPP, confidence: medium, source: "general knowledge: Xcel Energy / Southwestern Public Service (SPP)"}
+  - id: pan_hale
+    lat: 34.10
+    lon: -101.80
+    region: Panhandle / High Plains
+    category: regional
+    why: "Hale County irrigated High Plains farmland, 67 acres"
+    expect:
+      aquifer_any_of: {value: ["Ogallala"], confidence: high, source: "general knowledge: Ogallala under Hale County"}
+      gcd_any_of: {value: ["High Plains"], confidence: high, source: "general knowledge: High Plains UWCD No. 1 covers Hale County (https://www.hpwd.org)"}
+  - id: pan_deaf_smith
+    lat: 34.90
+    lon: -102.30
+    region: Panhandle / High Plains
+    category: regional
+    why: "Deaf Smith County near Hereford, 647 acres"
+    expect:
+      aquifer_any_of: {value: ["Ogallala"], confidence: high, source: "general knowledge: Ogallala under Deaf Smith County"}
+  - id: pan_hartley
+    lat: 35.85
+    lon: -102.55
+    region: Panhandle / High Plains
+    category: regional
+    why: "Hartley County, 620 acres, northwest Panhandle"
+    expect:
+      gcd_any_of: {value: ["North Plains"], confidence: high, source: "general knowledge: North Plains GCD covers Hartley County (https://www.npwd.org)"}
+      aquifer_any_of: {value: ["Ogallala"], confidence: high, source: "general knowledge: Ogallala under Hartley County"}
+
+  # ---------------- Gulf Coast (6) ----------------
+  - id: gulf_harris_cypress
+    lat: 30.00
+    lon: -95.55
+    region: Gulf Coast
+    category: regional
+    why: "Harris County near Cypress Creek, probable floodplain; parcel has NO acreage in the source"
+    expect:
+      aquifer_any_of: {value: ["Gulf Coast"], confidence: high, source: "general knowledge: Houston area is on the Gulf Coast aquifer"}
+  - id: gulf_galveston_west
+    lat: 29.235
+    lon: -94.94
+    region: Gulf Coast
+    category: island
+    why: "Galveston Island west end (Census: inside Galveston city); point snaps to nearest parcel"
+    expect:
+      mostly_floodplain: {value: true, confidence: medium, source: "general knowledge: nearly all of Galveston Island is in FEMA special flood hazard zones (AE/VE); check FEMA FIRM"}
+  - id: gulf_brazoria_2213
+    lat: 29.30
+    lon: -95.55
+    region: Gulf Coast
+    category: large
+    why: "Brazoria County, 2,213-acre parcel with $17M of improvements on record (industrial/plant-like)"
+    expect:
+      gcd_any_of: {value: ["Brazoria"], confidence: high, source: "general knowledge: Brazoria County GCD covers Brazoria County"}
+  - id: gulf_matagorda
+    lat: 28.90
+    lon: -96.10
+    region: Gulf Coast
+    category: regional
+    why: "Matagorda County rural, coastal prairie; parcel has NO acreage in the source"
+  - id: gulf_nueces_rural
+    lat: 27.72
+    lon: -97.72
+    region: Gulf Coast
+    category: regional
+    why: "Nueces County rural west of Corpus Christi, 22 acres"
+  - id: gulf_chambers
+    lat: 29.70
+    lon: -94.55
+    region: Gulf Coast
+    category: regional
+    why: "Chambers County, 600 acres, coastal prairie / marsh edge"
+
+  # ---------------- East Texas (4 + one boundary tract below) ----------------
+  - id: east_anderson
+    lat: 31.90
+    lon: -95.75
+    region: East Texas
+    category: regional
+    why: "Anderson County, 263 acres, piney woods edge"
+    expect:
+      gcd_any_of: {value: ["Neches"], confidence: high, source: "general knowledge: Neches & Trinity Valleys GCD covers Anderson County"}
+  - id: east_cherokee_10
+    lat: 31.85
+    lon: -95.15
+    region: East Texas
+    category: regional
+    why: "Cherokee County, 10 acres with a house on record"
+    expect:
+      gcd_any_of: {value: ["Neches"], confidence: high, source: "general knowledge: Neches & Trinity Valleys GCD covers Cherokee County"}
+  - id: east_polk
+    lat: 30.80
+    lon: -94.85
+    region: East Texas
+    category: regional
+    why: "Polk County, 130 acres, Big Thicket edge"
+  - id: east_harrison
+    lat: 32.40
+    lon: -94.30
+    region: East Texas
+    category: regional
+    why: "Harrison County, 214 acres, far East Texas (SPP/SWEPCO or MISO territory, not ERCOT)"
+    expect:
+      grid: {value: "not ERCOT", confidence: medium, source: "general knowledge: Harrison County is outside the ERCOT grid (SPP / MISO territory)"}
+
+  # ---------------- West Texas (5) ----------------
+  - id: west_andrews
+    lat: 32.30
+    lon: -102.50
+    region: West Texas
+    category: regional
+    why: "Andrews County, 465 acres, Permian Basin"
+    expect:
+      # A first draft expected Permian Basin UWCD here from memory; a web
+      # search showed that district covers Martin and Howard counties, not
+      # Andrews (https://www.twdb.texas.gov/groundwater/docs/GCD/pbuwcd/pbuwcd_mgmt_plan2022.pdf),
+      # so the expectation was wrong, the app's "no district" was right,
+      # and the expectation was removed.
+      oil_gas_active: {value: true, confidence: high, source: "general knowledge: Andrews County is heavily drilled (Permian Basin)"}
+  - id: west_reeves_row
+    lat: 31.30
+    lon: -103.80
+    region: West Texas
+    category: no_parcel_road
+    why: "Reeves/Toyah area point in a narrow strip with no parcel (road or railroad right-of-way); app snaps to nearest 160-acre parcel"
+    expect:
+      oil_gas_active: {value: true, confidence: medium, source: "general knowledge: Reeves County is in the Delaware Basin"}
+  - id: west_brewster_pecos_line
+    lat: 30.394
+    lon: -103.0535
+    region: West Texas
+    category: county_line
+    why: "Brewster ranchland 200 m from the Pecos County line; 7,777-acre parcel (a large ranch that continues across the county line)"
+    expect:
+      gcd_any_of: {value: ["Brewster"], confidence: high, source: "general knowledge: Brewster County GCD covers Brewster County"}
+  - id: west_elpaso_5ac
+    lat: 31.65
+    lon: -106.20
+    region: West Texas
+    category: regional
+    why: "El Paso County fringe (Socorro/Horizon area), 5-acre parcel"
+    expect:
+      grid: {value: WECC, confidence: high, source: "general knowledge: El Paso Electric serves El Paso, outside ERCOT (WECC)"}
+      electric_any_of: {value: ["El Paso Electric"], confidence: high, source: "general knowledge: El Paso Electric Company"}
+  - id: west_valverde
+    lat: 29.95
+    lon: -101.20
+    region: West Texas
+    category: regional
+    why: "Val Verde County, 639 acres, Edwards Plateau / Lower Pecos"
+
+  # ---------------- Central / North Texas (5) ----------------
+  - id: north_parker_wise_mismatch
+    lat: 33.00
+    lon: -97.75
+    region: Central / North Texas
+    category: county_line
+    why: "Parcel service says Parker County but Census puts the point in Wise County (near the county line or a county-attribution error)"
+  - id: north_navarro_31k
+    lat: 32.15
+    lon: -96.35
+    region: Central / North Texas
+    category: large
+    why: "Navarro County parcel of 31,139 acres (suspicious: possibly merged polygon); tests huge-parcel handling"
+  - id: central_bastrop_430
+    lat: 30.07
+    lon: -97.25
+    region: Central / North Texas
+    category: regional
+    why: "Bastrop County, 430 acres, Lost Pines"
+    expect:
+      gcd_any_of: {value: ["Lost Pines"], confidence: high, source: "general knowledge: Lost Pines GCD covers Bastrop and Lee counties"}
+  - id: central_bell_gcd_in
+    lat: 31.2154
+    lon: -97.6212
+    region: Central / North Texas
+    category: gcd_boundary
+    why: "Bell County, 70 acres, about 200 m inside the Bell/Coryell line; Bell County is covered by Clearwater UWCD"
+    expect:
+      gcd_any_of: {value: ["Clearwater"], confidence: high, source: "web search 2026-12-03: Clearwater UWCD is the Bell County district (https://www.twdb.texas.gov/groundwater/docs/GCD/cuwcd/cuwcd_mgmt_plan2016.pdf); no district for Coryell County was found, so none is asserted for the Coryell-side tract"}
+  - id: central_coryell_gcd_out
+    lat: 31.2154
+    lon: -97.625
+    region: Central / North Texas
+    category: gcd_boundary
+    why: "Same boundary, about 200 m on the Coryell side; the parcel service returns no parcel here (coverage gap)"
+
+  # ---------------- South Texas (3) ----------------
+  - id: south_frio
+    lat: 28.65
+    lon: -99.25
+    region: South Texas
+    category: regional
+    why: "Frio County, 89 acres, Eagle Ford / Carrizo country"
+    expect:
+      gcd_any_of: {value: ["Evergreen"], confidence: high, source: "general knowledge: Evergreen UWCD covers Frio County"}
+  - id: south_starr
+    lat: 26.40
+    lon: -98.60
+    region: South Texas
+    category: regional
+    why: "Starr County, 50 acres, Rio Grande Valley brush country"
+  - id: south_webb
+    lat: 27.70
+    lon: -99.40
+    region: South Texas
+    category: regional
+    why: "Webb County near Laredo, 240 acres"
+
+  # ---------------- Edge: urban lots (6) ----------------
+  - id: urban_austin
+    lat: 30.305
+    lon: -97.73
+    region: Central / North Texas
+    category: urban
+    why: "Austin (Hyde Park), 0.22-acre lot, point snaps to nearest parcel; expect \"inside city\""
+    expect:
+      electric_any_of: {value: ["Austin Energy"], confidence: high, source: "general knowledge: Austin Energy serves most of the City of Austin"}
+  - id: urban_houston_heights
+    lat: 29.80
+    lon: -95.40
+    region: Gulf Coast
+    category: urban
+    why: "Houston Heights; parcel has NO acreage in the source"
+    expect:
+      electric_any_of: {value: ["CenterPoint"], confidence: high, source: "general knowledge: CenterPoint Energy Houston Electric delivers in Houston"}
+      aquifer_any_of: {value: ["Gulf Coast"], confidence: high, source: "general knowledge: Gulf Coast aquifer"}
+  - id: urban_san_antonio
+    lat: 29.485
+    lon: -98.46
+    region: South Texas
+    category: urban
+    why: "Alamo Heights / San Antonio, 0.34-acre lot, snaps to nearest parcel"
+    expect:
+      electric_any_of: {value: ["CPS"], confidence: high, source: "general knowledge: CPS Energy serves San Antonio and Alamo Heights"}
+  - id: urban_dallas
+    lat: 32.81
+    lon: -96.78
+    region: Central / North Texas
+    category: urban
+    why: "Dallas (Lakewood area), 0.62-acre lot"
+    expect:
+      electric_any_of: {value: ["Oncor"], confidence: high, source: "general knowledge: Oncor delivers in Dallas"}
+  - id: urban_el_paso
+    lat: 31.77
+    lon: -106.48
+    region: West Texas
+    category: urban
+    why: "El Paso, 0.38-acre lot"
+    expect:
+      electric_any_of: {value: ["El Paso Electric"], confidence: high, source: "general knowledge: El Paso Electric Company"}
+      grid: {value: WECC, confidence: high, source: "general knowledge: El Paso is outside ERCOT"}
+  - id: urban_lubbock
+    lat: 33.56
+    lon: -101.89
+    region: Panhandle / High Plains
+    category: urban
+    why: "Lubbock; parcel has NO acreage and snaps to nearest parcel"
+
+  # ---------------- Edge: other special cases ----------------
+  - id: edge_tiny_llano
+    lat: 30.65
+    lon: -98.45
+    region: Hill Country
+    category: tiny
+    why: "0.26-acre rural-edge parcel (Llano County, Lake LBJ area), $7.7k improvements"
+  - id: edge_2to5_bastrop
+    lat: 30.15
+    lon: -97.20
+    region: Central / North Texas
+    category: small_lot
+    why: "2.49-acre residential parcel in Bastrop County with a house on record"
+  - id: line_hays_blanco
+    lat: 30.10
+    lon: -98.2715
+    region: Hill Country
+    category: county_line
+    why: "378-acre Hays County parcel 200 m from the Hays/Blanco line (Blanco-side land has its own parcel); Edwards contributing zone"
+  - id: line_cherokee_anderson
+    lat: 31.85
+    lon: -95.443
+    region: East Texas
+    category: county_line
+    why: "1,872-acre Cherokee County parcel 200 m from the Anderson County line (Neches River); a large tract that continues across the line"
+  - id: edge_etj_highland_haven
+    lat: 30.60
+    lon: -98.3989
+    region: Hill Country
+    category: etj
+    why: "0.8-acre lot near the Burnet/Llano line; app reports it in Highland Haven's ETJ (small town, population-based guess); Census shows no incorporated place"
+  - id: edge_edwards_recharge_comal
+    lat: 29.71
+    lon: -98.30
+    region: Hill Country
+    category: edwards_recharge
+    why: "Comal County, 19 acres, app reports Edwards recharge zone; Bulverde ETJ"
+    expect:
+      edwards_zone: {value: "recharge", confidence: medium, source: "general knowledge: Edwards recharge zone crosses Comal County north of San Antonio; confirm on TCEQ Edwards Aquifer viewer"}
+  - id: edge_lake_livingston
+    lat: 30.76
+    lon: -95.10
+    region: East Texas
+    category: water
+    why: "Open water of Lake Livingston (Polk County); no parcel; the report should not describe it as buildable land"
+  - id: edge_bolivar_peninsula
+    lat: 29.43
+    lon: -94.68
+    region: Gulf Coast
+    category: island
+    why: "Bolivar Peninsula (barrier landform), 22-acre parcel, Galveston County, no incorporated place"
+    expect:
+      mostly_floodplain: {value: true, confidence: medium, source: "general knowledge: most of Bolivar Peninsula lies in FEMA coastal flood zones; check FEMA FIRM"}
