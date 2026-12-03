@@ -17,8 +17,8 @@
         "headline": "Fronts a public road: County Road 403, County Road 408."
       },
       "How many homesites could it hold?": {
-        "status": "check",
-        "headline": "About 57–81 homesites on wells and septic."
+        "status": "unknown",
+        "headline": "This parcel record looks wrong, so nothing is counted from it."
       },
       "Will it take a septic system?": {
         "status": "check",
@@ -55,8 +55,8 @@
     },
     "verdict": {
       "rating": [
-        "check",
-        "No deal-killers found, but 4 items to look into."
+        "unknown",
+        "This parcel record looks wrong, so nothing is counted from it."
       ],
       "risks": [
         "Septic: Yes, but probably an engineered system, not a basic one.",
@@ -69,9 +69,9 @@
     },
     "cost": {
       "headline": [
-        28200,
-        37300,
-        53100
+        24200,
+        32700,
+        48600
       ],
       "confidence": "Low",
       "items": {
@@ -101,13 +101,13 @@
           "Medium"
         ],
         "survey": [
-          3000,
-          10000,
-          "Medium"
+          400,
+          5000,
+          "Low"
         ],
         "contingency": [
-          1700,
-          11500,
+          1400,
+          10500,
           "Low"
         ]
       },
@@ -124,7 +124,6 @@
       "Call Neches & Trinity Valleys GCD",
       "Have a site evaluator test the soil for septic",
       "Order a title search that covers the minerals",
-      "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
   },
@@ -674,8 +673,8 @@
         "headline": "With a private well — no public water system serves this spot."
       },
       "Is there road access?": {
-        "status": "problem",
-        "headline": "No public road within about a mile — possibly landlocked."
+        "status": "unknown",
+        "headline": "Road frontage can't be judged without a tract outline."
       },
       "How many homesites could it hold?": {
         "status": "unknown",
@@ -716,11 +715,10 @@
     },
     "verdict": {
       "rating": [
-        "problem",
-        "1 possible deal-killer — look closely before you buy."
+        "unknown",
+        "This point isn't inside a parcel, so this isn't a tract check."
       ],
       "risks": [
-        "Access: No public road within about a mile — possibly landlocked.",
         "Water supply: With a private well — no public water system serves this spot."
       ],
       "opportunities": []

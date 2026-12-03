@@ -19,7 +19,7 @@ from common import CHART_CONFIG, basemap, map_line_color, run_in_threads
 from matching.floodplain import flood_zones
 from matching.oilgas import surface_constraints
 from matching.topography import terrain
-from matching.parcels import identify_parcel
+from matching.parcels import identify_parcel, record_problem
 from matching.soils import CLASSES, plain_reason, septic_suitability
 from costs.config import load_config
 
@@ -449,6 +449,18 @@ def compute(wells, lat, lon, radius, within_radius):
     mapped = geo.rings_area_acres(parcel["rings"]) if has_outline else None
     R["mapped_acres"] = mapped
     R["parcel_acres"] = (parcel or {}).get("acres") or mapped
+    # A parcel lookup that worked and found nothing: the point isn't inside
+    # any parcel (open water, a road or right-of-way, unmapped land).
+    R["no_parcel"] = not parcel and not R["parcel_error"]
+    cfg = load_config(CHECKS_CFG)["parcel"]
+    R["parcel_suspect"] = record_problem(
+        parcel, mapped, cfg["max_record_to_outline_ratio"]["value"],
+        cfg["min_land_value_per_acre"]["value"],
+        cfg["value_check_min_acres"]["value"])
+    if R["parcel_suspect"]:
+        # Neither the record's acreage nor the outline's is trusted: homesite
+        # counts wait for the buyer to enter the acreage.
+        R["parcel_acres"] = None
     R["county"] = (parcel or {}).get("county") or county_from_wells(
         wells, lat, lon, within_radius)
 
@@ -532,6 +544,7 @@ def compute(wells, lat, lon, radius, within_radius):
 
 
 LOTS_CFG = Path(__file__).resolve().parents[2] / "config/lots.yaml"
+CHECKS_CFG = Path(__file__).resolve().parents[2] / "config/checks.yaml"
 COSTS_CFG = Path(__file__).resolve().parents[2] / "config/costs.yaml"
 
 

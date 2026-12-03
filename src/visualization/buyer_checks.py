@@ -239,8 +239,21 @@ def access_answer(checks, has_outline, answer):
     caveat = ("A road on the map isn't the same as legal access: confirm a "
               "recorded right to use it (dedicated public road or "
               "easement) in the title commitment and survey.")
+    if not has_outline:
+        # A point isn't a tract: touching a road line says nothing about
+        # whether a parcel here has frontage or a legal right to the road.
+        near = (f" The nearest mapped road is {road['roads'][0]}"
+                + (f", about {road['nearest_m'] * 3.281:,.0f} ft away"
+                   if road.get("nearest_m") else "") + "."
+                if road.get("roads") else "")
+        return answer(q, "unknown",
+                      "Road frontage can't be judged without a tract "
+                      "outline.",
+                      ["No tract outline was found at this point, so "
+                       "there's no boundary to measure against the road "
+                       "map." + near, caveat], sources=src)
     if road["fronts_road"]:
-        where = ("The tract" if has_outline else "This point")
+        where = "The tract"
         return answer(q, "good",
                       f"Fronts a public road: {', '.join(road['roads'])}.",
                       [f"{where} touches a road in TxDOT's statewide road "

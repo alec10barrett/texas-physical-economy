@@ -128,6 +128,32 @@ def summarize(attributes):
     }
 
 
+def record_problem(parcel, mapped_acres, max_ratio, min_value_per_acre,
+                   value_check_min_acres):
+    """Why a parcel record can't be trusted for counting homesites, or None.
+    Plain words for the buyer; thresholds come from config/checks.yaml.
+    The record's acreage can disagree with its own outline (a polygon for
+    part of the record, or a unit mix-up), or sit far outside any real Texas
+    tract."""
+    if not parcel:
+        return None
+    acres = parcel.get("acres")
+    if mapped_acres and mapped_acres > MAX_PARCEL_ACRES:
+        return (f"its mapped outline is {mapped_acres:,.0f} acres, larger "
+                "than any real Texas tract")
+    if acres and mapped_acres:
+        ratio = max(acres, mapped_acres) / min(acres, mapped_acres)
+        if ratio > max_ratio:
+            return (f"the record says {acres:,.1f} acres but its mapped "
+                    f"outline covers {mapped_acres:,.1f}")
+    land = parcel.get("land_value")
+    if (acres and acres >= value_check_min_acres and land
+            and land / acres < min_value_per_acre):
+        return (f"the record says {acres:,.0f} acres but a land value of "
+                f"only ${land:,.0f}")
+    return None
+
+
 def _contains(rings, lon, lat):
     """Even-odd ray casting across all rings (holes handled)."""
     inside = False

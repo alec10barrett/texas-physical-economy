@@ -1,0 +1,69 @@
+# Thresholds behind the Land check's wording and verdict (same format and
+# validation as config/costs.yaml). None of these is a published rule: each
+# is labelled as our assumption and explained in docs/METHODOLOGY_CHECKS.md.
+version: 1
+retrieved: "2026-12-03"
+
+parcel:
+  max_record_to_outline_ratio:
+    value: 3
+    unit: ratio
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#parcel-record"
+    based_on: "Our assumption: when the acreage on the appraisal record and the area of the mapped outline differ by more than 3 times, one of them is wrong (or the outline is only part of the record), so we don't count homesites from either until you enter the acreage"
+  min_land_value_per_acre:
+    value: 5
+    unit: usd
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#parcel-record"
+    based_on: "Our assumption: a tract of 1,000 acres or more whose appraised land value is under $5 an acre has a wrong acreage or a wrong outline; even the cheapest ag-valued ranch land is appraised well above that"
+  value_check_min_acres:
+    value: 1000
+    unit: acres
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#parcel-record"
+    based_on: "Our assumption: the land-value-per-acre check applies only to tracts of 1,000 acres or more, where a wrong acreage matters most"
+
+flood:
+  building_site_min_acres:
+    value: 1
+    unit: acres
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#flood-verdict"
+    based_on: "Our assumption: a flood-free, gentle-slope building area of at least 1 acre (room for a house, well and septic on the app's one-acre default lot) means flood doesn't rule out building on the tract"
+  deal_killer_share:
+    value: 0.5
+    unit: share of tract
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#flood-verdict"
+    based_on: "Our assumption: floodplain is a possible deal-killer only when at least half the tract is in it and no flood-free building area of the size above was found"
+
+septic:
+  min_rated_share:
+    value: 0.5
+    unit: share of tract
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#septic-soils"
+    based_on: "Our assumption: if the soil survey rates less than half the tract, we don't judge the septic outlook from it. We say how much is unrated and point to the county's septic authority"
+  min_ok_share:
+    value: 0.5
+    unit: share of tract
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#septic-soils"
+    based_on: "Our assumption: we call the soils 'workable' only when at least half the tract is rated fair or good for a conventional drain field"
+
+county:
+  near_line_m:
+    value: 300
+    unit: meters
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#county-line"
+    based_on: "Our assumption: a point within about 300 m (a quarter mile) of a county line may be on a tract that continues into the next county, since parcel shapes and the point itself are only accurate to tens of meters"
+
+wells:
+  dry_hole_share_check:
+    value: 0.05
+    unit: share of wells
+    kind: method
+    source_url: "assumption: docs/METHODOLOGY_CHECKS.md#dry-holes"
+    based_on: "Our assumption: a dry-hole share of 5% or more among nearby wells is worth a look; with a small sample we compare the confidence interval, not the single percentage"

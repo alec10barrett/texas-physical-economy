@@ -617,8 +617,45 @@ def lot_assumptions_text(private, low):
             "and the county's plat rules decide the real number.")
 
 
+def site_blocked(R):
+    """Why this isn't a tract check yet, or None: the point isn't inside a
+    parcel (it may be open water or a road), or the parcel record contradicts
+    itself. Entering the acreage by hand clears it: the buyer then names the
+    tract. Returns {"kind", "headline", "text"}."""
+    if R.get("lots_ready"):
+        return None
+    if R.get("parcel_suspect"):
+        return {"kind": "record",
+                "headline": "This parcel record looks wrong, so nothing is "
+                            "counted from it.",
+                "text": f"This parcel record looks wrong: "
+                        f"{R['parcel_suspect']}. We haven't counted "
+                        "homesites or priced the site from it. Enter the "
+                        "acreage from the listing, plat or survey, and "
+                        "confirm the boundary with the appraisal district."}
+    if R.get("no_parcel"):
+        return {"kind": "none",
+                "headline": "This point isn't inside a parcel, so this "
+                            "isn't a tract check.",
+                "text": "This point isn't inside a parcel on the state "
+                        "parcel map. It may be open water, a road or "
+                        "right-of-way, or land the map doesn't cover. "
+                        "Checks that need a tract outline (flood, soils, "
+                        "slopes, pipelines, road frontage) were not run, "
+                        "and no cost is shown. Search an address on the "
+                        "tract, click inside it on the map, or enter its "
+                        "acreage."}
+    return None
+
+
 def lots_answer(R, checks=None):
     q = "How many homesites could it hold?"
+    blocked = site_blocked(R)
+    if blocked and blocked["kind"] == "record":
+        a = _answer(q, "unknown", blocked["headline"], [blocked["text"]],
+                    tab="Lots & water systems")
+        a["acres_input"] = True
+        return a
     city = ((checks or {}).get("city") or {}).get("inside_city")
     if city:
         lines = [f"Inside {city}'s city limits, city zoning and utility "
@@ -1181,6 +1218,12 @@ def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
     failed = failed_lookups(R, facts)
     rated, counts = rating(answers, len(failed))
     cost = homesite_costs(facts, R, checks)
+    blocked = site_blocked(R)
+    if blocked:
+        # Priced from a bare point or a contradictory record, the numbers
+        # would read as a tract estimate. Keep them out of every surface.
+        cost["hidden"] = blocked["text"]
+        rated = ("unknown", blocked["headline"])
     cost["not_priced"] = list(cost.get("not_priced") or []) + [
         f"Couldn't check {LOOKUP_WORDS[name]}, so anything it would add "
         "isn't priced here."
@@ -1413,6 +1456,10 @@ def cost_rows_html(items, per_year=False):
 
 
 def _tile_lots(facts, R, v):
+    blocked = site_blocked(R)
+    if blocked and blocked["kind"] == "record":
+        return ("Homesites", "Not counted",
+                "this parcel record looks wrong; enter acreage below")
     if not R["lots_ready"]:
         if R.get("parcel_error"):
             return ("Homesites", "Not checked",
@@ -1433,6 +1480,10 @@ def _tile_cost(facts, R, v):
     cost = v["cost"]
     split = v.get("plan") == "split"
     existing = cost.get("existing_buildings")
+    if cost.get("hidden"):
+        return ("Cost per lot (buyer's)" if split
+                else "Cost to make buildable", "Not shown",
+                "needs a tract: this point isn't a usable parcel record")
     return ("Cost per lot (buyer's)" if split else "Cost to make buildable",
             f"~{_money(cost['typical'])}",
             f"likely {_range(cost['p10'], cost['p90'])}, "
@@ -1777,6 +1828,13 @@ def render_price(R, v, plan):
 def render_costs(v):
     cost = v["cost"]
     plan = plans.get(v.get("plan"))
+    if cost.get("hidden"):
+        st.markdown(
+            CARD_CSS + "<div class='lc-costbox'><div class='lc-q'>"
+            f"{html.escape(plan['cost_title'])}</div><div class='lc-d'>"
+            "<b>Not shown.</b> " + html.escape(cost["hidden"]) + "</div>"
+            "</div>", unsafe_allow_html=True)
+        return
     annual = cost["annual_total"]
     acres_note = ("" if v["acres_known"] else
                   "<div class='lc-d'>Tract size unknown: enter acreage below "
@@ -1840,8 +1898,10 @@ def render_hero(wells):
 
 def render_acreage_prompt(R):
     with st.container(border=True):
-        st.markdown("**No parcel record here — enter the tract's acreage** "
-                    "to estimate homesites.")
+        st.markdown("**" + ("This parcel record looks wrong" if
+                            R.get("parcel_suspect") else
+                            "No parcel record here") + " — enter the "
+                    "tract's acreage** to estimate homesites.")
         st.number_input(
             "Tract acreage", min_value=0.01, max_value=50_000.0,
             value=None, step=1.0, placeholder="e.g. 12.5",
@@ -1870,9 +1930,11 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
         st.warning("The parcel service didn't respond, so tract checks "
                    "(flood, soils, pipelines, road frontage) are missing. "
                    "Try again shortly.")
+    elif site_blocked(R):
+        st.warning(site_blocked(R)["text"])
     elif not parcel:
         st.caption("No parcel record at this point; answers use the point "
-                   "itself.")
+                   "itself and the acreage you entered.")
     elif parcel.get("match") == "nearest":
         st.warning(f"No parcel contains this exact point; showing the "
                    f"nearest one, {parcel['match_distance_m']} m away. "
@@ -1970,9 +2032,12 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
         "edwards_zone": ", ".join(sorted(edwards.SHORT.get(k, k) for k in
                                          (R.get("edwards_shares") or {}))),
         **price_columns(price_figures(R, v, asking_price_usd)),
-        "buildable_cost_typical": round(v["cost"]["typical"], -2),
-        "buildable_cost_p10": round(v["cost"]["p10"], -2),
-        "buildable_cost_p90": round(v["cost"]["p90"], -2),
+        "buildable_cost_typical": (None if v["cost"].get("hidden")
+                               else round(v["cost"]["typical"], -2)),
+        "buildable_cost_p10": (None if v["cost"].get("hidden")
+                               else round(v["cost"]["p10"], -2)),
+        "buildable_cost_p90": (None if v["cost"].get("hidden")
+                               else round(v["cost"]["p90"], -2)),
         "buildable_cost_confidence": v["cost"]["confidence"],
         "land_value": parcel.get("land_value"),
         "improvement_value": parcel.get("improvement_value"),

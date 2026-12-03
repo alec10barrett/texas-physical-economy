@@ -1,0 +1,43 @@
+"""Fixes from the 50-tract accuracy audit (docs/accuracy/FIXES.md)."""
+
+import land_check as lc
+from matching.parcels import record_problem
+
+
+def _problem(parcel, mapped):
+    return record_problem(parcel, mapped, 3, 5, 1000)
+
+
+def test_record_problem_acreage_vs_outline():
+    assert _problem({"acres": 31139.0, "land_value": 23040}, 0.7)
+    assert "outline" in _problem({"acres": 263.5}, 42.5)
+    assert _problem({"acres": 640.0}, 673.9) is None
+    assert _problem({"acres": 7777.0, "land_value": 4_666_338}, 5008.0) \
+        is None
+
+
+def test_record_problem_value_and_size():
+    assert "land value" in _problem({"acres": 5000, "land_value": 100}, None)
+    # small tracts aren't judged on value per acre
+    assert _problem({"acres": 20, "land_value": 10}, 20) is None
+    assert _problem({"acres": None}, 80_000)
+    assert _problem(None, None) is None
+
+
+def _R(**kw):
+    base = {"lots_ready": False, "parcel_suspect": None, "no_parcel": False}
+    base.update(kw)
+    return base
+
+
+def test_site_blocked_no_parcel_and_bad_record():
+    none = lc.site_blocked(_R(no_parcel=True))
+    assert none["kind"] == "none" and "isn't inside a parcel" in \
+        none["headline"]
+    rec = lc.site_blocked(_R(parcel_suspect="the record says 31,139 acres "
+                                            "but its mapped outline covers "
+                                            "0.7"))
+    assert rec["kind"] == "record" and "looks wrong" in rec["headline"]
+    # entering acreage clears it: the buyer is naming the tract
+    assert lc.site_blocked(_R(no_parcel=True, lots_ready=True)) is None
+    assert lc.site_blocked(_R()) is None
