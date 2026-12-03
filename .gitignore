@@ -24,3 +24,4 @@ data/usage/
 
 # pipeline state, logs, staging and rollback copies
 data/pipeline/
+tests/.fault_table.json
