@@ -179,6 +179,10 @@ def septic_kind(inputs, cfg):
 
 
 def septic_item(inputs, cfg):
+    """None inside city limits: the lot may be on city sewer, so a septic
+    system isn't priced as if sewer weren't available (see not_priced)."""
+    if inputs.inside_city:
+        return None
     s = cfg["septic"]
     kind = septic_kind(inputs, cfg)
     city = (f" Inside {inputs.inside_city}'s city limits city sewer may be "
@@ -333,10 +337,20 @@ def existing_buildings(inputs, cfg):
             "those instead.")
 
 
-def not_priced(inputs):
+def not_priced(inputs, cfg=None):
     """Costs that may apply but can't be priced from public records, as
     sentences for the cost box."""
     out = ["Power line extension: " + LINE_EXTENSION_NOTE]
+    if inputs.inside_city:
+        cfg = cfg or load_config()
+        low, high = _rng(cfg["septic"]["engineered"])
+        out.insert(0, (
+            f"Sewer or septic: inside {inputs.inside_city}'s city limits the "
+            "lot may be on city sewer. Ask the city whether sewer serves it "
+            "and what the tap and impact fees are. If it doesn't, an "
+            f"engineered septic system typically costs ${low:,.0f}–${high:,.0f} "
+            "installed. Neither is in the total, and a septic maintenance "
+            "contract isn't in the yearly costs."))
     if inputs.fronts_road is False:
         gap = (f" (the nearest mapped road is about "
                f"{inputs.nearest_road_ft:,.0f} ft away)"
@@ -492,7 +506,11 @@ def annual_items(inputs, cfg):
     pumping = (pump[0] / years[1], pump[1] / years[0])
     contract = _rng(a["aerobic_contract"])
     kind = septic_kind(inputs, cfg)
-    if kind == "engineered":
+    if inputs.inside_city:
+        kind = "sewer"  # no septic upkeep priced; see not_priced
+    if kind == "sewer":
+        pass
+    elif kind == "engineered":
         items.append(CostItem(
             "septic_maintenance", "Septic maintenance contract", *contract,
             "Medium", a["aerobic_contract"]["based_on"] + ".",
@@ -596,7 +614,7 @@ def estimate_homesite_costs(inputs, cfg=None, rates=None):
         "bounds": (sum(i.low for i in items), sum(i.high for i in items)),
         "confidence": confidence,
         "annual": annual,
-        "not_priced": not_priced(inputs),
+        "not_priced": not_priced(inputs, cfg),
         "existing_buildings": existing_buildings(inputs, cfg),
         "annual_total": ((sum(i.low for i in annual),
                           sum(i.high for i in annual)) if annual else None),

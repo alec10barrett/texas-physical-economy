@@ -289,30 +289,55 @@ def septic_answer(R):
                                               agent_text],
                        tab="Septic & soils")
     summary = soils["summary"]
-    if summary.get("Not rated", 0) >= 0.5:
+    cfg = load_config(ROOT / "config/checks.yaml")["septic"]
+    unrated = summary.get("Not rated", 0)
+    city = ((R.get("checks") or {}).get("city") or {}).get("inside_city")
+    # Inside a city, sewer may serve the lot: ask before assuming septic.
+    sewer = (f"Inside the city limits of {city}: ask the city whether "
+             "city sewer serves this lot. If it does, you may not need "
+             "septic at all." if city else None)
+    if 1 - unrated < cfg["min_rated_share"]["value"]:
         # Most of the tract has no septic rating: that's not "workable".
         return _answer(
             q, "unknown",
             "The soil survey has no septic rating for most of this tract.",
-            [f"{summary.get('Not rated', 0):.0%} of the tract is unrated. A "
-             "licensed site evaluator's soil test decides what system you "
-             "can use.", lot_text, agent_text], tab="Septic & soils")
+            [sewer, f"{unrated:.0%} of the tract has no septic rating. Ask "
+             "the county's authorized agent for septic what is allowed "
+             "here; a licensed site evaluator's soil test decides what "
+             "system you can use.", lot_text, agent_text],
+            tab="Septic & soils")
     very = summary.get("Very limited", 0)
     ok = summary.get("Not limited", 0) + summary.get("Somewhat limited", 0)
     reasons = [plain_reason(r) for r, s in soils["reasons"] if s >= 0.1][:3]
     why = f" ({', '.join(reasons)})" if reasons else ""
+    unrated_line = (f"{unrated:.0%} of the tract has no septic rating, so "
+                    "that part is unknown." if unrated >= 0.1 else None)
     if very >= 0.5:
         return _answer(
             q, "check",
-            "Yes, but probably an engineered system, not a basic one.",
-            [f"{very:.0%} of the soil is rated poor for a standard drain "
+            ("Ask the city whether sewer serves this lot; if not, "
+             "probably an engineered septic system." if city else
+             "Yes, but probably an engineered system, not a basic one."),
+            [sewer,
+             f"{very:.0%} of the soil is rated poor for a standard drain "
              f"field{why}. Engineered systems (aerobic, drip, low-pressure) "
              "typically cost more to install and need a maintenance "
-             "contract.", lot_text, agent_text], tab="Septic & soils")
+             "contract.", unrated_line, lot_text, agent_text],
+            tab="Septic & soils")
+    if ok < cfg["min_ok_share"]["value"]:
+        return _answer(
+            q, "check", "The septic outlook is unclear: little of the soil "
+            "is rated fair or good.",
+            [sewer, f"Only {ok:.0%} of the tract is rated fair or good for "
+             f"a drain field; {very:.0%} is rated poor{why}. "
+             + (unrated_line or "") + " A licensed site evaluator's soil "
+             "test decides what system you can use.", lot_text,
+             agent_text], tab="Septic & soils")
     return _answer(
         q, "good", "The soils look workable for septic.",
-        [f"{ok:.0%} of the soil is rated fair or good for a drain field"
-         f"{why}.", lot_text, agent_text], tab="Septic & soils")
+        [sewer, f"{ok:.0%} of the soil is rated fair or good for a drain "
+                f"field{why}.", unrated_line, lot_text, agent_text],
+        tab="Septic & soils")
 
 
 def steep_side(terrain, pct=15, cfg=None):
@@ -1649,14 +1674,21 @@ def _tile_septic(facts, R, v):
                 if R.get("parcel_error") else
                 "no soil ratings for this tract")
     summary = soils["summary"]
-    if summary.get("Not rated", 0) >= 0.5:
+    cfg = load_config(ROOT / "config/checks.yaml")["septic"]
+    if 1 - summary.get("Not rated", 0) < cfg["min_rated_share"]["value"]:
         return ("Septic", "Not checked", "no septic rating for most of "
                                          "the soil here")
     very = summary.get("Very limited", 0)
+    city = ((R.get("checks") or {}).get("city") or {}).get("inside_city")
     if very >= 0.5:
-        return ("Septic", "Engineered likely",
-                f"{very:.0%} of the soil is poor for a basic drain field")
+        return ("Septic", "Ask the city" if city else "Engineered likely",
+                (f"inside {city}: ask whether sewer serves it; soils are "
+                 f"{very:.0%} poor for a basic drain field" if city else
+                 f"{very:.0%} of the soil is poor for a basic drain field"))
     ok = summary.get("Not limited", 0) + summary.get("Somewhat limited", 0)
+    if ok < cfg["min_ok_share"]["value"]:
+        return ("Septic", "Unclear",
+                f"only {ok:.0%} of the soil is rated fair or good")
     return ("Septic", "Workable",
             f"{ok:.0%} of the soil is fair or good for a drain field")
 

@@ -43,6 +43,53 @@ def test_site_blocked_no_parcel_and_bad_record():
     assert lc.site_blocked(_R()) is None
 
 
+# ---- septic: unrated soils are unknown, in-city lots ask about sewer
+
+def _septic_R(summary, city=None):
+    return {"soils": {"summary": summary, "reasons": []},
+            "septic_rules": {"min_lot_private_well": 1.0},
+            "parcel": {"rings": [1]}, "soils_error": False,
+            "parcel_error": False, "county": "Galveston", "local": {},
+            "checks": {"city": {"inside_city": city}}}
+
+
+def test_septic_never_workable_on_unrated_soils():
+    card = lc.septic_answer(_septic_R(
+        {"Not limited": 0.0, "Somewhat limited": 0.0, "Very limited": 0.46,
+         "Not rated": 0.54}))
+    assert card["status"] == "unknown" and "workable" not in \
+        card["headline"].lower()
+    assert any("54% of the tract has no septic rating" in d
+               for d in card["details"] if d)
+    # rated, but little of it fair or good: unclear, not workable
+    card = lc.septic_answer(_septic_R(
+        {"Not limited": 0.0, "Somewhat limited": 0.3, "Very limited": 0.4,
+         "Not rated": 0.3}))
+    assert card["status"] == "check" and "unclear" in card["headline"]
+    card = lc.septic_answer(_septic_R(
+        {"Not limited": 0.5, "Somewhat limited": 0.4, "Very limited": 0.1,
+         "Not rated": 0.0}))
+    assert card["status"] == "good"
+
+
+def test_in_city_lot_asks_about_sewer_and_isnt_priced_as_septic():
+    from costs import estimate as est
+    card = lc.septic_answer(_septic_R(
+        {"Not limited": 0.0, "Somewhat limited": 0.0, "Very limited": 1.0,
+         "Not rated": 0.0}, city="Austin"))
+    assert "Ask the city whether sewer serves this lot" in card["headline"]
+    assert "engineered septic likely" not in card["headline"].lower()
+    from test_costs import site
+    result = est.estimate_homesite_costs(site(inside_city="Austin"))
+    assert not any(i.key == "septic" for i in result["items"])
+    assert any("city sewer" in t for t in result["not_priced"])
+    assert not any(i.key == "septic_maintenance"
+                   for i in result["annual"])
+    # outside a city nothing changes
+    out = est.estimate_homesite_costs(site())
+    assert any(i.key == "septic" for i in out["items"])
+
+
 # ---- "too small" is three different things
 
 def _lots_R(acres, buildable, **kw):

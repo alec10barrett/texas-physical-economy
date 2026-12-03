@@ -79,9 +79,16 @@ conventional system unless half or more of the tract's soil is rated "very
 limited." In that case, or on the Edwards Aquifer recharge zone, we price an
 engineered system (aerobic, drip or low-pressure dosing).
 
-If the soil maps didn't load, the range covers both kinds. Inside city
-limits, city sewer may be required instead. A licensed site evaluator's soil
-test decides the system.
+If the soil maps didn't load, or rated less than half of the tract (the rest
+is "not rated"), the range covers both kinds, and we say how much of the
+tract is unrated. We call soils "workable" only when at least half the tract
+is rated fair or good.
+
+Inside city limits the lot may be on city sewer, so we don't price a septic
+system or its yearly upkeep as if sewer weren't available. The cost box
+lists "sewer or septic" under "not priced", with the typical engineered
+septic cost for comparison, and says to ask the city. A licensed site
+evaluator's soil test decides the system.
 
 ## Electric
 
