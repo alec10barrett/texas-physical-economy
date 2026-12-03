@@ -835,16 +835,20 @@ def lots_answer(R, checks=None):
         return a
     city = ((checks or {}).get("city") or {}).get("inside_city")
     if city:
-        lines = [f"Inside {city}'s city limits, city zoning and utility "
-                 "rules decide lot sizes and how many homes are allowed, "
-                 "not the rural well and septic minimums. Ask the city's "
-                 "planning office."]
+        lines = [f"Inside {city}'s city limits, the city's land-use, "
+                 "subdivision and utility rules decide lot sizes and how "
+                 "many homes are allowed, not the rural well and septic "
+                 "minimums. Texas cities regulate land use in different "
+                 "ways (some, like Houston, have no zoning ordinance), so "
+                 "ask the city's planning office what applies."]
         if R["lots_ready"]:
             lines.append(f"For reference, under rural rules: "
                          f"{plural(R['private']['max_lots'], 'lot')} on wells and "
                          f"septic, {R['public']['max_lots']:,} on public "
                          "water.")
-        a = _answer(q, "check", f"Set by {city}'s zoning.", lines,
+        a = _answer(q, "check",
+                    "City land-use and development rules decide this.",
+                    lines,
                     tab="Lots & water systems")
         a["acres_input"] = not R["parcel_acres"]
         return a
@@ -1218,8 +1222,8 @@ def checklist(facts, R, N, checks=None):
         name = city.get("inside_city") or city.get("etj_city")
         items.append((
             f"Ask the City of {name} what applies",
-            ("Zoning, building permits, sewer and subdivision rules inside "
-             "the city." if city.get("inside_city") else
+            ("Land-use and development rules, building permits, sewer and "
+             "subdivision rules inside the city." if city.get("inside_city") else
              "Whether the tract is in its ETJ and which platting rules "
              "apply (or whether you can petition for release)."),
             f"City of {name} planning department"))

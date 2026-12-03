@@ -72,12 +72,14 @@ def test_several_electric_providers_is_not_a_warning():
     assert not card["headline"].endswith("..")
 
 
-def test_city_lots_defer_to_zoning():
+def test_city_lots_defer_to_the_city_without_asserting_zoning():
     R = {"lots_ready": False, "parcel_acres": 0.3, "private": None,
          "public": None}
     card = land_check.lots_answer(R, {"city": {"inside_city": "Kerrville"}})
     assert card["status"] == "check"
-    assert "zoning" in card["headline"]
+    # Houston has no zoning: never say "set by <city>'s zoning".
+    assert "zoning" not in card["headline"]
+    assert "land-use and development rules" in card["headline"]
 
 
 def test_wildfire_high_is_flagged():

@@ -316,9 +316,12 @@ def city_tax_answer(checks, parcel, answer, parcel_failed=False):
              "which platting and building rules apply."], sources=src)
     elif city.get("inside_city"):
         headline = f"Inside the city limits of {city['inside_city']}."
-        lines.append("City zoning, building permits and subdivision rules "
-                     "apply, and city sewer may be required instead of "
-                     "septic. Ask the city's planning office.")
+        lines.append("The city's development rules, building permits and "
+                     "subdivision rules apply, and city sewer may be "
+                     "required instead of septic. Texas cities regulate "
+                     "land use in different ways (Houston, for one, has no "
+                     "zoning ordinance), so ask the city's planning office "
+                     "what applies.")
         status = "check"
     elif city.get("etj_city"):
         headline = (f"Probably in {city['etj_city']}'s extraterritorial "
