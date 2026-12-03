@@ -693,6 +693,78 @@ def site_blocked(R):
     return None
 
 
+def _building_on_record(R):
+    """The appraisal record shows buildings (improvement value at or above
+    the cost estimate's threshold): a house is probably already there."""
+    value = (R.get("parcel") or {}).get("improvement_value")
+    floor = load_config()["existing_buildings"]["improvement_value_min"][
+        "value"]
+    return bool(value and value >= floor)
+
+
+def _exclusions_text(R, acres):
+    """What took buildable ground away, in words (flood, pipelines, slopes)."""
+    parts = []
+    if (R.get("sfha_used") or 0) > 0.005:
+        parts.append(f"{pct_text(R['sfha_used'])} is in the 100-year "
+                     "floodplain")
+    if (R.get("easement_acres") or 0) >= 0.05:
+        parts.append(f"{R['easement_acres']:,.1f} acres are pipeline "
+                     "easements")
+    if (R.get("steep_used") or 0) > 0.005:
+        parts.append(f"{pct_text(R['steep_used'])} is too steep")
+    return and_list(parts)
+
+
+def no_lots_reason(R, private, has_water):
+    """(headline, status, explanation) when no lot fits on a well and
+    septic. Three different situations, kept apart: no buildable ground
+    left after flood, pipelines or slopes; a tract smaller than the lot
+    minimum (a single existing lot, which matters mainly if you divide it);
+    and a tract right at the minimum that our road allowance rounds down.
+    Never "problem" when public water serves it or buildings are on
+    record."""
+    acres = R["inputs"]["acres"] or R["parcel_acres"]
+    need = private["lot_acres"]
+    buildable = R["buildable"]
+    built = _building_on_record(R)
+    softener = has_water or built
+    note = (" Buildings are already on record, so a house probably "
+            "exists." if built else "")
+    if acres >= need and buildable < min(need, acres * 0.5):
+        left = (f"about {buildable:,.1f} acres" if buildable >= 0.05
+                else "no ground")
+        gone = _exclusions_text(R, acres)
+        return ("No buildable ground is left after "
+                + ("flood, pipelines and slopes" if not gone else gone)
+                + ".",
+                "check" if softener else "problem",
+                f"The tract is {acres:,.1f} acres, but "
+                + (f"{gone}, " if gone else "")
+                + f"leaving {left}. A homesite with its own well and "
+                f"septic needs about {need:,.1f} acres of buildable "
+                "ground." + note
+                + (" Public water serves the area, which changes the "
+                   "septic and lot-size picture; ask the utility."
+                   if has_water else ""))
+    if acres >= need:
+        return ("About one homesite: the tract is right at the minimum "
+                "lot size.", "check",
+                f"The tract is {acres:,.1f} acres and a homesite with its "
+                f"own well and septic needs {need:,.1f} acres. Our count "
+                "keeps part of the land for roads, which rounds it down to "
+                "none; a single house on the whole tract is a question "
+                "for the county's septic office." + note)
+    return (f"A single lot under the {need:,.1f}-acre minimum for its own "
+            "well and septic.", "check",
+            f"This tract is {acres:,.2f} acres. Lots of this size need "
+            f"{need:,.1f} acres with a well and septic. That matters mainly "
+            "if you want to divide it; whether one house can be permitted "
+            "on an existing lot is for the septic permitting office"
+            + (" and the water utility" if has_water else "")
+            + " to say." + note)
+
+
 def lots_answer(R, checks=None):
     q = "How many homesites could it hold?"
     blocked = site_blocked(R)
@@ -796,8 +868,8 @@ def lots_answer(R, checks=None):
                     "work on public water.")
         status = "check"
     else:
-        headline = "Too small for a homesite with its own well and septic."
-        status = "problem"
+        headline, status, why = no_lots_reason(R, private, has_water)
+        lines.insert(0, why)
     a = _answer(q, status, headline, lines, tab="Lots & water systems")
     a["acres_input"] = not R["parcel_acres"]
     skipped = [name for name, key in (("flood zones", "flood"),

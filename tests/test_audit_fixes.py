@@ -43,6 +43,39 @@ def test_site_blocked_no_parcel_and_bad_record():
     assert lc.site_blocked(_R()) is None
 
 
+# ---- "too small" is three different things
+
+def _lots_R(acres, buildable, **kw):
+    R = {"inputs": {"acres": acres}, "parcel_acres": acres,
+         "buildable": buildable, "parcel": {}, "sfha_used": 0.0,
+         "easement_acres": 0.0, "steep_used": 0.0}
+    R.update(kw)
+    return R
+
+
+def test_no_buildable_ground_names_the_cause():
+    R = _lots_R(1872.0, 0.0, sfha_used=0.996, easement_acres=12.3)
+    head, status, why = lc.no_lots_reason(R, {"lot_acres": 1.0}, False)
+    assert head.startswith("No buildable ground is left")
+    assert "100-year floodplain" in why and "pipeline easements" in why
+    assert status == "problem"
+    # public water or buildings on record: never "problem"
+    assert lc.no_lots_reason(R, {"lot_acres": 1.0}, True)[1] == "check"
+    R["parcel"] = {"improvement_value": 17_000_000}
+    assert lc.no_lots_reason(R, {"lot_acres": 1.0}, False)[1] == "check"
+
+
+def test_single_small_lot_is_factual_and_never_a_problem():
+    R = _lots_R(0.26, 0.26)
+    head, status, why = lc.no_lots_reason(R, {"lot_acres": 1.0}, True)
+    assert status == "check" and "single lot" in head
+    assert "need 1.0 acres with a well and septic" in why
+    assert "matters mainly if you want to divide it" in why
+    R = _lots_R(5.01, 5.01)
+    head, status, _ = lc.no_lots_reason(R, {"lot_acres": 5.0}, False)
+    assert status == "check" and "right at the minimum" in head
+
+
 # ---- verdict: unknowns in the headline, floodplain judged by building site
 
 def test_verdict_names_cards_with_no_data():
