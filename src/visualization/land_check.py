@@ -498,7 +498,10 @@ def land_risks_answer(R):
 def minerals_answer(facts, R):
     q = "Oil, gas and mineral rights?"
     oil_gas = facts.get("oil_gas")
-    wells_unchecked = not R["constraints"] or R["constraints"].get("error")
+    # No constraints because there is no tract outline is absence of data; a
+    # failed lookup (error, or the parcel service down) is a failure.
+    wells_unchecked = bool(R.get("parcel_error")
+                           or (R["constraints"] or {}).get("error"))
     under = ((R["constraints"] or {}).get("horizontal_under") or 0
              if not wells_unchecked else 0)
     severed = ("In Texas the minerals are often owned separately from the "
