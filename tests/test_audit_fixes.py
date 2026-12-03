@@ -65,6 +65,19 @@ def test_checks_config_is_valid_and_documented():
         assert banned not in text
 
 
+def test_county_guessed_from_wells_is_labelled_and_snap_is_on_the_tract_line():
+    R = {"parcel": None, "parcel_acres": None, "county": "Bell",
+         "county_source": "wells", "district_name": None}
+    assert "Bell County (unconfirmed: a guess from nearby wells)" in \
+        lc.tract_summary(R, {})
+    R["county_source"] = "census"
+    assert "unconfirmed" not in lc.tract_summary(R, {})
+    R = {"parcel": {"match": "nearest", "match_distance_m": 6},
+         "parcel_acres": 0.2, "county": "Travis", "county_source": "parcel",
+         "district_name": None}
+    assert "nearest parcel, 6 m from the point" in lc.tract_summary(R, {})
+
+
 # ---- smaller items: road names, dry-hole samples
 
 def test_road_names_follow_the_map_never_guess():

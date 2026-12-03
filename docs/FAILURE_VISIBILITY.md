@@ -40,6 +40,7 @@ wording. "Before" is the code at the start of this work.
 | HIFLD (eedgis.pnnl.gov) | `{}` reply read as no provider | tested offline only (see limits) |
 | TxGIO parcel | land, septic, lots cards "Not enough data"; tiles "?"/"—"/"no appraisal record"; batch fields blank; `{}`/error body read as "no parcel" | all 7 pass |
 | Census block / geocoder | block failure made Power card say internet "didn't respond" but stay **good**; geocoder maintenance page crashed the search and `{}` read "No Texas match" | fixed; offline tests |
+| Census county / city cross-check (geocoding.geo.census.gov, added after the accuracy audit) | new lookup `geo`: the county, incorporated place and the county at four points 300 m away | all 7 modes raise (offline test `census_geo`); a failure is "Couldn't check the county and city cross-check" on the City card (never "same county" or "no city"), counted in the verdict, listed in the checklist; the county then falls back to nearby wells and is flagged as unconfirmed |
 
 ## What changed for the buyer
 

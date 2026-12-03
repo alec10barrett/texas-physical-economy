@@ -954,7 +954,7 @@ def lots_answer(R, checks=None):
                 caveats.append(f"{R['district_name']}'s well rules aren't "
                                "in our data")
             if n > 1:
-                headline = (headline[:-1] + ", at most: a ceiling, since "
+                headline = (headline[:-1] + ", but that's a ceiling: "
                             + and_list(caveats) + ".")
             else:
                 headline = (headline[:-1] + ", if " + (
@@ -2167,7 +2167,9 @@ def tract_summary(R, facts, in_title=False):
     if parcel and parcel.get("parcel_id"):
         parts.append(f"parcel {parcel['parcel_id']}")
     if R["county"] and not in_title:
-        parts.append(f"{R['county']} County")
+        parts.append(f"{R['county']} County"
+                     + (" (unconfirmed: a guess from nearby wells)"
+                        if R.get("county_source") == "wells" else ""))
     regulation = facts.get("regulation") or {}
     aquifers = regulation.get("majors") or regulation.get("minors") or []
     if aquifers:
@@ -2228,6 +2230,12 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
         st.warning(f"No parcel contains this exact point; showing the "
                    f"nearest one, {parcel['match_distance_m']} m away. "
                    "Confirm it's the right tract on the map.")
+    if R.get("county_source") == "wells":
+        st.warning("We couldn't confirm the county: with no parcel record "
+                   "and no answer from the Census lookup, the county is a "
+                   "guess from nearby wells. Septic, platting and floodplain "
+                   "rules depend on it, so confirm it with the county "
+                   "appraisal district.")
     geo = (checks or {}).get("geo") or {}
     if geo.get("other_county"):
         st.info(f"Near the {geo['county']}/{geo['other_county']} County "
@@ -2293,7 +2301,9 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
         "overall": STATUS["failed" if v["rating"][0] == "unknown"
                           and v["failed"] else v["rating"][0]][1],
         "overall_detail": v["rating"][1],
-        "county": R["county"],
+        "county": (f"{R['county']} (unconfirmed)"
+                   if R["county"] and R.get("county_source") == "wells"
+                   else R["county"]),
         "parcel_id": parcel.get("parcel_id"),
         "acres": R["parcel_acres"] or R["inputs"]["acres"],
         "water_source": (f"Utility: {utility_name(systems[0])}" if systems
