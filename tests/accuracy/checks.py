@@ -264,7 +264,9 @@ def consistency_checks(rec):
                       f"verdict '{rating[1]}' while "
                       f"{recount['unknown']} card(s) are 'not enough "
                       "data' (unknown cards are not counted)"))
-    elif rating[0] == "check" and recount.get("unknown", 0) >= 3:
+    elif rating[0] in ("check", "problem") and recount.get("unknown", 0) \
+            >= 3 and "no data" not in rating[1] \
+            and "couldn't run" not in rating[1]:
         out.append(_c("verdict_vs_unknown", "warn",
                       f"verdict ignores {recount['unknown']} cards with "
                       "no data"))
@@ -339,7 +341,8 @@ def consistency_checks(rec):
     wc = cards.get(Q_WATER)
     if w and wc:
         tile_public = "public" in str(w[1]).lower()
-        card_public = "serves this area" in wc["headline"]
+        card_public = ("serves this area" in wc["headline"]
+                       or "service area covers" in wc["headline"])
         if tile_public != card_public:
             out.append(_c("tile_vs_card_water", "fail",
                           f"tile '{w[1]}' vs card '{wc['headline']}'",
@@ -377,7 +380,8 @@ def consistency_checks(rec):
 
     # --- private-well water quality shown as a risk on public water
     wq, wa = cards.get(Q_QUALITY), cards.get(Q_WATER)
-    if wq and wa and "serves this area" in wa["headline"] \
+    if wq and wa and ("serves this area" in wa["headline"]
+                      or "service area covers" in wa["headline"]) \
             and wq["status"] in ("problem",):
         out.append(_c("quality_problem_on_public_water", "warn",
                       "water-quality 'problem' comes from private wells "
@@ -447,15 +451,18 @@ def consistency_checks(rec):
                       "no parcel found, report never says so"))
     elif not parcel:
         txt = _text(rec).lower()
-        if "buildable" in txt or "~$" in " ".join(
-                str(x) for t in rec.get("tiles") or [] for x in t):
+        cost_tile = " ".join(str(x) for t in rec.get("tiles") or []
+                             for x in t if "ost" in str(t[0]))
+        if "~$" in cost_tile or ("buildable" in txt and not (
+                rec.get("cost") or {}).get("hidden")):
             out.append(_c("no_parcel_priced", "warn",
                           "no parcel/outline, but the report still shows "
                           "a 'cost to make buildable' headline and "
                           "road/water/power answers for the bare point"))
     if parcel.get("match") == "nearest":
         txt = _text(rec).lower()
-        if "nearest" not in txt.replace("nearest road", "") \
+        if "nearest" not in txt.replace("nearest road", "").replace(
+                "nearest mapped road", "") \
                 and "next to" not in txt:
             out.append(_c("nearest_parcel_not_said", "warn",
                           f"the point is not inside a parcel; the app "
@@ -577,7 +584,7 @@ def cost_checks(rec):
         out.append(_c("driveway_vs_road", "warn",
                       "tract has no road frontage but the driveway line "
                       "is cheap", "COST BOX"))
-    if not R.get("parcel_acres") and items:
+    if not R.get("parcel_acres") and items and not cost.get("hidden"):
         out.append(_c("cost_without_acreage", "warn",
                       "cost lines priced with no parcel acreage",
                       "COST BOX"))
