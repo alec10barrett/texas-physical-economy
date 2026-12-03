@@ -48,7 +48,7 @@ PLANS = {
         # Upside lines shown (by card). None = all.
         "upside_from": [Q_WATER],
         # Checklist: first match in this list sets the order.
-        "checklist_first": ["legal access", "well driller",
+        "checklist_first": ["re-run", "legal access", "well driller",
                             "water connection", "call ", "test the water",
                             "septic", "floodplain", "pipeline",
                             "title search", "city of", "zone plan",
@@ -78,7 +78,7 @@ PLANS = {
             "utilities to the tract. These are the developer's costs and "
             "can outweigh the per-lot figures above."],
         "upside_from": None,
-        "checklist_first": ["legal access", "platting", "call ",
+        "checklist_first": ["re-run", "legal access", "platting", "call ",
                             "title search", "pipeline", "zone plan",
                             "edwards",
                             "city of", "well driller", "water connection",
@@ -105,7 +105,7 @@ PLANS = {
                                 "home (one homesite)"),
         "cost_not_priced": [],
         "upside_from": None,
-        "checklist_first": ["legal access", "title search", "pipeline",
+        "checklist_first": ["re-run", "legal access", "title search", "pipeline",
                             "floodplain", "ag valuation", "city of",
                             "zone plan", "edwards", "survey", "well driller",
                             "water connection", "call ", "septic",

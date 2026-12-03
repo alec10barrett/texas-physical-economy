@@ -818,6 +818,13 @@ def report_html(lat, lon, parcel, acres, private, public, strategies,
     elif flood and not flood.get("error"):
         rows.append(("FEMA floodplain", "No digital flood map for this "
                      "tract (unmapped, not risk-free)"))
+    elif flood:
+        rows.append(("FEMA floodplain", "Couldn't check: FEMA's flood map "
+                     "didn't respond. Don't assume the tract is outside the "
+                     "floodplain."))
+    if not terrain_result and parcel and parcel.get("rings"):
+        rows.append(("Topography", "Not checked (no elevation data, or the "
+                     "USGS service didn't respond)"))
     if terrain_result:
         steep = terrain_result["steep_share"]
         rows.append(("Topography", f"{terrain_result['relief_ft']:,.0f} ft "
@@ -838,6 +845,9 @@ def report_html(lat, lon, parcel, acres, private, public, strategies,
             f"under the tract, {constraints['horizontal_nearby']} within "
             f"{constraints['nearby_mi']:g} mi. Mineral ownership requires "
             "a title search.")))
+    if constraints and constraints.get("error"):
+        rows.append(("Pipelines", "Couldn't check: the Railroad Commission "
+                     "pipeline map didn't respond."))
     local = (septic_rules or {}).get("local") or {}
     params = local.get("params") or {}
     if septic_rules:

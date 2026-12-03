@@ -18,6 +18,7 @@ import streamlit as st
 from broadband import describe
 from common import run_in_threads
 from matching import land_context as lc
+from wording import and_list
 
 TODAY = f"checked live {date.today().isoformat()}"
 TIMEOUT = 15
@@ -88,6 +89,47 @@ LOOKUPS = {
 }
 
 
+# What each lookup is called in a buyer's words: (the thing checked, the
+# service that answers).
+WHAT = {"road": ("road access", "TxDOT's road map"),
+        "city": ("city limits", "TxDOT's city-limits map"),
+        "electric": ("the electric provider", "the electric service-area "
+                                              "map"),
+        "habitat": ("protected habitat", "the USFWS critical habitat map"),
+        "wildfire": ("wildfire hazard", "the Forest Service wildfire map"),
+        "block": ("internet service", "the Census block lookup")}
+
+
+def failure_sentence(service, kind=None):
+    """"TxDOT's road map didn't respond. Try again in a minute." """
+    if kind == "incomplete":
+        return (f"{service} is being updated and looks incomplete. Try "
+                "again later.")
+    verb = "timed out" if kind == "timed out" else "didn't respond"
+    return f"{service} {verb}. Try again in a minute."
+
+
+def failed_answer(answer, question, what, service, kind=None, details=(),
+                  sources=None, tab=None):
+    """A card for a lookup that couldn't run: status unknown, a["failed"],
+    and a headline that starts "Couldn't check"."""
+    extra = {"tab": tab} if tab else {}
+    a = answer(question, "unknown",
+               f"Couldn't check {what}: {failure_sentence(service, kind)}",
+               details, sources=sources, **extra)
+    a["failed"] = True
+    return a
+
+
+def note_failed(a, text):
+    """A card that found something but couldn't finish: say what's missing
+    first (so it's never hidden under "More") and mark it failed."""
+    a["details"].insert(0, "**Couldn't check:** " + text)
+    a["shown"] = max(a.get("shown", 1), 2)
+    a["failed"] = True
+    return a
+
+
 def run_all(lat, lon, rings_key):
     """{name: result or {"error": reason}} for every lookup, in parallel."""
     lat, lon = round(lat, 5), round(lon, 5)
@@ -102,14 +144,16 @@ def run_all(lat, lon, rings_key):
     out = {}
     for name, result in results.items():
         if isinstance(result, lc.RoadMapIncomplete):
-            out[name] = {"error": str(result)}
+            out[name] = {"error": str(result), "failed": True,
+                         "kind": "incomplete"}
         elif isinstance(result, Exception):
             label = LOOKUPS[name][0]
             text = str(result).lower()
             kind = ("timed out" if "timed out" in text or "timeout" in text
                     else "didn't respond")
             out[name] = {"error": f"The {label} service {kind}; try again "
-                                  "in a minute."}
+                                  "in a minute.", "failed": True,
+                         "kind": kind}
         else:
             out[name] = result
     return out
@@ -184,9 +228,14 @@ def access_answer(checks, has_outline, answer):
     q = "Is there road access?"
     road = checks.get("road")
     src = [SOURCES["road"]]
-    if _err(road):
-        return answer(q, "unknown", "Road access not checked.",
-                      [road["error"]], sources=src)
+    if _err(road) or road is None:
+        what, service = WHAT["road"]
+        return failed_answer(
+            answer, q, what, service, (road or {}).get("kind"),
+            [(road or {}).get("error"),
+             "Until it runs, don't assume the tract has legal access: ask "
+             "the seller for the recorded access and check the title "
+             "commitment."], sources=src)
     caveat = ("A road on the map isn't the same as legal access: confirm a "
               "recorded right to use it (dedicated public road or "
               "easement) in the title commitment and survey.")
@@ -219,15 +268,19 @@ ETJ_NOTE = ("Since Sept. 1, 2023, landowners in most ETJs can petition to "
             "the law has been challenged in court, so ask the city.")
 
 
-def city_tax_answer(checks, parcel, answer):
+def city_tax_answer(checks, parcel, answer, parcel_failed=False):
     q = "City rules and property taxes?"
     city = checks.get("city")
     lines, status = [], "good"
     src = [SOURCES["city"]]
-    if _err(city):
-        lines.append(city["error"])
-        status = "unknown"
-        headline = "City limits not checked."
+    if _err(city) or city is None:
+        what, service = WHAT["city"]
+        return failed_answer(
+            answer, q, what, service, (city or {}).get("kind"),
+            [(city or {}).get("error"),
+             "Ask the county whether the tract is inside a city or its "
+             "extraterritorial jurisdiction (ETJ), since that changes "
+             "which platting and building rules apply."], sources=src)
     elif city.get("inside_city"):
         headline = f"Inside the city limits of {city['inside_city']}."
         lines.append("City zoning, building permits and subdivision rules "
@@ -280,6 +333,21 @@ def city_tax_answer(checks, parcel, answer):
                 "no interest since HB 3833, 2021). A sale alone doesn't "
                 "trigger it, but you must keep qualifying use and may need "
                 "to reapply.")
+    elif parcel_failed:
+        # The city part is answered; the tax part could not be looked up.
+        note = ("The statewide parcel service didn't respond, so the "
+                "appraisal record (value, tax year, ag use) wasn't checked. "
+                "Try again in a minute.")
+        if status == "good":
+            return failed_answer(
+                answer, q, "property taxes",
+                "the statewide parcel service", None,
+                [headline] + lines, sources=src)
+        lines.insert(0, "**Couldn't check:** " + note)
+        a = answer(q, status, headline, lines, sources=src)
+        a["failed"] = True
+        a["shown"] = 2
+        return a
     return answer(q, status, headline, lines, sources=src)
 
 
@@ -290,9 +358,15 @@ def internet_line(block):
         return ("good", "Internet: check the address on the FCC National "
                         "Broadband Map (broadbandmap.fcc.gov). We don't pull "
                         "this yet.")
+    if _err(block):
+        return ("failed", "Couldn't check internet service: the Census "
+                          "block lookup didn't respond. Try again in a "
+                          "minute, or check the address at "
+                          "broadbandmap.fcc.gov.")
     if not isinstance(block, str):
-        return ("good", "Internet: the census block lookup didn't respond; "
-                        "check broadbandmap.fcc.gov.")
+        return ("unknown", "Internet: the Census block lookup found no "
+                           "block for this point, so service wasn't "
+                           "checked. Check broadbandmap.fcc.gov.")
     blocks, tracts, as_of = tables
     return describe(blocks.get(block), tracts.get(block[:11]), as_of)
 
@@ -301,9 +375,15 @@ def utilities_answer(checks, answer):
     q = "Power and internet?"
     electric = checks.get("electric")
     lines, src = [], [SOURCES["electric"]]
-    if _err(electric):
-        lines.append(electric["error"])
-        status, headline = "unknown", "Electric provider not checked."
+    if _err(electric) or electric is None:
+        what, service = WHAT["electric"]
+        internet = internet_line(checks.get("block"))
+        return failed_answer(
+            answer, q, what, service, (electric or {}).get("kind"),
+            [(electric or {}).get("error"),
+             "Ask neighbors or the county which utility serves the area, "
+             "and what a new line extension costs.", internet[1]],
+            sources=src)
     elif not electric:
         status, headline = "check", "No electric provider mapped here."
         lines.append("Ask neighbors or the county which utility serves the "
@@ -348,13 +428,27 @@ def utilities_answer(checks, answer):
                          "provider.")
         else:
             src = [SOURCES["electric_fallback"]]
+    lost = []
+    if any(p.get("partial") for p in (electric or [])):
+        lost.append("One of the PUC's three electric layers (co-ops, "
+                    "investor-owned, city-owned) didn't respond, so another "
+                    "provider may serve this tract and be missing here. "
+                    "Try again in a minute.")
     internet = internet_line(checks.get("block"))
     lines.append(internet[1])
+    if internet[0] == "failed":
+        lost.append(internet[1])
     if internet[0] == "check" and status == "good":
         status = "check"
     if broadband_tables():
         src.append(("FCC National Broadband Map", broadband_tables()[2]))
-    return answer(q, status, headline, lines, sources=src)
+    a = answer(q, "check" if lost and status == "good" else status,
+               headline, lines, sources=src)
+    if lost:
+        a["details"].insert(0, "**Couldn't check:** " + " ".join(lost))
+        a["shown"] = 2
+        a["failed"] = True
+    return a
 
 
 def nature_answer(checks, edwards_present, answer):
@@ -362,9 +456,10 @@ def nature_answer(checks, edwards_present, answer):
     fire, habitat = checks.get("wildfire"), checks.get("habitat")
     lines, status = [], "good"
     src = [SOURCES["wildfire"], SOURCES["habitat"]]
+    lost = []  # [(lookup, kind)] for lookups that couldn't run
     if _err(fire):
+        lost.append(("wildfire", fire.get("kind")))
         lines.append(fire["error"])
-        status = "unknown"
     elif fire:
         label = fire["label"] or "unknown"
         if fire["class"] in (4, 5):
@@ -375,9 +470,15 @@ def nature_answer(checks, edwards_present, answer):
                          "detail).")
         else:
             lines.append(f"Wildfire hazard: {label}.")
+    else:
+        # The map answered but has no rating at this point.
+        lines.append("Wildfire hazard: the Forest Service map has no rating "
+                     "at this point, so it wasn't checked. Ask your "
+                     "insurer.")
+        status = "unknown"
     if _err(habitat):
+        lost.append(("habitat", habitat.get("kind")))
         lines.append(habitat["error"])
-        status = "unknown" if status == "good" else status
     elif habitat:
         if habitat["on_tract"]:
             status = "problem"
@@ -386,7 +487,7 @@ def nature_answer(checks, edwards_present, answer):
                          "with federal permits or funding need USFWS "
                          "consultation.")
         elif habitat["nearby"]:
-            status = "check" if status == "good" else status
+            status = "check" if status in ("good", "unknown") else status
             lines.append(f"Critical habitat within {habitat['miles']:g} mi "
                          "for: " + ", ".join(habitat["nearby"]) + ".")
         else:
@@ -398,8 +499,29 @@ def nature_answer(checks, edwards_present, answer):
                      "(endangered, no mapped critical habitat), and caves "
                      "can hold protected karst invertebrates. A biologist's "
                      "survey before clearing is common.")
+    lines = [t for t in lines if t]
+    if lost:
+        names = and_list([WHAT[n][0] for n, _ in lost])
+        services = and_list([WHAT[n][1] for n, _ in lost])
+        kinds = {k for _, k in lost}
+        kind = kinds.pop() if len(kinds) == 1 else None
+        if status in ("check", "problem"):
+            # A real finding stands; what couldn't run is said first.
+            a = answer(q, status,
+                       {"check": "Some wildfire or habitat items to look "
+                                 "into.",
+                        "problem": "Protected habitat on the tract."}[status],
+                       lines, sources=src)
+            a["details"].insert(
+                0, f"**Couldn't check** {names}: "
+                   f"{failure_sentence(services, kind)}")
+            a["shown"] = 2
+            a["failed"] = True
+            return a
+        return failed_answer(answer, q, names, services, kind, lines,
+                             sources=src)
     headline = {"good": "No major wildfire or habitat flags.",
                 "check": "Some wildfire or habitat items to look into.",
                 "problem": "Protected habitat on the tract.",
-                "unknown": "Partly checked."}[status]
+                "unknown": "Wildfire hazard has no rating here."}[status]
     return answer(q, status, headline, lines, sources=src)

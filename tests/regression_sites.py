@@ -60,7 +60,7 @@ def run_site(query, wells):
     for attempt in range(3):
         facts, R, N, answers, items = land_check.evaluate_site(wells, lat,
                                                                lon)
-        failed = land_check.failed_lookups(R)
+        failed = land_check.failed_lookups(R, facts)
         if not failed:
             break
         land_check.fzp.flood_for.clear()

@@ -43,9 +43,11 @@ STATUS_COLOR = {"good": colors.HexColor("#2e9e44"),
                 "check": colors.HexColor("#c99400"),
                 "problem": colors.HexColor("#d63b3b"),
                 "unknown": colors.HexColor("#8a8a8a"),
+                "failed": colors.HexColor("#e8710a"),
                 "info": colors.HexColor("#2b6cb0")}
 STATUS_WORD = {"good": "LOOKS GOOD", "check": "LOOK INTO THIS",
                "problem": "LIKELY PROBLEM", "unknown": "NOT ENOUGH DATA",
+               "failed": "COULDN'T CHECK",
                "info": "ESTIMATE"}
 DISCLAIMER = (
     "Screening estimate from public records. It is not engineering, "
@@ -144,9 +146,10 @@ def map_png(lat, lon, rings=None, flood_rings=None, size_px=900,
 
 
 def _card(answer, st):
-    color = STATUS_COLOR[answer["status"]]
+    kind = answer.get("kind") or answer["status"]
+    color = STATUS_COLOR[kind]
     rows = [[_p(answer["question"].upper(), st["q"])],
-            [_p(f"{STATUS_WORD[answer['status']]} · {answer['headline']}",
+            [_p(f"{STATUS_WORD[kind]} · {answer['headline']}",
                 st["h"])]]
     rows += [[_p(d, st["body"])] for d in answer["details"]]
     sources = "; ".join(f"{n} ({w})" if w else n
@@ -237,8 +240,9 @@ def build_pdf(report):
 
     v = report["verdict"]
     story.append(_p("Summary", st["h2"]))
-    story.append(_p(f"{STATUS_WORD[v['rating'][0]]} · {v['rating'][1]}",
-                    st["h"]))
+    rated = ("failed" if v["rating"][0] == "unknown" and v.get("failed")
+             else v["rating"][0])
+    story.append(_p(f"{STATUS_WORD[rated]} · {v['rating'][1]}", st["h"]))
     if v["risks"]:
         story.append(_p("Biggest risks:", st["q"]))
         for a in v["risks"]:

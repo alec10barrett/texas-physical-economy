@@ -159,6 +159,9 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate,
     facts["regulation"] = facts["quality"] = facts["monitored"] = None
     facts["aquifer_match"] = facts["monitoring"] = None
     facts["parcel"] = facts["oil_gas"] = None
+    # True when the lookup failed (service down), as opposed to nothing
+    # being there: the cards say "Couldn't check" for these.
+    facts["parcel_error"] = facts["oil_gas_error"] = False
     facts["rules"] = None
     if water_context.available():
         try:
@@ -188,11 +191,11 @@ def collect(wells, near, lat, lon, radius, county, dry_rate, state_dry_rate,
             facts["parcel"] = water_context.parcel_at(round(lat, 5),
                                                       round(lon, 5))
         except Exception:  # parcel service unavailable
-            facts["parcel"] = None
+            facts["parcel"], facts["parcel_error"] = None, True
     try:
         facts["oil_gas"] = oil_gas_at(round(lat, 4), round(lon, 4))
     except Exception:  # RRC service unavailable
-        facts["oil_gas"] = None
+        facts["oil_gas"], facts["oil_gas_error"] = None, True
 
     monitored = facts["monitored"]
     rate = monitored["rate_ft_per_year"] if monitored else None

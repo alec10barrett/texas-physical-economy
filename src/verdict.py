@@ -29,6 +29,17 @@ TOPIC = {"Is there road access?": "Access",
          "Power and internet?": "Power"}
 
 
+def display_status(a):
+    """What a card's pill, color and tally say. A card whose lookup failed
+    (a["failed"], set when a live service didn't answer) reads "failed"
+    ("Couldn't check") instead of "unknown" ("Not enough data"), which stays
+    for data that genuinely isn't there. A failed card that still found
+    something (check/problem) keeps that status."""
+    if a.get("failed") and a["status"] == "unknown":
+        return "failed"
+    return a["status"]
+
+
 def risk_text(a):
     """How a card reads in the risk list. A card can say what the limit is
     (risk_text) instead of repeating its headline."""
@@ -40,8 +51,13 @@ def top_risks(answers, n=3, order=None):
     """The flagged cards that matter most. order: question titles, most
     important first (the plan's); default RISK_ORDER."""
     rank = {q: i for i, q in enumerate(order or RISK_ORDER)}
-    flagged = [a for a in answers if a["status"] in ("problem", "check")]
-    flagged.sort(key=lambda a: (a["status"] != "problem",
+    # A lookup that couldn't run is something to act on (reload, or ask the
+    # agency): it ranks after likely problems and before other items.
+    flagged = [a for a in answers
+               if a["status"] in ("problem", "check")
+               or display_status(a) == "failed"]
+    tier = {"problem": 0, "failed": 1, "check": 2}
+    flagged.sort(key=lambda a: (tier[display_status(a)],
                                 rank.get(a["question"], 99)))
     return flagged[:n]
 
@@ -59,6 +75,9 @@ def rating(answers, failed=0):
     failed flood or road check can't read as "no deal-killers"."""
     counts = {k: sum(a["status"] == k for a in answers)
               for k in ("good", "check", "problem", "unknown", "info")}
+    # A card that says its lookup failed counts even if the caller's count
+    # missed it: "good" is impossible while any dependency failed.
+    failed = max(failed, sum(bool(a.get("failed")) for a in answers))
     caveat = (f" ({plural(failed, 'check')} couldn't run — reload to retry)"
               if failed else "")
     if counts["problem"]:
@@ -72,6 +91,6 @@ def rating(answers, failed=0):
                 f"No deal-killers found, but {items}.")
         return ("check", text + caveat), counts
     if failed:
-        return ("unknown", "No red flags in the checks that completed."
-                + caveat), counts
+        return ("unknown", "Not a clear all-clear: no red flags in the "
+                "checks that completed." + caveat), counts
     return ("good", "No red flags found in public records."), counts

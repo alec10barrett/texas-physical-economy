@@ -242,9 +242,13 @@ def test_road_map_reload_says_so_on_the_card(monkeypatch):
         monkeypatch.setitem(buyer_checks.LOOKUPS, name,
                             (name, lambda *a: {}, False))
     checks = buyer_checks.run_all(31.0, -97.0, None)
-    card = buyer_checks.access_answer(checks, True, lambda *a, **k: a)
-    assert card[1] == "unknown"
-    assert "being updated" in card[3][0]
+    card = buyer_checks.access_answer(
+        checks, True, lambda q, status, headline, details=(), **k: {
+            "status": status, "headline": headline,
+            "details": [d for d in details if d]})
+    assert card["status"] == "unknown" and card["failed"]
+    assert "being updated" in card["headline"]
+    assert "being updated" in card["details"][0]
 
 
 def test_road_layer_verdict_holds_for_the_hour(tmp_path, monkeypatch):

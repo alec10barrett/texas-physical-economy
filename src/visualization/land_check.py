@@ -32,7 +32,8 @@ import groundwater_page as gw
 import site_report
 import water_context
 from common import sync_url
-from verdict import TOPIC, opportunities, rating, risk_text, top_risks
+from verdict import (TOPIC, display_status, opportunities, rating,
+                     risk_text, top_risks)
 from costs import estimate_homesite_costs, inputs_from_results
 from costs.estimate import format_money, slope_class
 from matching.soils import plain_reason
@@ -49,6 +50,9 @@ STATUS = {
     "check": ("🟡", "Look into this"),
     "problem": ("🔴", "Likely problem"),
     "unknown": ("⚪", "Not enough data"),
+    # A live service didn't answer (a["failed"]): never "Looks good", and
+    # different from "Not enough data", which is for data that isn't there.
+    "failed": ("🟠", "Couldn't check"),
     # A fact or estimate with nothing to pass or fail (e.g. a homesite
     # count with no limit to flag); never part of the overall rating.
     "info": ("🔵", "Estimate"),
@@ -269,16 +273,30 @@ def septic_answer(R):
                 if min_lot else None)
     agent_text = f"Septic permits: {_septic_agent(R)}."
     if not soils:
-        reason = ("The USDA soil survey service didn't respond; try again "
-                  "shortly." if R.get("soils_error") else
-                  "No mapped tract outline here, so soils weren't checked."
+        soil_test = ("A licensed site evaluator's soil test decides what "
+                     "system you can use.")
+        if R.get("soils_error") or R.get("parcel_error"):
+            service = ("the USDA soil survey service" if R.get("soils_error")
+                       else "the statewide parcel service (soils need the "
+                            "tract outline)")
+            return buyer_checks.failed_answer(
+                _answer, q, "soils for septic", service, None,
+                [lot_text, soil_test, agent_text], tab="Septic & soils")
+        reason = ("No mapped tract outline here, so soils weren't checked."
                   if not (R["parcel"] or {}).get("rings") else
                   "The soil survey has no ratings for this tract.")
-        return _answer(q, "unknown", reason,
-                       [lot_text, "A licensed site evaluator's soil test "
-                        "decides what system you can use.", agent_text],
+        return _answer(q, "unknown", reason, [lot_text, soil_test,
+                                              agent_text],
                        tab="Septic & soils")
     summary = soils["summary"]
+    if summary.get("Not rated", 0) >= 0.5:
+        # Most of the tract has no septic rating: that's not "workable".
+        return _answer(
+            q, "unknown",
+            "The soil survey has no septic rating for most of this tract.",
+            [f"{summary.get('Not rated', 0):.0%} of the tract is unrated. A "
+             "licensed site evaluator's soil test decides what system you "
+             "can use.", lot_text, agent_text], tab="Septic & soils")
     very = summary.get("Very limited", 0)
     ok = summary.get("Not limited", 0) + summary.get("Somewhat limited", 0)
     reasons = [plain_reason(r) for r, s in soils["reasons"] if s >= 0.1][:3]
@@ -360,6 +378,13 @@ def slope_line(terrain, homesite=None):
 def land_risks_answer(R):
     q = "Flood, slopes, pipelines?"
     flood, constraints, terrain = R["flood"], R["constraints"], R["terrain"]
+    if R.get("parcel_error"):
+        return buyer_checks.failed_answer(
+            _answer, q, "flood zones, pipelines and slopes",
+            "the statewide parcel service", None,
+            ["Every land check needs the tract outline, so none of them ran.",
+             "Reload in a minute, or search an address on the tract."],
+            tab="Flood, slopes & pipelines")
     if not R["parcel"] or not R["parcel"].get("rings"):
         return _answer(q, "unknown",
                        "No mapped tract outline here, so the land itself "
@@ -370,6 +395,7 @@ def land_risks_answer(R):
     lines = []
     lead = []  # sentences about what the headline names: shown first
     issues = []  # short names of what was found, for the headline
+    lost = []  # [(what, service)] for lookups that couldn't run
 
     def bump(level, issue=None):
         nonlocal worst
@@ -381,7 +407,7 @@ def land_risks_answer(R):
 
     if not flood or flood.get("error"):
         bump("unknown")
-        lines.append("Flood map service didn't respond; check again later.")
+        lost.append(("flood zones", "FEMA's flood map"))
     elif not flood.get("mapped"):
         bump("check", "flood risk is unmapped")
         lead.append("FEMA has no digital flood map here. Unmapped doesn't "
@@ -401,10 +427,9 @@ def land_risks_answer(R):
         else:
             lines.append("None of the tract is in FEMA's 100-year "
                          "floodplain.")
-    if constraints and constraints.get("error"):
+    if not constraints or constraints.get("error"):
         bump("unknown")
-        lines.append("The Railroad Commission pipeline service didn't "
-                     "respond; pipelines weren't checked.")
+        lost.append(("pipelines", "the Railroad Commission's pipeline map"))
     if constraints and not constraints.get("error"):
         crossing = constraints.get("crossing") or []
         if crossing:
@@ -432,12 +457,26 @@ def land_risks_answer(R):
             lead.append(text)
         else:
             lines.append(text)
+    elif R.get("terrain_error"):
+        bump("unknown")
+        lost.append(("slopes", "the USGS elevation service"))
     else:
         bump("unknown")
-        lines.append("Slopes not checked: the USGS elevation service didn't "
-                     "respond. Reload the page to try again."
-                     if R.get("terrain_error") else
-                     "No elevation data inside this tract.")
+        lines.append("No elevation data inside this tract.")
+    if lost:
+        names = and_list([n for n, _ in lost])
+        services = and_list([svc for _, svc in lost])
+        sentence = buyer_checks.failure_sentence(services)
+        if worst in ("check", "problem"):
+            # A real finding stands; what couldn't run is said first.
+            lead.insert(0, f"**Couldn't check** {names}: {sentence}")
+        else:
+            card = buyer_checks.failed_answer(
+                _answer, q, names, services, None, lines,
+                tab="Flood, slopes & pipelines")
+            if lead:
+                card["details"] = lead + card["details"]
+            return card
     headline = {"good": "Nothing major found.",
                 "check": "Some land constraints to look into.",
                 "problem": "A significant share of the land is constrained.",
@@ -451,21 +490,27 @@ def land_risks_answer(R):
                    tab="Flood, slopes & pipelines")
     # One line per issue the headline names stays visible (up to 3).
     card["shown"] = min(3, max(SHOWN_DETAILS, len(lead)))
+    if lost:
+        card["failed"] = True
     return card
 
 
 def minerals_answer(facts, R):
     q = "Oil, gas and mineral rights?"
     oil_gas = facts.get("oil_gas")
+    wells_unchecked = not R["constraints"] or R["constraints"].get("error")
     under = ((R["constraints"] or {}).get("horizontal_under") or 0
-             if R["constraints"] and not R["constraints"].get("error") else 0)
+             if not wells_unchecked else 0)
     severed = ("In Texas the minerals are often owned separately from the "
                "land, and the mineral owner can use the surface reasonably to "
                "drill. Only a title search tells you who owns them.")
     if not oil_gas:
-        return _answer(q, "unknown",
-                       "Railroad Commission records didn't load.",
-                       [severed], tab="Flood, slopes & pipelines")
+        return buyer_checks.failed_answer(
+            _answer, q, "oil and gas wells",
+            "the Railroad Commission's well map", None,
+            ["Until it runs, assume there may be wells, pipelines or "
+             "disposal wells nearby and check the Railroad Commission's "
+             "public map.", severed], tab="Flood, slopes & pipelines")
     counts = oil_gas["counts"]
     active = (counts.get("Oil or gas (incl. shut-in)", 0)
               + counts.get("Permitted location", 0))
@@ -486,11 +531,18 @@ def minerals_answer(facts, R):
                 f"{word(under, 'runs', 'run')} under the tract."
                 if under else ""), severed], tab="Flood, slopes & pipelines")
     total = oil_gas["total"]
+    quiet = (f"No active wells within {miles:.0f} mi"
+             + (f" ({total:,} old, plugged or dry holes)." if total else "."))
+    if wells_unchecked:
+        # Nearby wells are known, but whether horizontal wells run under the
+        # tract (same Railroad Commission service as pipelines) is not.
+        return buyer_checks.failed_answer(
+            _answer, q, "horizontal well paths under the tract",
+            "the Railroad Commission's well-path map", None,
+            [quiet, severed], tab="Flood, slopes & pipelines")
     return _answer(
         q, "good", "Little or no oil and gas activity nearby.",
-        [f"No active wells within {miles:.0f} mi"
-         + (f" ({total:,} old, plugged or dry holes)." if total else "."),
-         severed], tab="Flood, slopes & pipelines")
+        [quiet, severed], tab="Flood, slopes & pipelines")
 
 
 def _limit_text(info):
@@ -579,6 +631,15 @@ def lots_answer(R, checks=None):
                     tab="Lots & water systems")
         a["acres_input"] = not R["parcel_acres"]
         return a
+    if not R["lots_ready"] and R.get("parcel_error"):
+        a = buyer_checks.failed_answer(
+            _answer, q, "how many homesites",
+            "the statewide parcel service", None,
+            ["Without the parcel record the tract size is unknown. Enter "
+             "the acreage below (from the listing, plat or survey) or "
+             "reload in a minute."], tab="Lots & water systems")
+        a["acres_input"] = True
+        return a
     if not R["lots_ready"]:
         a = _answer(q, "unknown", "Enter acreage to estimate homesites.",
                     ["No parcel record was found at this point, so the "
@@ -654,6 +715,20 @@ def lots_answer(R, checks=None):
         status = "problem"
     a = _answer(q, status, headline, lines, tab="Lots & water systems")
     a["acres_input"] = not R["parcel_acres"]
+    skipped = [name for name, key in (("flood zones", "flood"),
+                                      ("pipelines", "constraints"))
+               if (R.get(key) or {}).get("error")]
+    if R.get("terrain_error"):
+        skipped.append("slopes")
+    if R.get("parcel_error"):
+        skipped = ["flood zones", "pipelines", "slopes"]
+    if skipped:
+        # The count subtracts flood, steep ground and pipeline easements;
+        # without them it can be too high.
+        buyer_checks.note_failed(
+            a, f"{and_list(skipped)}, so this count doesn't subtract "
+               f"{'them' if len(skipped) > 1 else 'it'} and may be too "
+               "high. Try again in a minute.")
     if risk:
         a["risk_text"] = risk
     if n >= 2:
@@ -700,7 +775,9 @@ def all_answers(facts, R, checks=None):
         lots_answer(R, checks), septic_answer(R), land_risks_answer(R),
         edwards_answer(R), water_quality_answer(facts),
         water_future_answer(facts),
-        buyer_checks.city_tax_answer(checks, R["parcel"], _answer),
+        buyer_checks.city_tax_answer(
+            checks, R["parcel"], _answer,
+            parcel_failed=bool(R.get("parcel_error"))),
         buyer_checks.utilities_answer(checks, _answer),
         buyer_checks.nature_answer(checks, bool(R.get("edwards_shares")),
                                    _answer),
@@ -735,6 +812,74 @@ def active_drillers(reports, n=3, years=5):
     recent = reports[reports["year"] >= reports["year"].max() - (years - 1)]
     return (recent["company_name"].dropna().value_counts()
             .index[:n].tolist())
+
+
+def _county_office(R, what):
+    return f"{R['county'] + ' County' if R['county'] else 'County'} {what}"
+
+
+# One "ask the agency directly" item per lookup that can fail, as
+# (task, why, who) from R.
+FAILED_TODOS = {
+    "flood": lambda R: (
+        "Check the floodplain with the county",
+        "FEMA's flood map couldn't be checked, so don't assume the tract is "
+        "outside the floodplain. Ask where you can build and look the "
+        "address up on FEMA's map (msc.fema.gov).",
+        _county_office(R, "floodplain administrator")),
+    "pipelines": lambda R: (
+        "Check for pipelines and well paths on the Railroad Commission map",
+        "The pipeline check couldn't run. Look the tract up on the Railroad "
+        "Commission's public map viewer and ask the title company about "
+        "recorded pipeline easements.",
+        "Railroad Commission of Texas; title company"),
+    "road": lambda R: (
+        "Confirm legal access before anything else",
+        "Road access couldn't be checked. Ask for the recorded access "
+        "(public road or easement) in the title commitment.",
+        "Title company; a real estate attorney"),
+    "soils": lambda R: (
+        "Retry the soil check, or ask the site evaluator for the soil map",
+        "The soil survey couldn't be read; the site evaluator's test "
+        "decides the septic system anyway.",
+        f"A licensed site evaluator; permits from {_septic_agent(R)}"),
+    "slopes": lambda R: (
+        "Look at the slopes on the ground",
+        "The elevation check couldn't run, so steep ground hasn't been "
+        "ruled out. Walk the tract or check a USGS topographic map.",
+        "You, or a land surveyor"),
+    "oil_gas": lambda R: (
+        "Check the Railroad Commission map for nearby wells",
+        "Nearby oil and gas wells couldn't be checked.",
+        "Railroad Commission of Texas (public GIS viewer)"),
+    "habitat": lambda R: (
+        "Ask USFWS about protected species",
+        "The critical habitat map couldn't be checked.",
+        "US Fish and Wildlife Service field office"),
+    "wildfire": lambda R: (
+        "Ask an insurer about wildfire risk",
+        "The wildfire hazard map couldn't be checked.",
+        "A property insurance agent"),
+    "electric": lambda R: (
+        "Ask which utility serves the tract",
+        "The electric service-area map couldn't be checked, and a line "
+        "extension can be costly.",
+        "Neighbors, or the county"),
+    "city": lambda R: (
+        "Ask the county whether the tract is in a city or its ETJ",
+        "The city-limits map couldn't be checked; city rules change "
+        "platting, permits and sewer.",
+        _county_office(R, "clerk or the nearest city's planning office")),
+    "parcel": lambda R: (
+        "Confirm the acreage and boundaries with the appraisal district",
+        "The statewide parcel service didn't respond, so tract size, value "
+        "and every land check are missing.",
+        "The county appraisal district; a land surveyor"),
+    "block": lambda R: (
+        "Check internet service at broadbandmap.fcc.gov",
+        "The Census block lookup couldn't run.",
+        "FCC National Broadband Map"),
+}
 
 
 def checklist(facts, R, N, checks=None):
@@ -799,8 +944,11 @@ def checklist(facts, R, N, checks=None):
         "the house can go.",
         f"A licensed site evaluator; permits from {_septic_agent(R)}"))
     flood = R["flood"] or {}
-    if flood.get("sfha_share", 0) > 0 or (flood and not flood.get("mapped")
-                                           and not flood.get("error")):
+    failed = failed_lookups(R, facts)
+    if "flood" in failed:
+        pass  # the failed-lookup items below ask for the floodplain check
+    elif flood.get("sfha_share", 0) > 0 or (
+            flood and not flood.get("mapped") and not flood.get("error")):
         items.append((
             "Check the floodplain with the county",
             "Ask where you can build and whether an elevation certificate or "
@@ -845,7 +993,18 @@ def checklist(facts, R, N, checks=None):
         "Get a boundary survey",
         "Confirms acreage, access, and the easements on the ground.",
         "A licensed land surveyor (RPLS)"))
-    return items
+    # A lookup that couldn't run never becomes a quiet omission: the buyer
+    # is told to retry it and to ask the agency directly.
+    todo = [FAILED_TODOS[name](R) for name in failed if name in FAILED_TODOS]
+    if failed:
+        names = and_list([LOOKUP_WORDS[n] for n in failed
+                          if n in LOOKUP_WORDS])
+        todo.insert(0, (
+            "Re-run the checks that couldn't run",
+            f"Couldn't check: {names}. Reload this page in a minute. Until "
+            "they run, don't treat those items as clear.",
+            "You: reload, or search the site again"))
+    return todo + items
 
 
 # ---------------------------------------------------------
@@ -966,6 +1125,12 @@ def card_sources(question):
 # VERDICT: overall rating, biggest risks, extra cost
 # ---------------------------------------------------------
 
+# Lookups whose result the cost estimate has no line for: a failure there is
+# listed as "not priced" rather than silently left out.
+UNPRICED_WHEN_FAILED = {"pipelines", "oil_gas", "habitat", "wildfire",
+                        "city", "parcel"}
+
+
 def homesite_costs(facts, R, checks):
     """Itemized cost to make one homesite buildable (src/costs), with any
     well rates the user edited in the Water details."""
@@ -973,12 +1138,29 @@ def homesite_costs(facts, R, checks):
                                    rates=site_report.current_rates())
 
 
-def failed_lookups(R):
-    """Lookups that errored (service down or timed out) for this site."""
+# What each lookup is called when it couldn't run, for the verdict, the
+# checklist and the cost box.
+LOOKUP_WORDS = {
+    "parcel": "the parcel record", "flood": "flood zones",
+    "pipelines": "pipelines and horizontal wells",
+    "soils": "septic soils", "slopes": "slopes",
+    "oil_gas": "nearby oil and gas wells", "road": "road access",
+    "city": "city limits", "electric": "the electric provider",
+    "habitat": "protected habitat", "wildfire": "wildfire hazard",
+    "block": "internet service"}
+
+
+def failed_lookups(R, facts=None):
+    """Every live lookup that couldn't run (service down, timed out, or sent
+    garbage) for this site, by name. Covers the parcel, flood, pipelines,
+    soils, slopes, oil and gas wells, and every buyer check (road, city,
+    electric, habitat, wildfire, census block)."""
     failed = [name for name, result in (R.get("checks") or {}).items()
               if isinstance(result, dict) and result.get("error")]
     if R.get("parcel_error"):
         failed.append("parcel")
+    if (facts or {}).get("oil_gas_error"):
+        failed.append("oil_gas")
     if (R.get("flood") or {}).get("error"):
         failed.append("flood")
     if (R.get("constraints") or {}).get("error"):
@@ -993,12 +1175,19 @@ def failed_lookups(R):
 def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
     """Overall rating (the same for every plan) with the risks and upside
     ranked for the buyer's plan."""
-    rated, counts = rating(answers, len(failed_lookups(R)))
+    failed = failed_lookups(R, facts)
+    rated, counts = rating(answers, len(failed))
+    cost = homesite_costs(facts, R, checks)
+    cost["not_priced"] = list(cost.get("not_priced") or []) + [
+        f"Couldn't check {LOOKUP_WORDS[name]}, so anything it would add "
+        "isn't priced here."
+        for name in failed if name in UNPRICED_WHEN_FAILED]
     return {"rating": rated, "counts": counts, "plan": plan,
+            "failed": failed,
             "risks": top_risks(answers, order=plans.risk_order(plan)),
             "opportunities": opportunities(
                 answers, lambda a: plans.wanted_upside(a, plan)),
-            "cost": homesite_costs(facts, R, checks),
+            "cost": cost,
             "acres_known": bool(R["parcel_acres"]
                                 or R["inputs"]["acres"])}
 
@@ -1018,6 +1207,7 @@ CARD_CSS = """
 .lc-card.check { border-top-color: #d9a200; }
 .lc-card.problem { border-top-color: #d63b3b; }
 .lc-card.unknown { border-top-color: #9a9a9a; }
+.lc-card.failed { border-top-color: #e8710a; }
 .lc-card.info { border-top-color: #2b6cb0; }
 .lc-top { display: flex; justify-content: space-between; align-items: center;
   gap: 8px; margin-bottom: 6px; }
@@ -1032,11 +1222,12 @@ CARD_CSS = """
 .lc-pill.check { background: rgba(217,162,0,.16); color: #8a6400; }
 .lc-pill.problem { background: rgba(214,59,59,.13); color: #b52a2a; }
 .lc-pill.unknown { background: rgba(128,128,128,.15); color: #666; }
+.lc-pill.failed { background: rgba(232,113,10,.15); color: #b45309; }
 .lc-pill.info { background: rgba(43,108,176,.13); color: #245d99; }
 @media (prefers-color-scheme: dark) {
   .lc-pill.good { color: #6fd185; } .lc-pill.check { color: #f0c548; }
   .lc-pill.problem { color: #ff8a8a; } .lc-pill.unknown { color: #bbb; }
-  .lc-pill.info { color: #7fb3f0; } }
+  .lc-pill.info { color: #7fb3f0; } .lc-pill.failed { color: #ffb066; } }
 .lc-h { font-weight: 650; font-size: 1.02em; line-height: 1.35;
   margin-bottom: 8px; }
 .lc-d { font-size: .9em; line-height: 1.5; opacity: .9; margin: 0 0 6px; }
@@ -1059,6 +1250,7 @@ CARD_CSS = """
 .lc-verdict.check { border-left-color: #d9a200; }
 .lc-verdict.problem { border-left-color: #d63b3b; }
 .lc-verdict.unknown { border-left-color: #9a9a9a; }
+.lc-verdict.failed { border-left-color: #e8710a; }
 .lc-verdict.info { border-left-color: #2b6cb0; }
 .lc-verdict h3 { margin: 6px 0 2px; padding: 0; font-size: 1.45em;
   line-height: 1.3; }
@@ -1081,6 +1273,7 @@ CARD_CSS = """
 .lc-dot.good { background: #2e9e44; } .lc-dot.check { background: #d9a200; }
 .lc-dot.problem { background: #d63b3b; }
 .lc-dot.unknown { background: #9a9a9a; }
+.lc-dot.failed { background: #e8710a; }
 .lc-dot.info { background: #2b6cb0; }
 .lc-dot.plus { background: #2b6cb0; }
 .lc-tally { font-size: .82em; opacity: .75; }
@@ -1108,6 +1301,7 @@ SHOWN_DETAILS = 1  # details shown before "More" on a card
 
 TALLY_WORDS = {"problem": ("likely problem", "likely problems"),
                "check": ("to look into", "to look into"),
+               "failed": ("couldn't check", "couldn't check"),
                "unknown": ("not enough data", "not enough data"),
                "good": ("looks good", "look good"),
                "info": ("estimate", "estimates")}
@@ -1127,7 +1321,7 @@ def pill_html(status):
 def tally_text(statuses):
     """'1 likely problem · 4 to look into · 6 look good'."""
     parts = []
-    for k in ("problem", "check", "unknown", "good", "info"):
+    for k in ("problem", "failed", "check", "unknown", "good", "info"):
         n = sum(s == k for s in statuses)
         if n:
             parts.append(f"{n} {TALLY_WORDS[k][0 if n == 1 else 1]}")
@@ -1150,9 +1344,10 @@ def card_html(a):
         foot.append(f"Source: {html.escape(sources)}")
     if a.get("tab"):
         foot.append(f"More in The details → {html.escape(a['tab'])}")
-    return (f"<div class='lc-card {a['status']}'>"
+    status = display_status(a)
+    return (f"<div class='lc-card {status}'>"
             f"<div class='lc-top'><span class='lc-q'>"
-            f"{html.escape(a['question'])}</span>{pill_html(a['status'])}"
+            f"{html.escape(a['question'])}</span>{pill_html(status)}"
             f"</div><div class='lc-h'>{_md_inline(a['headline'])}</div>"
             f"{shown}{more}"
             + (f"<div class='lc-src'>{'<br>'.join(foot)}</div>" if foot
@@ -1182,7 +1377,8 @@ def render_cards(answers, plan=plans.DEFAULT_PLAN):
     for title, cards in group_answers(answers, plan):
         out.append(f"<div class='lc-section'><h4>{html.escape(title)}</h4>"
                    f"<span class='lc-tally'>"
-                   f"{tally_text([a['status'] for a in cards])}</span></div>"
+                   f"{tally_text([display_status(a) for a in cards])}"
+                   "</span></div>"
                    f"<div class='lc-grid {grid_class(len(cards))}'>"
                    + "".join(card_html(a) for a in cards) + "</div>")
     st.markdown("".join(out), unsafe_allow_html=True)
@@ -1215,6 +1411,9 @@ def cost_rows_html(items, per_year=False):
 
 def _tile_lots(facts, R, v):
     if not R["lots_ready"]:
+        if R.get("parcel_error"):
+            return ("Homesites", "Not checked",
+                    "the parcel service didn't respond; enter acreage below")
         return ("Homesites", "?", "enter acreage below")
     private = R["private"]
     n = private["max_lots"]
@@ -1253,8 +1452,13 @@ def _tile_water(facts, R, v):
 
 def _tile_flood(facts, R, v):
     flood = R.get("flood") or {}
+    if R.get("parcel_error"):
+        return ("Flood", "Not checked",
+                "the parcel service didn't respond")
     if not R["parcel"] or flood.get("error") or not flood:
-        return ("Flood", "Not checked", "no tract outline or no reply")
+        return ("Flood", "Not checked",
+                "FEMA's flood map didn't respond" if flood.get("error")
+                else "no tract outline")
     if not flood.get("mapped"):
         return ("Flood", "Unmapped", "no FEMA map; ask the county")
     share = flood.get("sfha_share", 0)
@@ -1266,8 +1470,16 @@ def _tile_flood(facts, R, v):
 def _tile_septic(facts, R, v):
     soils = R.get("soils")
     if not soils:
-        return ("Septic", "Not checked", "no soil ratings for this tract")
+        return ("Septic", "Not checked",
+                "the USDA soil service didn't respond"
+                if R.get("soils_error") else
+                "the parcel service didn't respond"
+                if R.get("parcel_error") else
+                "no soil ratings for this tract")
     summary = soils["summary"]
+    if summary.get("Not rated", 0) >= 0.5:
+        return ("Septic", "Not checked", "no septic rating for most of "
+                                         "the soil here")
     very = summary.get("Very limited", 0)
     if very >= 0.5:
         return ("Septic", "Engineered likely",
@@ -1294,6 +1506,11 @@ def _tile_access(facts, R, v):
 def _tile_frontage(facts, R, v):
     f = R.get("frontage")
     if not f:
+        road = (R.get("checks") or {}).get("road") or {}
+        if road.get("error") or R.get("parcel_error"):
+            return ("Lots on the road", "Not checked",
+                    "the road map didn't respond" if road.get("error")
+                    else "the parcel service didn't respond")
         return ("Lots on the road", "—", "road check didn't run")
     if f["total_ft"] < 1:
         return ("Lots on the road", "None", "no mapped road frontage")
@@ -1328,6 +1545,9 @@ def _tile_value(facts, R, v):
     parcel = R["parcel"] or {}
     market, land = parcel.get("market_value"), parcel.get("land_value")
     acres = R["parcel_acres"]
+    if R.get("parcel_error"):
+        return ("Appraisal district value", "Not checked",
+                "the parcel service didn't respond")
     if not market and not land:
         return ("Appraisal district value", "—", "no appraisal record here")
     note = "not a sale price; district values often lag"
@@ -1342,8 +1562,8 @@ def _tile_value(facts, R, v):
 def _tile_minerals(facts, R, v):
     oil_gas = facts.get("oil_gas")
     if not oil_gas:
-        return ("Oil & gas", "Not checked", "Railroad Commission data "
-                "didn't load")
+        return ("Oil & gas", "Not checked", "the Railroad Commission's "
+                "well map didn't respond")
     counts = oil_gas["counts"]
     active = (counts.get("Oil or gas (incl. shut-in)", 0)
               + counts.get("Permitted location", 0))
@@ -1390,13 +1610,15 @@ def radius_note(radius):
 
 def render_verdict(v, facts, R, answers):
     status, text = v["rating"]
+    if status == "unknown" and v.get("failed"):
+        status = "failed"  # "Couldn't check", not "Not enough data"
     stats = "".join(
         f"<div class='lc-stat'><div class='k'>{html.escape(k)}</div>"
         f"<div class='v'>{html.escape(val)}</div>"
         f"<div class='s'>{html.escape(note)}</div></div>"
         for k, val, note in key_stats(facts, R, v))
     risks = "".join(
-        f"<li><span class='lc-dot {a['status']}'></span><span><b>"
+        f"<li><span class='lc-dot {display_status(a)}'></span><span><b>"
         f"{html.escape(TOPIC.get(a['question'], a['question']))}</b> — "
         f"{_md_inline(a.get('risk_text') or a['headline'])}</span></li>"
         for a in v["risks"])
@@ -1411,7 +1633,7 @@ def render_verdict(v, facts, R, answers):
         CARD_CSS + f"<div class='lc-verdict {status}'>{pill_html(status)}"
         f"<h3>{html.escape(text)}</h3>"
         f"<div class='lc-tally'>{len(answers)} checks: "
-        f"{tally_text([a['status'] for a in answers])}. "
+        f"{tally_text([display_status(a) for a in answers])}. "
         f"{html.escape(radius_note(facts.get('radius')))}</div>"
         f"<div class='lc-stats'>{stats}</div>"
         + (f"<div class='lc-cols'>{cols}</div>" if cols else "")
@@ -1437,10 +1659,26 @@ def price_figures(R, v, price):
         bool(v["cost"].get("existing_buildings")))
 
 
+def _land_unchecked(R):
+    """Names of the land checks (flood, pipelines, slopes) that couldn't run:
+    the buildable share and homesite counts don't subtract them."""
+    out = []
+    if R.get("parcel_error"):
+        return ["flood zones", "pipelines", "slopes"]
+    if (R.get("flood") or {}).get("error"):
+        out.append("flood zones")
+    if (R.get("constraints") or {}).get("error"):
+        out.append("pipelines")
+    if R.get("terrain_error"):
+        out.append("slopes")
+    return out
+
+
 def price_tiles(fig, R, plan):
     """(label, value, note) tiles for the asking-price box, ordered for the
     plan."""
     cost = _money(fig["cost_typical"])
+    unchecked = _land_unchecked(R)
     tiles = {}
     if fig["price_per_acre"]:
         tiles["acre"] = ("Price per acre", _value_text(fig["price_per_acre"]),
@@ -1450,7 +1688,9 @@ def price_tiles(fig, R, plan):
         tiles["buildable"] = (
             "Price per buildable acre",
             _value_text(fig["price_per_buildable_acre"]),
-            (f"only {share:.0%} of the tract is buildable (outside flood, "
+            (f"counts all of the tract as buildable: "
+             f"{and_list(unchecked)} couldn't be checked" if unchecked else
+             f"only {share:.0%} of the tract is buildable (outside flood, "
              "steep slopes and pipeline easements)" if share is not None
              and share < 0.95 else "nearly all of the tract is buildable"))
     if fig["per_homesite"]:
@@ -1465,6 +1705,9 @@ def price_tiles(fig, R, plan):
         if R["district_name"] and not R["district"]:
             note += " (the district's well rules aren't in our data, so the "\
                     "count may be high)"
+        if unchecked:
+            note += (f" (the count doesn't subtract {and_list(unchecked)}, "
+                     "which couldn't be checked, so it may be high)")
         tiles["homesite"] = (
             "Effective cost per homesite",
             f"{_value_text(lo)}–{_value_text(hi)}"
@@ -1677,7 +1920,8 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
     flood = R["flood"] or {}
     row = {
         "planned_use": plans.label(plan),
-        "overall": STATUS[v["rating"][0]][1],
+        "overall": STATUS["failed" if v["rating"][0] == "unknown"
+                          and v["failed"] else v["rating"][0]][1],
         "overall_detail": v["rating"][1],
         "county": R["county"],
         "parcel_id": parcel.get("parcel_id"),
@@ -1689,9 +1933,12 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
         "well_cost_low": round(cost[0], -2) if cost else None,
         "well_cost_high": round(cost[1], -2) if cost else None,
         "septic_soils_very_limited": (round(soils.get("Very limited", 0), 2)
-                                      if soils else None),
+                                      if soils else "not checked"),
         "floodplain_share": (round(flood.get("sfha_share", 0), 3)
-                             if flood.get("mapped") else None),
+                             if flood.get("mapped") else
+                             "not checked" if (not flood
+                                               or flood.get("error"))
+                             else None),
         "road_access": ("fronts " + ", ".join(road.get("roads") or [])
                         if road.get("fronts_road") else
                         "no frontage" if road and not road.get("error")
@@ -1723,11 +1970,14 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
         "annual_cost_high": (round(v["cost"]["annual_total"][1], -1)
                              if v["cost"]["annual_total"] else None),
         "top_risks": " | ".join(risk_text(a) for a in v["risks"]),
+        # Lookups that couldn't run: those columns above read "not checked"
+        # and the cards' status reads "failed", never a reassuring value.
+        "lookups_not_checked": ", ".join(v["failed"]),
     }
     for question, label in TOPIC.items():
         a = by_q.get(question)
         row[f"status_{label.lower().replace(' & ', '_').replace(' ', '_')}"] = (
-            a["status"] if a else None)
+            display_status(a) if a else None)
     return row
 
 
@@ -1776,7 +2026,8 @@ def report_payload(facts, R, answers, items, site_label, prepared_by=None,
         "summary_rows": ([("Planned use", plans.label(plan))]
                          + price_rows + summary_rows(R, facts, checks)),
         "verdict": v,
-        "answers": plans.ordered_answers(answers, plan),
+        "answers": [{**a, "kind": display_status(a)}
+                    for a in plans.ordered_answers(answers, plan)],
         "checklist": items,
         "prepared_by": prepared_by, "logo_bytes": logo_bytes,
         "data_as_of": (data_dates().get("wells_through")
@@ -1851,7 +2102,8 @@ def buyer_report_html(facts, R, answers, items, site_label):
     title = site_label or f"{lat:.4f}, {lon:.4f}"
     cards = "".join(
         f"<div class='card'><div class='q'>{e(a['question'])}</div>"
-        f"<div class='h'>{STATUS[a['status']][0]} {e(a['headline'])}</div>"
+        f"<div class='h'>{STATUS[display_status(a)][0]} "
+        f"{e(STATUS[display_status(a)][1])} · {e(a['headline'])}</div>"
         + "".join(f"<p>{_md_inline(d)}</p>" for d in a["details"])
         + "</div>" for a in answers)
     todo = "".join(
@@ -1969,10 +2221,11 @@ DETAIL_VIEWS = ["Water", "Septic & soils", "Flood, slopes & pipelines",
                 "Lots & water systems", "Rules & contacts", "Drillers & data"]
 
 
-def log_site(R, answers):
+def log_site(R, answers, facts=None):
     parcel = R["parcel"] or {}
-    failed = failed_lookups(R)
-    statuses = {k: sum(a["status"] == k for a in answers) for k in STATUS}
+    failed = failed_lookups(R, facts)
+    statuses = {k: sum(display_status(a) == k for a in answers)
+                for k in STATUS}
     match = parcel.get("match") or ("error" if R["parcel_error"] else "none")
     usage.log_once(f"site_{R['lat']}_{R['lon']}", "site_checked",
                    county=R["county"], parcel=match, failed=failed,
@@ -2200,7 +2453,7 @@ def render(advanced=None):
         return
     placeholder.empty()
     site_label = gw.site_label_for(lat, lon)
-    log_site(R, answers)
+    log_site(R, answers, facts)
     render_overview(facts, R, N, answers, items, site_label, R["checks"],
                     plan)
     render_report_download(facts, R, answers, items, site_label, plan)
