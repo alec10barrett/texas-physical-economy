@@ -65,6 +65,82 @@ def test_checks_config_is_valid_and_documented():
         assert banned not in text
 
 
+# ---- public water: a service area isn't a connection
+
+def test_institutional_systems_are_set_aside_conservatively():
+    from utilities import split_systems
+    ok, inst = split_systems(["TDCJ RAMSEY AREA", "CITY OF FORT WORTH",
+                              "CAMP WOOD WSC", "LAKE JACKSON",
+                              "GATESVILLE STATE SCHOOL", "LEGGETT WSC",
+                              "SUNSET MOBILE HOME PARK"])
+    assert inst == ["TDCJ RAMSEY AREA", "GATESVILLE STATE SCHOOL",
+                    "SUNSET MOBILE HOME PARK"]
+    assert "CITY OF FORT WORTH" in ok and "CAMP WOOD WSC" in ok
+
+
+def _water_facts(systems=(), institutional=()):
+    return {"regulation": {"systems": list(systems),
+                           "institutional_systems": list(institutional)},
+            "reports": 50, "level_ft": 40.0, "depth_ft": 120.0,
+            "yield_gpm": 20.0, "depth_range": None, "dry_rate": None,
+            "state_dry_rate": 0.02, "report_years": (2001, 2025),
+            "supply_reports": 50, "dry_holes": 0}
+
+
+def test_service_area_is_softened_and_checked_without_a_road():
+    facts = _water_facts(["LEGGETT WSC"])
+    ok = lc.water_source_answer(facts, {"utility": {}, "checks": {
+        "road": {"fronts_road": True}}})
+    assert "service area covers this point" in ok["headline"]
+    assert "ask whether a line reaches the tract" in ok["headline"]
+    assert "serves this area" not in ok["headline"]
+    assert ok["status"] == "good"
+    no_road = lc.water_source_answer(facts, {"utility": {}, "checks": {
+        "road": {"fronts_road": False}}})
+    assert no_road["status"] == "check"
+    assert "extended" in no_road["details"][0]
+
+
+def test_a_prison_system_isnt_public_water():
+    facts = _water_facts([], ["TDCJ RAMSEY AREA"])
+    card = lc.water_source_answer(facts, {"utility": {}})
+    assert "public water system" not in card["headline"] or "no public" in \
+        card["headline"]
+    assert any("institution's own system" in d for d in card["details"] if d)
+    assert "opportunity" not in card
+
+
+def test_private_well_results_arent_a_problem_on_public_water():
+    quality = {"status": "problem", "level": "often", "todo": None,
+               "headline": "Plan on treatment for dissolved solids.",
+               "details": ["10 of 10 wells over the limit."]}
+    import site_report
+    orig = site_report.quality_finding
+    site_report.quality_finding = lambda facts: quality
+    try:
+        on_city = lc.water_quality_answer(
+            _water_facts(["CITY OF LUBBOCK"]), None)
+        well = lc.water_quality_answer(_water_facts(), None)
+    finally:
+        site_report.quality_finding = orig
+    assert on_city["status"] == "check"
+    assert on_city["headline"].startswith("Nearby private wells:")
+    assert "annual water quality report" in on_city["details"][0]
+    assert well["status"] == "problem"
+
+
+def test_water_line_extension_isnt_priced_without_a_mapped_road():
+    from costs import estimate as est
+    from test_costs import site
+    far = est.estimate_homesite_costs(
+        site(water_utility="LEGGETT WSC", fronts_road=False))
+    assert any(t.startswith("Water line extension") for t in
+               far["not_priced"])
+    near = est.estimate_homesite_costs(site(water_utility="LEGGETT WSC"))
+    assert not any(t.startswith("Water line extension") for t in
+                   near["not_priced"])
+
+
 # ---- county and city identity
 
 def _city_card(city, geo, parcel=None):

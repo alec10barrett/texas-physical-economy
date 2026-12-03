@@ -5,6 +5,7 @@ aquifers, Groundwater Database, public water system service areas) and PUC
 (water CCN service areas) data.
 """
 
+from utilities import split_systems
 import json
 import sys
 from pathlib import Path
@@ -713,6 +714,9 @@ def regulation_facts(lat, lon):
     layers = load_boundaries()
     systems = geo.locate(layers.get("pws_service_areas", []), lon, lat)
     utilities = geo.locate(layers["water_ccn"], lon, lat)
+    connectable, institutional = split_systems(sorted(
+        {s.get("pwsName") for s in systems if s.get("pwsName")}
+        | {u.get("UTILITY") for u in utilities if u.get("UTILITY")}))
     return {
         "gcds": [p.get("DistrictName")
                  for p in geo.locate(layers["gcd"], lon, lat)],
@@ -720,10 +724,10 @@ def regulation_facts(lat, lon):
                           geo.locate(layers["major_aquifers"], lon, lat)}),
         "minors": sorted({p["AquiferName"] for p in
                           geo.locate(layers["minor_aquifers"], lon, lat)}),
-        "systems": sorted({s.get("pwsName") for s in systems
-                           if s.get("pwsName")}
-                          | {u.get("UTILITY") for u in utilities
-                             if u.get("UTILITY")}),
+        "systems": connectable,
+        # Mapped, but an institution's own system (prison, school, base):
+        # not counted as public water a buyer can connect to.
+        "institutional_systems": institutional,
     }
 
 

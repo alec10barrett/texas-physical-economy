@@ -16,6 +16,7 @@ import lot_range
 import geo
 import water_context
 import buyer_checks
+from utilities import split_systems
 from common import CHART_CONFIG, basemap, map_line_color, run_in_threads
 from matching.floodplain import flood_zones
 from matching.oilgas import surface_constraints
@@ -346,12 +347,14 @@ def utility_facts(lat, lon):
     except FileNotFoundError:
         return {}
     systems = layers.get("pws_service_areas", [])
-    inside = sorted({p.get("pwsName") for p in geo.locate(systems, lon, lat)
-                     if p.get("pwsName")})
+    inside, institutional = split_systems(sorted(
+        {p.get("pwsName") for p in geo.locate(systems, lon, lat)
+         if p.get("pwsName")}))
     nearest = None
     if not inside:
         nearest = geo.nearest_feature_mi(systems, lon, lat, "pwsName", 25)
-    return {"inside": inside, "nearest": nearest}
+    return {"inside": inside, "nearest": nearest,
+            "institutional": institutional}
 
 
 def _outline_map(parcel, lat, lon, flood=None, constraints=None, height=360):

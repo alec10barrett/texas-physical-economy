@@ -173,24 +173,42 @@ def water_source_answer(facts, R):
                         f"{facts['state_dry_rate']:.0%}). Too few wells to "
                         "compare with confidence.")
 
+    institutional = ((facts.get("regulation") or {}).get(
+        "institutional_systems")
+        or (R.get("utility") or {}).get("institutional") or [])
+    inst_text = (
+        f"A water system is mapped here ({utility_name(institutional[0])}) "
+        "but it looks like an institution's own system (a prison, school or "
+        "base), not a utility that sells connections, so it isn't counted "
+        "as public water." if institutional and not systems else None)
     if systems:
+        road = (R.get("checks") or {}).get("road") or {}
+        no_road = road.get("fronts_road") is False
+        name = utility_name(systems[0])
         a = _answer(
-            q, "good",
-            f"Probably — {utility_name(systems[0])} serves this area.",
-            ["Being inside a utility's service area doesn't guarantee a "
-             "connection: ask the utility whether there's a line nearby, "
-             "what the tap and impact fees are, and how long it takes.",
+            q, "check" if no_road else "good",
+            f"{name}'s service area covers this point; ask whether a line "
+            "reaches the tract.",
+            [("No public road is mapped at the tract, so a water line would "
+              "probably have to be extended to reach it, at the buyer's "
+              "cost. That isn't priced here.") if no_road else None,
+             "A service area is a large shape, and being inside it doesn't "
+             "guarantee a connection: ask the utility whether there's a "
+             "line near the tract, what the tap and impact fees are, and "
+             "how long it takes.",
              ("If you'd rather drill: " + well_text[0].lower() + well_text[1:])
              if well_text else None, cost_text], tab="Water")
-        a["opportunity"] = (f"Public water: {utility_name(systems[0])} "
-                            "serves this area, so you may not need a well")
+        a["opportunity"] = (f"Public water: {name}'s service area covers "
+                            "this point, so you may not need a well (ask "
+                            "whether a line reaches the tract)")
         return a
     if not enough:
         return _answer(
             q, "unknown",
             "No public water here, and too few nearby wells to judge a "
             "private well.",
-            ["Ask two local well drillers what they find in this area before "
+            [inst_text,
+             "Ask two local well drillers what they find in this area before "
              "you buy. Widening the well search in the sidebar may help.",
              cost_text], tab="Water")
     status = "check" if (low_yield or small or dry_high) else "good"
@@ -201,18 +219,34 @@ def water_source_answer(facts, R):
                 "With a private well — no public water system serves this "
                 "spot.")
     a = _answer(q, status, headline,
-                [well_text, low_yield, small, dry_text, cost_text],
-                tab="Water")
+                [inst_text, well_text, low_yield, small, dry_text,
+                 cost_text], tab="Water")
     if low_yield:
         a["risk_text"] = ("Low well yield: nearby wells typically produce "
                           f"about {facts['yield_gpm']:,.0f} gallons a minute")
     return a
 
 
-def water_quality_answer(facts):
+def water_quality_answer(facts, R=None):
     q = "Is the water safe to drink?"
     f = site_report.quality_finding(facts)
-    return _answer(q, f["status"], f["headline"], f["details"], tab="Water")
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or ((R or {}).get("utility") or {}).get("inside") or [])
+    status, headline, details = f["status"], f["headline"], f["details"]
+    if systems:
+        # These are results from private wells nearby, not from the
+        # treated water a utility delivers: on public water they say
+        # nothing is wrong, so they never rate as a problem.
+        name = utility_name(systems[0])
+        if status == "problem":
+            status = "check"
+        headline = ("Nearby private wells: " + headline[0].lower()
+                    + headline[1:])
+        details = [f"These lab results are from private wells nearby. If "
+                   f"you connect to {name}, ask the utility for its annual "
+                   "water quality report; the well results don't describe "
+                   "treated public water."] + list(details)
+    return _answer(q, status, headline, details, tab="Water")
 
 
 def water_future_answer(facts):
@@ -956,7 +990,7 @@ def all_answers(facts, R, checks=None):
         water_source_answer(facts, R),
         buyer_checks.access_answer(checks, has_outline, _answer),
         lots_answer(R, checks), septic_answer(R), land_risks_answer(R),
-        edwards_answer(R), water_quality_answer(facts),
+        edwards_answer(R), water_quality_answer(facts, R),
         water_future_answer(facts),
         buyer_checks.city_tax_answer(
             checks, R["parcel"], _answer,
@@ -966,7 +1000,7 @@ def all_answers(facts, R, checks=None):
                                    _answer),
         minerals_answer(facts, R),
     ] if checks else [
-        water_source_answer(facts, R), water_quality_answer(facts),
+        water_source_answer(facts, R), water_quality_answer(facts, R),
         water_future_answer(facts), septic_answer(R),
         land_risks_answer(R), minerals_answer(facts, R),
         lots_answer(R), edwards_answer(R)]
@@ -1666,7 +1700,9 @@ def _tile_water(facts, R, v):
     systems = ((facts.get("regulation") or {}).get("systems")
                or (R["utility"] or {}).get("inside") or [])
     if systems:
-        return ("Water", "Public system", utility_name(systems[0]))
+        return ("Water", "Public system",
+                f"{utility_name(systems[0])}: confirm a line reaches the "
+                "tract")
     if facts.get("yield_gpm") and facts["reports"] >= 10:
         return ("Well yield", f"{facts['yield_gpm']:,.0f} gpm",
                 f"typical of {plural(facts['reports'], 'nearby well')}"

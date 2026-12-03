@@ -115,7 +115,8 @@ def water_item(inputs, cfg, rates=None):
         low, high = _rng(w["utility_connection"])
         return CostItem(
             "water", "Water: utility connection", low, high, "Low",
-            f"{nice_name(inputs.water_utility)} serves this area. "
+            f"{nice_name(inputs.water_utility)}'s service area covers this "
+            "point. "
             + w["utility_connection"]["based_on"]
             + ". Ask the utility for its tariff.",
             [w["utility_connection"]["source_url"]])
@@ -341,6 +342,13 @@ def not_priced(inputs, cfg=None):
     """Costs that may apply but can't be priced from public records, as
     sentences for the cost box."""
     out = ["Power line extension: " + LINE_EXTENSION_NOTE]
+    if inputs.water_utility and inputs.fronts_road is False:
+        out.insert(0, (
+            f"Water line extension: {nice_name(inputs.water_utility)}'s "
+            "service area covers this point, but no public road is mapped at "
+            "the tract, so the utility may have to extend a line to reach "
+            "it. The cost box prices only the tap and connection; an "
+            "extension is extra and not priced. Ask the utility."))
     if inputs.inside_city:
         cfg = cfg or load_config()
         low, high = _rng(cfg["septic"]["engineered"])
