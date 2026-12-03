@@ -41,3 +41,44 @@ def test_site_blocked_no_parcel_and_bad_record():
     # entering acreage clears it: the buyer is naming the tract
     assert lc.site_blocked(_R(no_parcel=True, lots_ready=True)) is None
     assert lc.site_blocked(_R()) is None
+
+
+# ---- verdict: unknowns in the headline, floodplain judged by building site
+
+def test_verdict_names_cards_with_no_data():
+    import verdict
+    from land_check import _answer as A
+    rated, _ = verdict.rating([A("q", "good", "h"), A("w", "unknown", "x")])
+    assert rated[0] == "unknown"
+    assert "1 check has no data" in rated[1]
+    rated, _ = verdict.rating([A("q", "check", "h")] + [
+        A(f"u{i}", "unknown", "x") for i in range(3)])
+    assert rated[0] == "check" and "3 checks have no data" in rated[1]
+    rated, _ = verdict.rating([A("q", "problem", "h"),
+                               A("u", "unknown", "x")])
+    assert rated[0] == "problem" and "1 check has no data" in rated[1]
+    # nothing unknown: unchanged
+    assert verdict.rating([A("q", "good", "h")])[0][0] == "good"
+
+
+def test_floodplain_is_a_problem_only_without_a_building_site():
+    assert lc.flood_level(0.14, 0.0) == "check"          # Driftwood-like
+    assert lc.flood_level(0.14, 264.0) == "check"
+    assert lc.flood_level(0.9, 12.0) == "check"
+    assert lc.flood_level(0.9, 0.0) == "problem"
+    assert lc.flood_level(0.9, 0.0, site_known=False) == "check"
+    assert lc.pct_text(0.0017) == "less than 1%"
+    assert lc.pct_text(0.14) == "14%"
+
+
+def test_flood_free_site_needs_house_size_area():
+    R = {"homesite": {"found": True, "area_acres": 3.0},
+         "parcel_acres": 80.0}
+    assert lc.flood_free_site(R) == 3.0
+    R["homesite"]["area_acres"] = 0.4
+    assert lc.flood_free_site(R) == 0.0
+    # a 0.34-acre lot only needs half its area
+    R = {"homesite": {"found": True, "area_acres": 0.2},
+         "parcel_acres": 0.34}
+    assert lc.flood_free_site(R) == 0.2
+    assert lc.flood_free_site({"homesite": None}) == 0.0

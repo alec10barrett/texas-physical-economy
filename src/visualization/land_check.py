@@ -375,6 +375,38 @@ def slope_line(terrain, homesite=None):
     return f"{word_} ({share[pct]:.0%} over {pct}% slope)", text + "."
 
 
+def pct_text(share):
+    """A share as a percent that never rounds a real share down to 0%."""
+    return "less than 1%" if 0 < share < 0.005 else f"{share:.0%}"
+
+
+def flood_free_site(R):
+    """Acres of the best flood-free, gentle-slope building area, when it is
+    big enough for a house, well and septic (config/checks.yaml); else 0.
+    Small tracts only need half their area."""
+    site = R.get("homesite") or {}
+    if not site.get("found"):
+        return 0.0
+    cfg = load_config(ROOT / "config/checks.yaml")["flood"]
+    need = cfg["building_site_min_acres"]["value"]
+    acres = R.get("parcel_acres") or R.get("mapped_acres")
+    if acres:
+        need = min(need, acres / 2)
+    area = site.get("area_acres") or 0.0
+    return area if area >= need else 0.0
+
+
+def flood_level(sfha, site_acres, site_known=True):
+    """"problem" only for hard evidence: at least half the tract in the
+    floodplain AND no flood-free building area of house size. Any other
+    floodplain share is something to look into."""
+    cfg = load_config(ROOT / "config/checks.yaml")["flood"]
+    if (sfha >= cfg["deal_killer_share"]["value"] and not site_acres
+            and site_known):
+        return "problem"
+    return "check"
+
+
 def land_risks_answer(R):
     q = "Flood, slopes, pipelines?"
     flood, constraints, terrain = R["flood"], R["constraints"], R["terrain"]
@@ -415,15 +447,28 @@ def land_risks_answer(R):
     else:
         sfha, way = flood.get("sfha_share", 0), flood.get("floodway_share", 0)
         if sfha > 0:
-            bump("problem" if sfha >= 0.25 or way > 0 else "check",
-                 f"{sfha:.0%} of the tract in the 100-year floodplain"
-                 + (" (some floodway)" if way > 0 else ""))
+            site = flood_free_site(R)
+            level = flood_level(sfha, site,
+                                bool(R.get("terrain")))
+            named = (f"{pct_text(sfha)} of the tract in the 100-year "
+                     "floodplain" + (" (some floodway)" if way > 0 else ""))
+            if site:
+                named += (", with a flood-free building area of about "
+                          f"{site:,.1f} acres outside it")
+            bump(level, named)
             lead.append(
-                f"{sfha:.0%} of the tract is in the 100-year floodplain"
-                + (f", including {way:.0%} in the floodway, where building "
-                   "is generally off-limits" if way > 0 else "")
+                f"{pct_text(sfha)} of the tract is in the 100-year "
+                "floodplain"
+                + (f", including {pct_text(way)} in the floodway, where "
+                   "building is generally off-limits" if way > 0 else "")
                 + ". Building there needs a floodplain permit and raised "
-                  "floors, and lenders require flood insurance.")
+                  "floors, and lenders require flood insurance."
+                + (f" The best flood-free, gentle-slope building area we "
+                   f"found is about {site:,.1f} acres, so flood doesn't "
+                   "rule out building on this tract." if site else
+                   " We found no flood-free building area of the size "
+                   "needed for a house, well and septic."
+                   if level == "problem" else ""))
         else:
             lines.append("None of the tract is in FEMA's 100-year "
                          "floodplain.")
@@ -1517,7 +1562,7 @@ def _tile_flood(facts, R, v):
     if not flood.get("mapped"):
         return ("Flood", "Unmapped", "no FEMA map; ask the county")
     share = flood.get("sfha_share", 0)
-    return ("Flood", f"{share:.0%}" if share else "Outside",
+    return ("Flood", pct_text(share) if share else "Outside",
             "in the 100-year floodplain" if share else
             "FEMA's 100-year floodplain")
 
