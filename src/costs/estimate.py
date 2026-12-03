@@ -218,6 +218,16 @@ def access_length_ft(inputs, cfg):
     frontage and tract size; otherwise a generic range."""
     d = cfg["driveway"]
     minimum = _val(d["min_length_ft"])
+    if inputs.fronts_road is False:
+        # No public road touches the tract on TxDOT's map. Private, ranch
+        # and subdivision roads and easements aren't on it, so the gap to
+        # the nearest mapped road says nothing about the real access: use a
+        # typical range, Low confidence, and list the rest as not priced.
+        low, high = _rng(d["unknown_length_ft"])
+        return (low, high, "Low",
+                "no public road is mapped at the tract, so how far the "
+                "house is from a usable road isn't known; a typical "
+                "length is used")
     if inputs.homesite_found and inputs.homesite_road_ft is not None:
         route = _rng(d["route_factor"])
         straight = inputs.homesite_road_ft
@@ -247,9 +257,17 @@ def access_length_ft(inputs, cfg):
            if inputs.homesite_found is False else
            "slope data unavailable to find a building spot")
     if inputs.fronts_road:
-        return (min(minimum, side), max(min(minimum, side), side), "Low",
-                f"{why}; tract fronts a road, up to {side:,.0f} ft to the "
-                "far side")
+        # Without a building spot the house could be anywhere, but pricing
+        # to the far side of a big tract isn't a typical driveway: cap at
+        # the typical range's upper end.
+        typical_high = _rng(d["unknown_length_ft"])[1]
+        low = min(minimum, side)
+        high = max(low, min(side, typical_high))
+        capped = (f"; the tract is {side:,.0f} ft across, so a longer "
+                  "drive is possible" if side > typical_high else "")
+        return (low, high, "Low",
+                f"{why}; tract fronts a road, so a typical drive is "
+                f"priced{capped}")
     nearest = inputs.nearest_road_ft
     if nearest is None:
         low, high = _rng(d["unknown_length_ft"])
@@ -318,7 +336,18 @@ def existing_buildings(inputs, cfg):
 def not_priced(inputs):
     """Costs that may apply but can't be priced from public records, as
     sentences for the cost box."""
-    return ["Power line extension: " + LINE_EXTENSION_NOTE]
+    out = ["Power line extension: " + LINE_EXTENSION_NOTE]
+    if inputs.fronts_road is False:
+        gap = (f" (the nearest mapped road is about "
+               f"{inputs.nearest_road_ft:,.0f} ft away)"
+               if inputs.nearest_road_ft is not None else "")
+        out.insert(0, (
+            "Road to the tract and legal access: no public road is mapped "
+            f"touching the tract{gap}. A new road, a longer driveway or "
+            "an easement across a neighbor's land isn't priced; the "
+            "driveway and electric lines assume a typical 50–1,000 ft. "
+            "Confirm legal access first."))
+    return out
 
 
 # ---------------------------------------------------------

@@ -215,11 +215,28 @@ def test_slopes_not_analyzed_spans_grading_to_steep_work():
     assert item.high == CFG["slopes"]["steep_site_work"]["high"]
 
 
-def test_no_road_frontage_lengthens_driveway():
-    near = items(est.estimate_homesite_costs(site(), CFG))["driveway"]
-    far = items(est.estimate_homesite_costs(
-        site(fronts_road=False, nearest_road_ft=800.0), CFG))["driveway"]
-    assert far.low > near.low
+def test_no_mapped_road_isnt_priced_from_the_gap():
+    """A road missing from TxDOT's map says nothing about real access: the
+    driveway and power line use the typical range at Low confidence, and the
+    box says what isn't priced."""
+    near = est.estimate_homesite_costs(site(nearest_road_ft=800.0), CFG)
+    far = est.estimate_homesite_costs(
+        site(fronts_road=False, nearest_road_ft=8000.0), CFG)
+    typical = CFG["driveway"]["unknown_length_ft"]
+    per = CFG["driveway"]["per_ft"]
+    drive = items(far)["driveway"]
+    assert drive.confidence == "Low"
+    assert drive.low == pytest.approx(typical["low"] * per["low"])
+    assert drive.high == pytest.approx(typical["high"] * per["high"])
+    assert any("legal access" in t for t in far["not_priced"])
+    assert not any("legal access" in t for t in near["not_priced"])
+
+
+def test_tract_without_building_spot_isnt_priced_to_the_far_side():
+    big = site(acres=2213.0, homesite_found=False)
+    drive = items(est.estimate_homesite_costs(big, CFG))["driveway"]
+    cap = CFG["driveway"]["unknown_length_ft"]["high"]
+    assert drive.high <= cap * CFG["driveway"]["per_ft"]["high"] + 1e-6
 
 
 def test_contingency_and_total():

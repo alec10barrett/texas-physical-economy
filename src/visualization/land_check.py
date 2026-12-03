@@ -1007,7 +1007,8 @@ def checklist(facts, R, N, checks=None):
     if road.get("fronts_road") is False:
         items.insert(0, (
             "Confirm legal access before anything else",
-            "The tract doesn't touch a mapped public road. Ask for a recorded "
+            "No public road is mapped touching the tract (private, ranch and "
+            "subdivision roads aren't on TxDOT's map). Ask for a recorded "
             "access easement in the title commitment.",
             "Title company; a real estate attorney"))
     city = checks.get("city") or {}
@@ -1551,10 +1552,12 @@ def _tile_access(facts, R, v):
         return ("Road access", "Fronts a road",
                 ", ".join(road.get("roads") or [])[:60])
     if road.get("nearest_m") is None:
-        return ("Road access", "None nearby",
-                "no public road within about a mile")
-    return ("Road access", "No frontage",
-            f"nearest road {road['nearest_m'] * 3.281:,.0f} ft away")
+        return ("Road access", "No mapped road",
+                "no public road mapped within about a mile; confirm legal "
+                "access")
+    return ("Road access", "No mapped road",
+            f"nearest mapped road {road['nearest_m'] * 3.281:,.0f} ft away; "
+            "confirm legal access")
 
 
 def _tile_frontage(facts, R, v):

@@ -259,20 +259,20 @@ def access_answer(checks, has_outline, answer):
                       [f"{where} touches a road in TxDOT's statewide road "
                        "map (state, county and city roads).", caveat],
                       sources=src)
-    if road["nearest_m"] is None:
-        return answer(q, "problem",
-                      "No public road within about a mile — possibly "
-                      "landlocked.",
-                      ["Landlocked tracts need a recorded access easement, "
-                       "which can be hard or costly to get.", caveat],
-                      sources=src)
-    feet = road["nearest_m"] * 3.281
+    # No public road on TxDOT's map touches the tract. That is a reason to
+    # confirm access, not proof there is none: private, ranch and
+    # subdivision roads and recorded easements aren't in that map.
+    gap = ("The nearest mapped road is " + road["roads"][0]
+           + f", about {road['nearest_m'] * 3.281:,.0f} ft away."
+           if road["nearest_m"] is not None and road.get("roads") else
+           "No public road is mapped within about a mile.")
     return answer(
-        q, "problem" if feet > 300 else "check",
-        f"Doesn't touch a public road; nearest is {road['roads'][0]} about "
-        f"{feet:,.0f} ft away.",
-        ["Without frontage you need a recorded access easement across a "
-         "neighbor's land. Private roads aren't on this map.", caveat],
+        q, "check",
+        "No public road mapped at this tract: confirm legal access.",
+        ["No public road mapped here; confirm legal access (a recorded "
+         "easement) before anything else. Private, ranch and subdivision "
+         "roads and easements aren't on TxDOT's map, so this may be a gap "
+         "in the map, not a missing road. " + gap, caveat],
         sources=src)
 
 

@@ -35,11 +35,16 @@ def test_access_card_states():
     far = buyer_checks.access_answer(
         {"road": {"fronts_road": False, "roads": ["Fm 1431"],
                   "nearest_m": 400}}, True, A)
-    assert far["status"] == "problem"
+    # A road missing from TxDOT's map is a reason to check, never a
+    # "problem" on that evidence alone.
+    assert far["status"] == "check"
+    assert "confirm legal access" in far["headline"]
     none = buyer_checks.access_answer(
         {"road": {"fronts_road": False, "roads": [], "nearest_m": None}},
         True, A)
-    assert "landlocked" in none["headline"]
+    assert none["status"] == "check"
+    assert "No public road is mapped within about a mile" in \
+        " ".join(none["details"])
     err = buyer_checks.access_answer({"road": {"error": "timed out"}},
                                      True, A)
     assert err["status"] == "unknown" and "timed out" in err["details"][0]
