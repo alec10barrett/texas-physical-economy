@@ -36,6 +36,7 @@ from verdict import (TOPIC, display_status, opportunities, rating,
                      risk_text, top_risks)
 from costs import estimate_homesite_costs, inputs_from_results
 from costs.estimate import format_money, slope_class
+from matching.land_context import GENERIC_ROAD
 from matching.soils import plain_reason
 from matching.homesite import best_homesite
 from matching.frontage import (frontage_ft, lots_by_frontage,
@@ -124,6 +125,19 @@ def _septic_agent(R):
 # ANSWERS: one card per buyer question
 # ---------------------------------------------------------
 
+def dry_more_common(k, n, state_rate):
+    """Dry holes are 'more common than usual' only when the local rate is at
+    least dry_hole_ratio times the statewide rate and the sample's interval
+    lies wholly above the statewide rate (config/checks.yaml): a rate that
+    is high only because the sample is small isn't flagged."""
+    if not n or not state_rate:
+        return False
+    ratio = load_config(ROOT / "config/checks.yaml")["wells"][
+        "dry_hole_ratio"]["value"]
+    low, _ = water_rules.wilson_interval(k, n)
+    return k / n >= ratio * state_rate and low > state_rate
+
+
 def water_source_answer(facts, R):
     q = "Can I get water?"
     systems = ((facts.get("regulation") or {}).get("systems")
@@ -156,7 +170,7 @@ def water_source_answer(facts, R):
     if facts["dry_rate"] is not None and facts["state_dry_rate"] \
             and dry_k is not None:
         counted = water_rules.dry_hole_text(dry_k, supply_n)
-        if facts["dry_rate"] / facts["state_dry_rate"] >= 1.5:
+        if dry_more_common(dry_k, supply_n, facts["state_dry_rate"]):
             dry_high = True
             dry_text = (f"Dry holes are more common than usual: {counted} "
                         f"nearby wells were abandoned right after drilling "
@@ -168,6 +182,16 @@ def water_source_answer(facts, R):
                 dry_text += (f" {n} of {total} {word(n, 'was', 'were')} by "
                              "one driller, so this "
                              "may reflect one company's practice.")
+        elif facts["dry_rate"] / facts["state_dry_rate"] >= load_config(
+                ROOT / "config/checks.yaml")["wells"]["dry_hole_ratio"][
+                "value"]:
+            # A high-looking rate whose range reaches the statewide rate:
+            # shown, not flagged.
+            dry_text = (f"Dry holes nearby: {counted} (Texas: "
+                        f"{facts['state_dry_rate']:.0%}). Not clearly "
+                        "different from the state: the sample is "
+                        + ("small" if water_rules.is_small(supply_n)
+                           else "too small to tell") + ".")
         elif water_rules.is_small(supply_n):
             dry_text = (f"Dry holes nearby: {counted} (Texas: "
                         f"{facts['state_dry_rate']:.0%}). Too few wells to "
@@ -1803,8 +1827,10 @@ def _tile_access(facts, R, v):
     if not road or road.get("error"):
         return ("Road access", "Not checked", "TxDOT road map unavailable")
     if road.get("fronts_road"):
+        named = [r for r in road.get("roads") or []
+                 if r != GENERIC_ROAD]
         return ("Road access", "Fronts a road",
-                ", ".join(road.get("roads") or [])[:60])
+                ", ".join(named)[:60] or "a road with no name on the map")
     if road.get("nearest_m") is None:
         return ("Road access", "No mapped road",
                 "no public road mapped within about a mile; confirm legal "

@@ -65,6 +65,47 @@ def test_checks_config_is_valid_and_documented():
         assert banned not in text
 
 
+# ---- smaller items: road names, dry-hole samples
+
+def test_road_names_follow_the_map_never_guess():
+    from matching.land_context import GENERIC_ROAD, road_label
+    assert road_label({"MAP_LBL": "COUNTY ROAD 690",
+                       "RTE_PRFX": "CR"}) == "County Road 690"
+    assert road_label({"MAP_LBL": "27", "RTE_PRFX": "SH"}) == \
+        "State Highway 27"
+    assert road_label({"MAP_LBL": "150", "RTE_PRFX": "CS"}) == GENERIC_ROAD
+    assert road_label({"MAP_LBL": "27"}) == GENERIC_ROAD
+    assert road_label({"MAP_LBL": "UNKNOWN",
+                       "RTE_NM": "CR02000265-KG"}) == GENERIC_ROAD
+    assert road_label({"MAP_LBL": "SE 1000", "RTE_PRFX": "CR"}) == \
+        "a mapped road (SE 1000)"
+    assert road_label({"MAP_LBL": "SUNSET RDG"}) == "Sunset Rdg"
+
+
+def test_road_card_doesnt_print_a_generic_name_as_a_road():
+    import buyer_checks
+    from matching.land_context import GENERIC_ROAD
+    card = buyer_checks.access_answer(
+        {"road": {"fronts_road": True, "roads": [GENERIC_ROAD],
+                  "nearest_m": 0}}, True, lc._answer)
+    assert "a mapped road" not in card["headline"]
+    assert "no name" in card["headline"]
+    assert lc._tile_access({}, {"checks": {"road": {
+        "fronts_road": True, "roads": [GENERIC_ROAD]}}}, {})[2] == \
+        "a road with no name on the map"
+
+
+def test_dry_holes_flagged_only_when_the_interval_clears_the_state_rate():
+    # 3% vs 2% with a modest sample: not clearly different
+    assert not lc.dry_more_common(3, 100, 0.02)
+    assert not lc.dry_more_common(2, 100, 0.02)
+    # a rate several times the state's from a big sample is flagged
+    assert lc.dry_more_common(60, 300, 0.02)
+    # a high-looking rate from a tiny sample isn't
+    assert not lc.dry_more_common(1, 12, 0.02)
+    assert not lc.dry_more_common(0, 0, 0.02)
+
+
 # ---- homesite counts carry their caveat in the headline
 
 def test_homesite_headline_names_unconfirmed_water_and_missing_rules():

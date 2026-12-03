@@ -144,6 +144,37 @@ def _distance_to_paths_m(paths, lat, lon, rings=None):
 
 MAX_ROADS = 40
 
+# What the road layer's route prefix (RTE_PRFX) means, used only to name a
+# road whose map label is a bare number ("27"). Anything not listed is not
+# guessed.
+ROUTE_WORDS = {"IH": "Interstate", "US": "US Highway", "SH": "State Highway",
+               "FM": "Farm-to-Market Road", "RM": "Ranch Road",
+               "SL": "State Loop", "CR": "County Road"}
+GENERIC_ROAD = "a mapped road"
+NO_NAME = {"", "UNKNOWN", "UNNAMED", "NONE", "NULL", "N/A"}
+
+
+def road_label(attrs):
+    """A buyer-readable name for one road segment, or GENERIC_ROAD when the
+    map doesn't support a name. A bare number is named only when the
+    route prefix says what kind of road it is ("Highway 27" would be a
+    guess; "State Highway 27" is what the prefix says). Codes such as "SE
+    1000" are shown as written, never title-cased into something else."""
+    label = str(attrs.get("MAP_LBL") or "").strip()
+    if not label or label.upper() in NO_NAME:
+        label = str(attrs.get("RTE_NM") or "").strip()
+        # A bare route code like "CR02000265-KG" isn't a name.
+        if not label or re.fullmatch(r"[A-Z]{1,3}\d{5,}[-\w]*", label):
+            return GENERIC_ROAD
+    if label.upper() in NO_NAME:
+        return GENERIC_ROAD
+    if label.isdigit():
+        word = ROUTE_WORDS.get(str(attrs.get("RTE_PRFX") or "").upper())
+        return f"{word} {label}" if word else GENERIC_ROAD
+    if re.fullmatch(r"[A-Za-z]{1,3}\s?\d+[A-Za-z]?", label):
+        return f"{GENERIC_ROAD} ({label.upper()})"
+    return label.title()
+
 
 def _path_to_tract_m(paths, lat, lon, rings):
     """Meters between a road and the tract: road vertices to the outline,
@@ -204,13 +235,12 @@ def road_access(lat, lon, rings=None, timeout=20):
     the driveway to the best building spot can be measured."""
     base = {**_geometry(lat, lon, rings),
             "spatialRel": "esriSpatialRelIntersects",
-            "outFields": "MAP_LBL,RTE_NM", "outSR": 4326,
+            "outFields": "MAP_LBL,RTE_NM,RTE_PRFX", "outSR": 4326,
             "units": "esriSRUnit_Meter"}
     near = _query(ROADS, {**base, "distance": FRONTAGE_M,
                           "returnGeometry": "false"}, timeout)
-    fronting = sorted({(f["attributes"].get("MAP_LBL")
-                        or f["attributes"].get("RTE_NM") or "unnamed road")
-                       .title() for f in near.get("features", [])})
+    fronting = sorted({road_label(f["attributes"])
+                       for f in near.get("features", [])})
     wider = _query(ROADS, {**base, "distance": ROAD_SEARCH_M,
                            "returnGeometry": "true"}, timeout)
     roads = []
@@ -218,9 +248,7 @@ def road_access(lat, lon, rings=None, timeout=20):
         paths = (feature.get("geometry") or {}).get("paths") or []
         if not paths:
             continue
-        name = (feature["attributes"].get("MAP_LBL")
-                or feature["attributes"].get("RTE_NM")
-                or "unnamed road").title()
+        name = road_label(feature["attributes"])
         roads.append((_path_to_tract_m(paths, lat, lon, rings), name, paths))
     roads.sort(key=lambda r: r[0])
     roads = roads[:MAX_ROADS]

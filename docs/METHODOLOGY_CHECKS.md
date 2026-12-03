@@ -60,8 +60,11 @@ outline of a large tract.
 
 ## Dry holes in small samples {#dry-holes}
 
-The share of nearby wells that came up dry is a rate from a small sample.
-We compare the range the sample supports (a confidence interval) with the
-threshold, and say "worth a look" or "looks fine" only when the whole range
-is on one side. When the range straddles the threshold, we say the sample
-is too small to tell.
+The share of nearby wells that came up dry is a rate from a sample, and a
+small sample can swing it. We flag dry holes as "more common than usual"
+only when two things hold: the local rate is at least one and a half times
+the statewide rate, and the range the sample supports (a 90% confidence
+interval) lies wholly above the statewide rate. Otherwise we show the rate
+with its range and say it isn't clearly different from the state, so two
+places with nearly the same wells don't get different colors because one
+sample landed at 3% and the other at 2%.

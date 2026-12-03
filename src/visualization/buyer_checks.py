@@ -254,7 +254,9 @@ def access_answer(checks, has_outline, answer):
     if not has_outline:
         # A point isn't a tract: touching a road line says nothing about
         # whether a parcel here has frontage or a legal right to the road.
-        near = (f" The nearest mapped road is {road['roads'][0]}"
+        near = (f" The nearest mapped road is "
+                + (road["roads"][0] if road["roads"][0] != lc.GENERIC_ROAD
+                   else "one with no name on the map")
                 + (f", about {road['nearest_m'] * 3.281:,.0f} ft away"
                    if road.get("nearest_m") else "") + "."
                 if road.get("roads") else "")
@@ -266,16 +268,21 @@ def access_answer(checks, has_outline, answer):
                        "map." + near, caveat], sources=src)
     if road["fronts_road"]:
         where = "The tract"
+        named = [r for r in road["roads"] if r != lc.GENERIC_ROAD]
         return answer(q, "good",
-                      f"Fronts a public road: {', '.join(road['roads'])}.",
+                      (f"Fronts a public road: {', '.join(named)}."
+                       if named else "Fronts a road on TxDOT's map (it "
+                       "has no name there)."),
                       [f"{where} touches a road in TxDOT's statewide road "
                        "map (state, county and city roads).", caveat],
                       sources=src)
     # No public road on TxDOT's map touches the tract. That is a reason to
     # confirm access, not proof there is none: private, ranch and
     # subdivision roads and recorded easements aren't in that map.
-    gap = ("The nearest mapped road is " + road["roads"][0]
-           + f", about {road['nearest_m'] * 3.281:,.0f} ft away."
+    gap = (("The nearest mapped road is "
+            + (road["roads"][0] if road["roads"][0] != lc.GENERIC_ROAD
+               else "one with no name on the map")
+            + f", about {road['nearest_m'] * 3.281:,.0f} ft away.")
            if road["nearest_m"] is not None and road.get("roads") else
            "No public road is mapped within about a mile.")
     return answer(
