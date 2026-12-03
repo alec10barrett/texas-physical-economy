@@ -12,6 +12,8 @@ they don't replace the on-site soil evaluation Texas requires, and a
 
 import requests
 
+from matching.service_guard import BadServiceReply
+
 SDA_URL = "https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest"
 RULE = "ENG - Septic Tank Absorption Fields"
 CLASSES = ["Not limited", "Somewhat limited", "Very limited", "Not rated"]
@@ -26,7 +28,14 @@ def _query(sql, timeout):
     response.raise_for_status()
     if not response.text.strip():
         return []
-    table = response.json().get("Table") or []
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise BadServiceReply("reply wasn't JSON (maintenance page?)") \
+            from exc
+    if not isinstance(data, dict) or "error" in data:
+        raise BadServiceReply("service error or unexpected reply")
+    table = data.get("Table") or []
     if not table:
         return []
     header, rows = table[0], table[1:]
@@ -56,6 +65,11 @@ def septic_suitability(rings, timeout=60):
         WHERE P.mupolygongeo.STIntersects({geom}) = 1
         GROUP BY P.mukey""", timeout)
     if not areas:
+        # "No soil map here" is only believable if the service can still
+        # answer a plain question: ask for one known row.
+        if not _query("SELECT TOP 1 areasymbol FROM legend", timeout):
+            raise BadServiceReply("the soil service returned nothing for a "
+                                  "known-good query")
         return None
     total = sum(float(r["a"]) for r in areas) or 1.0
     share = {r["mukey"]: float(r["a"]) / total for r in areas}
@@ -69,6 +83,8 @@ def septic_suitability(rings, timeout=60):
         LEFT JOIN cointerp ci ON ci.cokey = c.cokey
              AND ci.mrulename = '{RULE}' AND ci.ruledepth = 0
         WHERE mu.mukey IN ({keys})""", timeout)
+    if not comps:
+        return None  # map units with no rated components: nothing to say
     reasons = _query(f"""
         SELECT c.mukey, ci.rulename, MAX(ci.interphr) AS severity
         FROM cointerp ci JOIN component c ON c.cokey = ci.cokey

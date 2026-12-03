@@ -20,6 +20,8 @@ import numpy as np
 import requests
 from matplotlib.path import Path as MplPath
 
+from matching.service_guard import checked_json
+
 LAYER = ("https://hazards.fema.gov/arcgis/rest/services/public/NFHL/"
          "MapServer/28")
 AVAILABILITY = ("https://hazards.fema.gov/arcgis/rest/services/public/NFHL/"
@@ -29,17 +31,14 @@ USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
 SAMPLES = 4000
 
 
-def _post(url, data, timeout, retries=4):
+def _post(url, data, timeout, retries=4, need=()):
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
     for attempt in range(retries):
         try:
             response = session.post(url, data=data, timeout=timeout)
             response.raise_for_status()
-            payload = response.json()
-            if "error" in payload:
-                raise requests.RequestException(str(payload["error"]))
-            return payload
+            return checked_json(response, need)
         except (requests.RequestException, ValueError):
             if attempt == retries - 1:
                 raise
@@ -78,11 +77,11 @@ def flood_zones(rings, timeout=60):
         **common, "outFields": "FLD_ZONE,ZONE_SUBTY,SFHA_TF,STATIC_BFE",
         "returnGeometry": "true", "outSR": 4326,
         "geometryPrecision": 6, "maxAllowableOffset": 0.00002,
-    }, timeout)
+    }, timeout, need=("features",))
     features = payload.get("features", [])
     if not features:
         available = _post(f"{AVAILABILITY}/query", {
-            **common, "returnCountOnly": "true"}, timeout)
+            **common, "returnCountOnly": "true"}, timeout, need=("count",))
         return {"mapped": bool(available.get("count")), "zones": {},
                 "sfha_share": 0.0, "floodway_share": 0.0, "features": 0}
 

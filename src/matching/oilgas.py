@@ -15,6 +15,9 @@ import numpy as np
 import requests
 from matplotlib.path import Path as MplPath
 
+from matching.service_guard import (checked_json, layer_has_features,
+                                    require_layer_nonempty)
+
 LAYER = ("https://gis.rrc.texas.gov/server/rest/services/rrc_public/"
          "RRC_Public_Viewer_Srvs/MapServer/1")
 USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
@@ -47,10 +50,7 @@ def _query(params, timeout):
     response = requests.get(f"{LAYER}/query", params=params, timeout=timeout,
                             headers={"User-Agent": USER_AGENT})
     response.raise_for_status()
-    data = response.json()
-    if "error" in data:
-        raise requests.RequestException(str(data["error"]))
-    return data
+    return checked_json(response, ("features", "count"))
 
 
 def _miles(lat1, lon1, lat2, lon2):
@@ -80,6 +80,11 @@ def nearby(lat, lon, miles=3.0, timeout=20):
         attrs = {k.lower(): v for k, v in feature["attributes"].items()}
         name = category(int(attrs.get("symnum") or 0))
         counts[name] = counts.get(name, 0) + int(attrs.get("n") or 0)
+    if not counts:
+        # No wells within the radius is only believable if the layer holds
+        # wells at all.
+        require_layer_nonempty(LAYER, "the Railroad Commission well layer",
+                               timeout, post=False)
 
     nearest = None
     if counts.get("Injection / disposal"):
@@ -113,10 +118,7 @@ def _post_query(url, data, timeout):
                                      timeout=timeout,
                                      headers={"User-Agent": USER_AGENT})
             response.raise_for_status()
-            payload = response.json()
-            if "error" in payload:
-                raise requests.RequestException(str(payload["error"]))
-            return payload
+            return checked_json(response, ("features", "count"))
         except (requests.RequestException, ValueError):
             if attempt == 3:
                 raise
@@ -173,6 +175,10 @@ def surface_constraints(rings, buffer_ft=500, nearby_mi=1.0, timeout=30):
             "feet_inside": inside,
             "paths": paths,
         })
+    if not pipelines:
+        require_layer_nonempty(PIPELINES_LAYER,
+                               "the Railroad Commission pipeline layer",
+                               timeout)
     under = _post_query(HORIZONTAL_LAYER, {**common,
                                            "returnCountOnly": "true"}, timeout)
     near = _post_query(HORIZONTAL_LAYER, {
@@ -182,7 +188,7 @@ def surface_constraints(rings, buffer_ft=500, nearby_mi=1.0, timeout=30):
         "pipelines": pipelines,
         "pipeline_feet_inside": sum(p["feet_inside"] for p in pipelines),
         "crossing": [p for p in pipelines if p["feet_inside"] > 0],
-        "horizontal_under": int(under.get("count", 0)),
-        "horizontal_nearby": int(near.get("count", 0)),
+        "horizontal_under": int(under["count"]),
+        "horizontal_nearby": int(near["count"]),
         "buffer_ft": buffer_ft, "nearby_mi": nearby_mi,
     }

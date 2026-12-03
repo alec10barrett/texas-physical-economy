@@ -27,6 +27,7 @@ import water_rules
 from matching import land_context
 from matching.parcel_index import find_parcel, normalize_id, parse_parcel_query
 from matching.parcels import parcel_for_address
+from matching.service_guard import checked_json
 import water_context
 from common import (
     CHART_CONFIG,
@@ -329,7 +330,10 @@ def geocode_address(address):
         timeout=10,
     )
     response.raise_for_status()
-    matches = response.json().get("result", {}).get("addressMatches", [])
+    # An error body, a maintenance page or a reply with no "result" raises
+    # (the search then says the service didn't respond), never "no match".
+    data = checked_json(response, ("result",))
+    matches = (data.get("result") or {}).get("addressMatches", [])
     if not matches:
         return None
     best = matches[0]
@@ -425,7 +429,7 @@ def _on_search(centers):
         query += ", TX"
     try:
         result = geocode_address(query)
-    except requests.RequestException:
+    except (requests.RequestException, ValueError):
         st.session_state["gw_search_error"] = (
             "The address service didn't respond. Try again, or enter "
             "coordinates."

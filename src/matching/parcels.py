@@ -10,6 +10,8 @@ import re
 
 import requests
 
+from matching.service_guard import checked_json
+
 IDENTIFY_URL = (
     "https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/"
     "stratmap_land_parcels_48_most_recent/MapServer/identify"
@@ -160,7 +162,9 @@ def _identify(lat, lon, tolerance_px, session, timeout, geometry=True):
         IDENTIFY_URL, params=params, timeout=timeout,
         headers={"User-Agent": "Mozilla/5.0"})
     response.raise_for_status()
-    return response.json().get("results") or []
+    # An error body or a reply with no "results" list is a failure, never
+    # "no parcel here".
+    return checked_json(response, ("results",)).get("results") or []
 
 
 M_PER_PX = 2.5

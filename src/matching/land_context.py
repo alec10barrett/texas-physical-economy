@@ -40,6 +40,7 @@ from pathlib import Path
 import requests
 
 from matching.parcels import distance_to_rings_m
+from matching.service_guard import checked_json, require_layer_nonempty
 
 USER_AGENT = "Mozilla/5.0"
 ROADS = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"
@@ -96,10 +97,7 @@ def _query(url, params, timeout, retries=2):
                                      timeout=timeout,
                                      headers={"User-Agent": USER_AGENT})
             response.raise_for_status()
-            data = response.json()
-            if "error" in data:
-                raise requests.RequestException(str(data["error"]))
-            return data
+            return checked_json(response, ("features", "count"))
         except (requests.RequestException, ValueError):
             if attempt == retries:
                 raise
@@ -257,6 +255,8 @@ def city_status(lat, lon, timeout=20):
     if inside.get("features"):
         attrs = inside["features"][0]["attributes"]
         return {"inside_city": attrs.get("CITY_NM"), "etj_city": None}
+    # "Outside every city" is only believable if the layer holds cities.
+    require_layer_nonempty(CITIES, "TxDOT's city layer", timeout)
     nearby = _query(CITIES, {**base, "distance": 5,
                              "units": "esriSRUnit_StatuteMile",
                              "returnGeometry": "true"}, timeout)
@@ -326,7 +326,8 @@ HIFLD_TYPES = {"COOPERATIVE": "cooperative",
 
 
 def _puc_electric(lat, lon, timeout):
-    """Providers from the PUC layers; raises only if every layer fails."""
+    """(providers, layers that failed) from the PUC layers; raises only if
+    every layer fails."""
     providers, failures = [], 0
     for kind, url in PUC_ELECTRIC.items():
         try:
@@ -354,7 +355,11 @@ def _puc_electric(lat, lon, timeout):
                 "source": "puc"})
     if failures == len(PUC_ELECTRIC):
         raise requests.RequestException("PUC electric layers failed")
-    return providers
+    if not providers and not failures:
+        # Nothing mapped here is only believable if the layers hold data.
+        for url in PUC_ELECTRIC.values():
+            require_layer_nonempty(url, "the PUC electric layer", timeout)
+    return providers, failures
 
 
 def electric_provider(lat, lon, timeout=20):
@@ -362,8 +367,13 @@ def electric_provider(lat, lon, timeout=20):
     or HIFLD territories when the PUC layers have nothing here. Each:
     name, type (cooperative / investor-owned / municipal), phone, website,
     grid (ERCOT, SPP, MISO, WECC; PUC only), source ('puc' or 'hifld')."""
-    providers = _puc_electric(lat, lon, timeout)
+    providers, failures = _puc_electric(lat, lon, timeout)
     if providers:
+        if failures:
+            # One layer (co-ops, investor-owned or city utilities) didn't
+            # answer, so this list may be missing a provider.
+            for provider in providers:
+                provider["partial"] = True
         return providers
     data = _query(ELECTRIC, {**_geometry(lat, lon, None),
                              "spatialRel": "esriSpatialRelIntersects",
@@ -378,6 +388,12 @@ def electric_provider(lat, lon, timeout=20):
                           "phone": a.get("telephone"),
                           "website": a.get("website"), "grid": None,
                           "source": "hifld"})
+    if not providers:
+        if failures:  # a PUC layer failed and HIFLD has nothing: unknown
+            raise requests.RequestException(
+                "a PUC electric layer failed and the fallback map is empty")
+        require_layer_nonempty(ELECTRIC, "the HIFLD electric layer",
+                               timeout)
     return providers
 
 
@@ -394,6 +410,9 @@ def critical_habitat(lat, lon, rings=None, miles=1.0, timeout=20):
         return sorted({f["attributes"].get("comname")
                        for f in data.get("features", [])
                        if f["attributes"].get("comname")})
+    if not on.get("features") and not near.get("features"):
+        require_layer_nonempty(HABITAT, "the critical habitat layer",
+                               timeout)
     on_names = names(on)
     return {"on_tract": on_names,
             "nearby": [n for n in names(near) if n not in on_names],
@@ -408,9 +427,11 @@ def wildfire_hazard(lat, lon, timeout=20):
         "returnCatalogItems": "false", "f": "json"},
         timeout=timeout, headers={"User-Agent": USER_AGENT})
     response.raise_for_status()
-    value = response.json().get("value")
+    # An error body or a reply with no "value" is a failure; a "value" of
+    # NoData is the map saying it has no rating here.
+    data = checked_json(response, ("value",))
     try:
-        code = int(float(value))
+        code = int(float(data["value"]))
     except (TypeError, ValueError):
         return None
     return {"class": code, "label": WHP_CLASSES.get(code)}
@@ -428,6 +449,7 @@ def census_block(lat, lon, timeout=20):
         "vintage": "Census2020_Current", "format": "json"},
         timeout=timeout, headers={"User-Agent": USER_AGENT})
     response.raise_for_status()
-    blocks = (response.json().get("result", {}).get("geographies", {})
+    data = checked_json(response, ("result",))
+    blocks = ((data.get("result") or {}).get("geographies", {})
               .get("Census Blocks") or [])
     return blocks[0]["GEOID"] if blocks else None
