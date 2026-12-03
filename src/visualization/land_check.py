@@ -1677,6 +1677,13 @@ def _land_unchecked(R):
     return out
 
 
+def _flood_unmapped(R):
+    """FEMA has no digital flood map here (a real answer for much of rural
+    Texas, but it means floodplain can't be subtracted from the land)."""
+    flood = R.get("flood") or {}
+    return bool(flood) and not flood.get("error") and not flood.get("mapped")
+
+
 def price_tiles(fig, R, plan):
     """(label, value, note) tiles for the asking-price box, ordered for the
     plan."""
@@ -1695,7 +1702,10 @@ def price_tiles(fig, R, plan):
              f"{and_list(unchecked)} couldn't be checked" if unchecked else
              f"only {share:.0%} of the tract is buildable (outside flood, "
              "steep slopes and pipeline easements)" if share is not None
-             and share < 0.95 else "nearly all of the tract is buildable"))
+             and share < 0.95 else
+             "no steep slopes or pipelines found; there's no FEMA flood map "
+             "here, so floodplain isn't subtracted" if _flood_unmapped(R)
+             else "nearly all of the tract is buildable"))
     if fig["per_homesite"]:
         lo, hi = fig["per_homesite"]
         n_lo = min((R.get("private_low") or {}).get("max_lots",

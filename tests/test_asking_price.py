@@ -65,3 +65,19 @@ def test_batch_columns_and_csv_price_column():
     mapped = batch_page._columns(df)
     assert ap.parse_price(batch_page._get(df.iloc[0], mapped, "price")) == \
         450_000
+
+
+def test_buildable_note_admits_an_unmapped_flood_layer():
+    import land_check
+    fig = ap.compute(400_000, 20.0, 20.0, 4, 5, 40_000)
+    R = {"lots_ready": True, "private": {"max_lots": 5},
+         "district_name": None, "district": True,
+         "flood": {"mapped": False}, "constraints": {}, "terrain_error": False,
+         "parcel_error": False}
+    note = dict((l, n) for l, _, n in land_check.price_tiles(fig, R, "build"))
+    assert "no FEMA flood map" in note["Price per buildable acre"]
+    assert "nearly all" not in note["Price per buildable acre"]
+    R["flood"] = {"mapped": True}
+    note = dict((l, n) for l, _, n in land_check.price_tiles(fig, R, "build"))
+    assert "nearly all of the tract is buildable" in note[
+        "Price per buildable acre"]
