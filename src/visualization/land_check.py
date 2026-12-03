@@ -916,14 +916,38 @@ def lots_answer(R, checks=None):
         headline = (f"{count[0].upper() + count[1:]} homesites on wells and "
                     "septic." if n > 1 else
                     "One homesite on a well and septic.")
+        unknown_water = R.get("water_unknown")
+        rules_missing = bool(R["district_name"] and not R["district"])
         # Lot potential is upside; it's a risk only when a real limit
-        # applies to it.
-        if R["district_name"] and not R["district"]:
+        # applies to it, or when what the count rests on is unconfirmed.
+        if rules_missing or unknown_water:
             status = "check"
-            risk = (f"{R['district_name']}'s well rules aren't in our "
-                    "dataset, so "
-                    + ("the lot count may be high." if n > 1 else
-                       "confirm a new home well is allowed here."))
+            caveats = []
+            if unknown_water:
+                caveats.append("there are too few nearby wells to know "
+                               "water is available")
+            if rules_missing:
+                caveats.append(f"{R['district_name']}'s well rules aren't "
+                               "in our data")
+            if n > 1:
+                headline = (headline[:-1] + ", at most: a ceiling, since "
+                            + and_list(caveats) + ".")
+            else:
+                headline = (headline[:-1] + ", if " + (
+                    "water can be found and " if unknown_water else "")
+                    + "a well is allowed here.")
+            if rules_missing:
+                risk = (f"{R['district_name']}'s well rules aren't in our "
+                        "dataset, so "
+                        + ("the lot count may be high." if n > 1 else
+                           "confirm a new home well is allowed here.")
+                        + (" Water is also unconfirmed: too few nearby "
+                           "wells." if unknown_water else ""))
+            else:
+                risk = ("water is unconfirmed here (too few nearby wells), "
+                        "so the count is a ceiling." if n > 1 else
+                        "confirm water is available and a new home well is "
+                        "allowed here.")
         else:
             # A count is an estimate, not a pass: nothing to flag here.
             status = "info"
@@ -959,9 +983,11 @@ def lots_answer(R, checks=None):
                       if f and 0 < f["lots_most"] < n else "")
         # Same caveat as the card: without the district's rules the count
         # may be high.
-        caveat = (f"{R['district_name']}'s well rules aren't in our data, "
-                  "so it may be high" if R["district_name"]
-                  and not R["district"] else "see Lots & water systems")
+        caveat = ((f"{R['district_name']}'s well rules aren't in our "
+                   "data, so it may be high")
+                  if R["district_name"] and not R["district"] else
+                  "water is unconfirmed here, so it may be high"
+                  if R.get("water_unknown") else "see Lots & water systems")
         a["opportunity"] = (f"Room for {count} homesites on wells and "
                             f"septic{along_road} (rough count; {caveat})")
     elif has_water and public["max_lots"] >= 2:
@@ -987,8 +1013,18 @@ def edwards_answer(R):
                    finding["headline"], lines, tab="Rules & contacts")
 
 
+def water_unknown(facts, R):
+    """No public water here and too few nearby wells to judge a private
+    well: whether a homesite can get water at all is unconfirmed."""
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or (R.get("utility") or {}).get("inside") or [])
+    enough = facts["reports"] >= 10 and facts["level_ft"] is not None
+    return not systems and not enough
+
+
 def all_answers(facts, R, checks=None):
     checks = checks or {}
+    R["water_unknown"] = water_unknown(facts, R)
     has_outline = bool(R["parcel"] and R["parcel"].get("rings"))
     answers = [
         water_source_answer(facts, R),
@@ -1681,6 +1717,8 @@ def _tile_lots(facts, R, v):
             if n else "too small for well & septic")
     if n and R["district_name"] and not R["district"]:
         note += "; may be high (district's well rules not in our data)"
+    if n and R.get("water_unknown"):
+        note += "; a ceiling: too few nearby wells to know water is there"
     return ("Homesites", value, note)
 
 
@@ -1988,6 +2026,9 @@ def price_tiles(fig, R, plan):
         if R["district_name"] and not R["district"]:
             note += " (the district's well rules aren't in our data, so the "\
                     "count may be high)"
+        if R.get("water_unknown"):
+            note += (" (water is unconfirmed here, so the count may be "
+                     "high)")
         if unchecked:
             note += (f" (the count doesn't subtract {and_list(unchecked)}, "
                      "which couldn't be checked, so it may be high)")

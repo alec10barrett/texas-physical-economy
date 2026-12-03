@@ -65,6 +65,30 @@ def test_checks_config_is_valid_and_documented():
         assert banned not in text
 
 
+# ---- homesite counts carry their caveat in the headline
+
+def test_homesite_headline_names_unconfirmed_water_and_missing_rules():
+    from test_verdict import lots_R
+    R = lots_R(5000)
+    R["water_unknown"] = True
+    card = lc.lots_answer(R)
+    assert card["status"] == "check"
+    assert "a ceiling" in card["headline"]
+    assert "too few nearby wells" in card["headline"]
+    tile = lc._tile_lots({}, R, {})
+    assert "ceiling" in tile[2]
+    R = lots_R(300, "Mesa UWCD", None)
+    card = lc.lots_answer(R)
+    assert "Mesa UWCD's well rules aren't in our data" in card["headline"]
+    # nothing unconfirmed: still a neutral estimate
+    assert lc.lots_answer(lots_R(300))["status"] == "info"
+    assert lc.water_unknown({"regulation": {}, "reports": 3,
+                             "level_ft": None}, {"utility": {}})
+    assert not lc.water_unknown({"regulation": {"systems": ["X WSC"]},
+                                 "reports": 3, "level_ft": None},
+                                {"utility": {}})
+
+
 # ---- public water: a service area isn't a connection
 
 def test_institutional_systems_are_set_aside_conservatively():
