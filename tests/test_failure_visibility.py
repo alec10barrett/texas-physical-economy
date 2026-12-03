@@ -62,6 +62,9 @@ LOOKUPS = {
                lambda: parcels.identify_parcel(30.76, -98.27, timeout=5)),
     "census": ("geocoding.geo.census.gov", None,
                lambda: land_context.census_block(30.76, -98.27, timeout=5)),
+    "census_geo": ("geocoding.geo.census.gov", None,
+                   lambda: land_context.census_geo(30.76, -98.27, 300,
+                                                   timeout=5)),
     "geocoder": ("geocoding.geo.census.gov", None,
                  lambda: __import__("groundwater_page").geocode_address(
                      "100 Congress Ave, Austin, TX")),

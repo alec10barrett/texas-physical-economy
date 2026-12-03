@@ -15,7 +15,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import groundwater_page  # noqa: E402
 import land_check  # noqa: E402
 import methodology_page  # noqa: E402
-from costs.config import assumptions_table, public_method_text  # noqa: E402,E501
+from costs.config import (assumptions_table, checks_table,  # noqa: E402
+                          public_method_text)
 import batch_page  # noqa: E402
 import features  # noqa: E402
 import water_context  # noqa: E402
@@ -2320,6 +2321,15 @@ elif page == "Terms & sources":
         if method_path.exists():
             with st.expander("How each cost line is estimated"):
                 st.markdown(public_method_text(method_path.read_text()))
+        st.markdown("#### What the Land check flags")
+        st.caption("The rules behind the colored statuses and the one-line "
+                   "verdict. These are our own assumptions, not legal "
+                   "standards.")
+        st.dataframe(checks_table(), hide_index=True, width="stretch")
+        checks_path = ROOT / "docs/METHODOLOGY_CHECKS.md"
+        if checks_path.exists():
+            with st.expander("How the Land check decides what to flag"):
+                st.markdown(public_method_text(checks_path.read_text()))
     with terms_tab:
         st.markdown(terms_path.read_text() if terms_path.exists()
                     else "Terms not found.")

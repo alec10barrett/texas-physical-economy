@@ -43,6 +43,106 @@ def test_site_blocked_no_parcel_and_bad_record():
     assert lc.site_blocked(_R()) is None
 
 
+# ---- thresholds live in config with a source, and the doc explains them
+
+def test_checks_config_is_valid_and_documented():
+    import re
+    from costs.config import (CHECKS_PATH, ROOT, checks_table, load_config,
+                              public_method_text, validate)
+    cfg = validate(load_config(CHECKS_PATH))
+    doc = (ROOT / "docs/METHODOLOGY_CHECKS.md").read_text()
+    anchors = set(re.findall(r"\{#([a-z-]+)\}", doc))
+    for group in ("parcel", "flood", "septic", "county", "wells"):
+        for name, entry in cfg[group].items():
+            assert entry["kind"] == "method", name
+            assert entry["source_url"].split("#", 1)[1] in anchors, name
+    rows = checks_table()
+    assert len(rows) >= 9
+    for row in rows:
+        assert "yaml" not in row["Source"] and "docs/" not in row["Source"]
+    text = public_method_text(doc)
+    for banned in ("yaml", "src/", "`", "{#"):
+        assert banned not in text
+
+
+# ---- county and city identity
+
+def _city_card(city, geo, parcel=None):
+    import buyer_checks
+    return buyer_checks.city_tax_answer(
+        {"city": city, "geo": geo}, parcel, lc._answer)
+
+
+def _geo(**kw):
+    base = {"county": "Coryell", "county_fips": "48099", "place": None,
+            "other_county": None, "near_m": 300}
+    base.update(kw)
+    return base
+
+
+def test_county_line_is_said_on_the_city_card():
+    card = _city_card({"inside_city": None, "etj_city": None},
+                      _geo(other_county="Bell"))
+    text = " ".join(card["details"])
+    assert card["status"] == "check"
+    assert "Near the Coryell/Bell County line" in text
+    assert "may continue into Bell County" in text
+    assert "own appraisal district" in text
+
+
+def test_census_and_txdot_city_disagreement_is_said():
+    # Galveston: TxDOT's polygons lag, Census says inside the city
+    card = _city_card({"inside_city": None, "etj_city": "Galveston",
+                       "etj_reach_mi": 3.5, "city_distance_mi": 0.1},
+                      _geo(county="Galveston", place="Galveston"))
+    assert card["headline"].startswith("Sources disagree")
+    assert "Census says this point is inside Galveston" in card["details"][0]
+    assert not any("ETJ estimate" in d for d in card["details"][1:])
+    agree = _city_card({"inside_city": "Galveston", "etj_city": None},
+                       _geo(county="Galveston", place="Galveston City"))
+    assert not agree["headline"].startswith("Sources disagree")
+
+
+def test_nearest_parcel_snap_is_disclosed_and_county_conflict_flagged():
+    parcel = {"match": "nearest", "match_distance_m": 6, "county": "Bell"}
+    card = _city_card({"inside_city": None, "etj_city": None}, _geo(),
+                      parcel)
+    text = " ".join(card["details"])
+    assert "nearest parcel, 6 m away" in text
+    assert "parcel record says Bell County but the Census puts this point "\
+        "in Coryell County" in text
+
+
+def test_failed_census_lookup_is_never_a_quiet_pass():
+    card = _city_card({"inside_city": None, "etj_city": None},
+                      {"error": "timed out", "failed": True,
+                       "kind": "timed out"})
+    assert card["failed"] is True
+    assert card["headline"].startswith("Couldn't check")
+
+
+def test_acreage_origin_words():
+    assert lc.acreage_origin({"parcel": {"acres": 5.0,
+                                         "acres_source": "legal"}}) == \
+        "appraisal roll"
+    assert lc.acreage_origin({"parcel": {"acres": 5.0,
+                                         "acres_source": "gis"}}) == \
+        "parcel map area"
+    assert lc.acreage_origin({"parcel": {"acres": None}}) == \
+        "area of the mapped outline"
+
+
+def test_survey_line_says_where_the_acres_came_from():
+    from costs import estimate as est
+    from test_costs import site
+    for source, words in (("parcel", "from the appraisal roll"),
+                          ("outline", "area of the mapped outline"),
+                          ("map", "parcel map's own area"),
+                          ("entered", "as entered")):
+        item = est.survey_item(site(acres_source=source), est.load_config())
+        assert words in item.based_on
+
+
 # ---- septic: unrated soils are unknown, in-city lots ask about sewer
 
 def _septic_R(summary, city=None):

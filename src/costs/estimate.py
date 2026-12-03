@@ -490,8 +490,11 @@ def survey_item(inputs, cfg):
     return CostItem(
         "survey", "Boundary survey", low, high, "Medium",
         f"{s[band]['based_on']} ({inputs.acres:,.1f} acres"
-        + (", from the appraisal roll" if inputs.acres_source == "parcel"
-           else ", as entered") + ").", [s[band]["source_url"]])
+        + {"parcel": ", from the appraisal roll",
+           "map": ", from the parcel map's own area",
+           "outline": ", the area of the mapped outline",
+           }.get(inputs.acres_source, ", as entered") + ").",
+        [s[band]["source_url"]])
 
 
 # ---------------------------------------------------------

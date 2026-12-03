@@ -77,7 +77,12 @@ def inputs_from_results(facts, R, checks=None):
                or (R.get("utility") or {}).get("inside") or [])
     acres, source = None, None
     if R.get("parcel_acres"):
-        acres, source = float(R["parcel_acres"]), "parcel"
+        record = R.get("parcel") or {}
+        # "parcel": the appraisal roll's legal acreage; "map": the parcel
+        # map's own area; "outline": the area of the mapped outline.
+        acres, source = float(R["parcel_acres"]), (
+            "outline" if not record.get("acres") else
+            "parcel" if record.get("acres_source") == "legal" else "map")
     elif (R.get("inputs") or {}).get("acres"):
         acres, source = float(R["inputs"]["acres"]), "entered"
     soils = R.get("soils")

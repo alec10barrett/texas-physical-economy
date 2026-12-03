@@ -453,6 +453,7 @@ def land_risks_answer(R):
     lead = []  # sentences about what the headline names: shown first
     issues = []  # short names of what was found, for the headline
     lost = []  # [(what, service)] for lookups that couldn't run
+    site_phrase = ""  # flood-free building area, for a floodplain-only card
 
     def bump(level, issue=None):
         nonlocal worst
@@ -477,9 +478,8 @@ def land_risks_answer(R):
                                 bool(R.get("terrain")))
             named = (f"{pct_text(sfha)} of the tract in the 100-year "
                      "floodplain" + (" (some floodway)" if way > 0 else ""))
-            if site:
-                named += (", with a flood-free building area of about "
-                          f"{site:,.1f} acres outside it")
+            site_phrase = (", with a flood-free building area of about "
+                           f"{site:,.1f} acres outside it" if site else "")
             bump(level, named)
             lead.append(
                 f"{pct_text(sfha)} of the tract is in the 100-year "
@@ -553,7 +553,8 @@ def land_risks_answer(R):
                 "unknown": "Partly checked."}[worst]
     if issues and worst in ("check", "problem"):
         named = and_list(issues)
-        headline = named[0].upper() + named[1:] + "."
+        headline = named[0].upper() + named[1:] + (
+            site_phrase if len(issues) == 1 else "") + "."
     # What the headline names comes first, so the card never hides it
     # under "More".
     card = _answer(q, worst, headline, lead + lines,
@@ -1015,6 +1016,12 @@ FAILED_TODOS = {
         "Commission's public map viewer and ask the title company about "
         "recorded pipeline easements.",
         "Railroad Commission of Texas; title company"),
+    "geo": lambda R: (
+        "Confirm the county and city with the appraisal district",
+        "The Census cross-check of the county, the city limits and any "
+        "nearby county line couldn't run, so don't assume the land is all in "
+        "one county or outside a city.",
+        "The county appraisal district; the city if it's near one"),
     "road": lambda R: (
         "Confirm legal access before anything else",
         "Road access couldn't be checked. Ask for the recorded access "
@@ -1062,6 +1069,10 @@ FAILED_TODOS = {
         "The Census block lookup couldn't run.",
         "FCC National Broadband Map"),
 }
+
+
+def parcel_of(R):
+    return R.get("parcel") or {}
 
 
 def checklist(facts, R, N, checks=None):
@@ -1153,6 +1164,21 @@ def checklist(facts, R, N, checks=None):
             "subdivision roads aren't on TxDOT's map). Ask for a recorded "
             "access easement in the title commitment.",
             "Title company; a real estate attorney"))
+    geo = checks.get("geo") or {}
+    if geo.get("other_county"):
+        items.insert(1 if road.get("fronts_road") is False else 0, (
+            f"Confirm which county the land is in ({geo['county']} or "
+            f"{geo['other_county']})",
+            "The point is near a county line, so the tract may continue "
+            "into the next county. Each county has its own appraisal "
+            "district, rules and septic authority.",
+            "The appraisal district; a land surveyor"))
+    if (parcel_of(R) or {}).get("match") == "nearest":
+        items.insert(0, (
+            "Confirm the parcel is the tract you mean",
+            "No parcel contains the exact point, so the record shown is the "
+            "nearest one. Check the parcel ID on the appraisal district's "
+            "map.", "The appraisal district"))
     city = checks.get("city") or {}
     if city.get("inside_city") or city.get("etj_city"):
         name = city.get("inside_city") or city.get("etj_city")
@@ -1329,6 +1355,7 @@ LOOKUP_WORDS = {
     "soils": "septic soils", "slopes": "slopes",
     "oil_gas": "nearby oil and gas wells", "road": "road access",
     "city": "city limits", "electric": "the electric provider",
+    "geo": "the county and city cross-check",
     "habitat": "protected habitat", "wildfire": "wildfire hazard",
     "block": "internet service"}
 
@@ -2027,6 +2054,9 @@ def tract_summary(R, facts, in_title=False):
     parts = []
     if parcel and R["parcel_acres"] and not in_title:
         parts.append(f"**{R['parcel_acres']:,.1f}-acre tract**")
+    if parcel and parcel.get("match") == "nearest":
+        parts.append(f"nearest parcel, {parcel.get('match_distance_m', 0)} m "
+                     "from the point")
     if parcel and parcel.get("parcel_id"):
         parts.append(f"parcel {parcel['parcel_id']}")
     if R["county"] and not in_title:
@@ -2091,6 +2121,12 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
         st.warning(f"No parcel contains this exact point; showing the "
                    f"nearest one, {parcel['match_distance_m']} m away. "
                    "Confirm it's the right tract on the map.")
+    geo = (checks or {}).get("geo") or {}
+    if geo.get("other_county"):
+        st.info(f"Near the {geo['county']}/{geo['other_county']} County "
+                f"line: the land may continue into {geo['other_county']} "
+                "County. Each county has its own appraisal district, rules "
+                "and septic authority.")
     if st.session_state.get("_lc_asof_note"):
         st.info(st.session_state["_lc_asof_note"])
     gw.render_candidate_prompt("land")
@@ -2211,6 +2247,17 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
     return row
 
 
+def acreage_origin(R):
+    """Where the tract's acreage comes from, in words: the appraisal roll's
+    legal acreage, the parcel map's own area, or the mapped outline (when
+    the record has no acreage)."""
+    parcel = R.get("parcel") or {}
+    if parcel.get("acres"):
+        return ("appraisal roll" if parcel.get("acres_source") == "legal"
+                else "parcel map area")
+    return "area of the mapped outline"
+
+
 def summary_rows(R, facts, checks):
     parcel = R["parcel"] or {}
     regulation = facts.get("regulation") or {}
@@ -2220,7 +2267,8 @@ def summary_rows(R, facts, checks):
         ("Location", f"{R['lat']:.5f}, {R['lon']:.5f}"),
         ("County", f"{R['county']} County" if R["county"] else "—"),
         ("Parcel ID", parcel.get("parcel_id") or "—"),
-        ("Acreage", f"{R['parcel_acres']:,.2f} acres (appraisal roll)"
+        ("Acreage", f"{R['parcel_acres']:,.2f} acres "
+         f"({acreage_origin(R)})"
          if R["parcel_acres"] else
          (f"{R['inputs']['acres']:,.2f} acres (entered)"
           if R["inputs"]["acres"] else "unknown")),

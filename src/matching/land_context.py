@@ -40,7 +40,8 @@ from pathlib import Path
 import requests
 
 from matching.parcels import distance_to_rings_m
-from matching.service_guard import checked_json, require_layer_nonempty
+from matching.service_guard import (BadServiceReply, checked_json,
+                                    require_layer_nonempty)
 
 USER_AGENT = "Mozilla/5.0"
 ROADS = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"
@@ -453,3 +454,61 @@ def census_block(lat, lon, timeout=20):
     blocks = ((data.get("result") or {}).get("geographies", {})
               .get("Census Blocks") or [])
     return blocks[0]["GEOID"] if blocks else None
+
+
+def _census_geographies(lat, lon, timeout, retries=2):
+    """The Census geocoder's geographies for a point (counties, incorporated
+    places), or raises. A reply with no geographies is a failure, never "no
+    county here"."""
+    last = None
+    for attempt in range(retries + 1):
+        try:
+            response = requests.get(CENSUS_GEOGRAPHIES, params={
+                "x": lon, "y": lat, "benchmark": "Public_AR_Current",
+                "vintage": "Current_Current", "format": "json"},
+                timeout=timeout, headers={"User-Agent": USER_AGENT})
+            response.raise_for_status()
+            data = checked_json(response, ("result",))
+            geos = (data.get("result") or {}).get("geographies") or {}
+            if not geos.get("Counties"):
+                raise BadServiceReply("the Census geocoder returned no "
+                                      "county for this point")
+            return geos
+        except (requests.RequestException, ValueError) as exc:
+            last = exc
+            if attempt < retries:
+                time.sleep(1.0 * (attempt + 1))
+    raise last
+
+
+def _offset(lat, lon, north_m, east_m):
+    return (lat + north_m / 110_540,
+            lon + east_m / (111_320 * math.cos(math.radians(lat))))
+
+
+def census_geo(lat, lon, near_m=300, timeout=15):
+    """County and incorporated place at a point from the Census geocoder
+    (the host the app already uses for address search and census blocks),
+    plus the county on the far side of any county line within near_m
+    meters: the county at points near_m north, south, east and west. Any
+    call that fails raises, so a missing answer is never read as "same
+    county" or "no city".
+
+    {"county", "county_fips", "place" (None if unincorporated),
+     "other_county" (None when all four probes agree), "near_m"}"""
+    from concurrent.futures import ThreadPoolExecutor
+    base = _census_geographies(lat, lon, timeout)
+    county = base["Counties"][0]
+    places = base.get("Incorporated Places") or []
+    probes = [_offset(lat, lon, dn, de) for dn, de in
+              ((near_m, 0), (-near_m, 0), (0, near_m), (0, -near_m))]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        probed = list(pool.map(
+            lambda pt: _census_geographies(pt[0], pt[1], timeout), probes))
+    other = next((g["Counties"][0].get("BASENAME") for g in probed
+                  if g["Counties"][0].get("GEOID") != county.get("GEOID")),
+                 None)
+    return {"county": county.get("BASENAME"),
+            "county_fips": county.get("GEOID"),
+            "place": places[0].get("BASENAME") if places else None,
+            "other_county": other, "near_m": near_m}

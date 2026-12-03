@@ -69,16 +69,32 @@ UNIT_FORMATS = {"usd": "${:,.0f}", "usd_per_ft": "${:,.0f}/ft",
                 "years": "{:g} years", "ft": "{:,.0f} ft",
                 "acres": "{:g} acres", "reports": "{:,.0f} reports",
                 "percent_slope": "{:g}% slope", "multiplier": "×{:g}",
-                "percentile": "P{:g}", "draws": "{:,.0f}"}
+                "percentile": "P{:g}", "draws": "{:,.0f}",
+                "ratio": "{:g}×", "share of tract": "{:.0%}",
+                "meters": "{:,.0f} m", "share of wells": "{:.0%}"}
+
+CHECKS_PATH = ROOT / "config/checks.yaml"
+CHECKS_LABELS = {"parcel": "Parcel record", "flood": "Flood and building site",
+                 "septic": "Septic soils", "county": "County line",
+                 "wells": "Dry holes"}
 
 
-def assumptions_table(cfg=None):
+def checks_table():
+    """The Land check's wording and verdict thresholds (config/checks.yaml)
+    for the public Methodology page."""
+    rows = assumptions_table(load_config(CHECKS_PATH), CHECKS_LABELS)
+    for row in rows:
+        row["Source"] = "Explained in the flag rules below"
+    return rows
+
+
+def assumptions_table(cfg=None, labels=None):
     """Rows for the public Methodology page: what each cost assumption is,
     its value or range, whether it's a published price or our method
     choice, and its source. No file paths."""
     cfg = cfg or load_config()
     rows = []
-    for group, label in GROUP_LABELS.items():
+    for group, label in (labels or GROUP_LABELS).items():
         for _, entry in (cfg.get(group) or {}).items():
             fmt = UNIT_FORMATS.get(entry["unit"], "{:,}")
             value = (fmt.format(entry["value"]) if "value" in entry else

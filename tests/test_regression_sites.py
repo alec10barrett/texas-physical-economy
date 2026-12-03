@@ -69,5 +69,9 @@ def test_snapshot_covers_required_cases(snapshot):
     cards = {name: site["cards"] for name, site in snapshot.items()}
     assert snapshot["lake_buchanan_no_parcel"]["parcel_match"] is None
     assert "Edwards Aquifer rules?" in cards["georgetown_edwards"]
-    assert any(c["status"] == "problem" for c in
-               [cards["seguin_floodplain"]["Flood, slopes, pipelines?"]])
+    # Mostly floodplain: never "good". It is a "problem" only when no
+    # flood-free building area was found; Seguin has one (a few acres), so
+    # it is "check" and the headline says how much is flooded.
+    flood = cards["seguin_floodplain"]["Flood, slopes, pipelines?"]
+    assert flood["status"] in ("check", "problem")
+    assert "floodplain" in flood["headline"]
