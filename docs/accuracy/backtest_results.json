@@ -1,0 +1,5165 @@
+{
+ "meta": {
+  "cutoff": "2025-06-30",
+  "seed": 7,
+  "sample_requested": 4000,
+  "sample_size": 3997,
+  "training_wells": 397338,
+  "test_pool_wells": 22474,
+  "radius_mi": 5,
+  "min_reports_for_estimate": 10,
+  "limited_data_below": 20,
+  "bootstrap_reps": 1000,
+  "bootstrap": "county-cluster, within region",
+  "data_last_completion_date": "2026-12-04",
+  "test_wells_by_region": {
+   "Central / North Texas": 571,
+   "Gulf Coast": 571,
+   "Panhandle / High Plains": 571,
+   "West Texas": 571,
+   "Hill Country": 571,
+   "East Texas": 571,
+   "South Texas": 571
+  },
+  "test_pool_by_region": {
+   "Central / North Texas": 5773,
+   "Gulf Coast": 4042,
+   "Panhandle / High Plains": 3342,
+   "West Texas": 3195,
+   "Hill Country": 2446,
+   "East Texas": 2180,
+   "South Texas": 1496
+  },
+  "run_date": "2026-12-10",
+  "equality_check": {
+   "sites_checked": 12,
+   "all_equal": true,
+   "mismatching_report_ids": []
+  },
+  "seconds": 17,
+  "total_seconds": 26
+ },
+ "depth": {
+  "unit": "ft",
+  "all_with_neighbors": {
+   "n": 3995,
+   "mae": {
+    "value": 40.0,
+    "lo": 35.0,
+    "hi": 45.0
+   },
+   "mae_state": 95.0,
+   "mae_county": 57.0,
+   "skill_state": {
+    "value": 0.5789,
+    "lo": 0.5294,
+    "hi": 0.6522
+   },
+   "skill_county": {
+    "value": 0.2982,
+    "lo": 0.2308,
+    "hi": 0.3539
+   },
+   "beats_county_share": {
+    "value": 0.6211,
+    "lo": 0.5968,
+    "hi": 0.6449
+   },
+   "beats_state_share": 0.7445,
+   "bias_ft": {
+    "value": -8.0,
+    "lo": -10.5125,
+    "hi": -5.0
+   },
+   "x80": {
+    "value": 110.0,
+    "lo": 100.0,
+    "hi": 124.025
+   },
+   "x80_state": 195.0,
+   "x80_county": 154.0,
+   "within25ft": {
+    "value": 0.3824,
+    "lo": 0.3457,
+    "hi": 0.4148
+   },
+   "within25ft_county": 0.2675,
+   "within25ft_state": 0.1346,
+   "within50ft": {
+    "value": 0.5786,
+    "lo": 0.5327,
+    "hi": 0.6188
+   },
+   "within50ft_county": 0.4709,
+   "within50ft_state": 0.2712,
+   "within100ft": {
+    "value": 0.7856,
+    "lo": 0.7511,
+    "hi": 0.8157
+   },
+   "within100ft_county": 0.6927,
+   "within100ft_state": 0.5147,
+   "within25pct": {
+    "value": 0.6589,
+    "lo": 0.6295,
+    "hi": 0.6868
+   },
+   "within50pct": {
+    "value": 0.8765,
+    "lo": 0.8556,
+    "hi": 0.8952
+   },
+   "within50pct_county": 0.8216,
+   "cal_n": 3965,
+   "cover50": {
+    "value": 0.5644,
+    "lo": 0.5421,
+    "hi": 0.5866
+   },
+   "cover80": {
+    "value": 0.8287,
+    "lo": 0.8129,
+    "hi": 0.8436
+   }
+  },
+  "estimate_shown": {
+   "n": 3965,
+   "mae": {
+    "value": 40.0,
+    "lo": 35.0,
+    "hi": 45.0
+   },
+   "mae_state": 95.0,
+   "mae_county": 57.0,
+   "skill_state": {
+    "value": 0.5789,
+    "lo": 0.5294,
+    "hi": 0.6522
+   },
+   "skill_county": {
+    "value": 0.2982,
+    "lo": 0.2308,
+    "hi": 0.3559
+   },
+   "beats_county_share": {
+    "value": 0.6216,
+    "lo": 0.5974,
+    "hi": 0.6452
+   },
+   "beats_state_share": 0.7449,
+   "bias_ft": {
+    "value": -8.0,
+    "lo": -10.0,
+    "hi": -5.0
+   },
+   "x80": {
+    "value": 110.0,
+    "lo": 98.9875,
+    "hi": 122.0
+   },
+   "x80_state": 195.0,
+   "x80_county": 154.0,
+   "within25ft": {
+    "value": 0.3837,
+    "lo": 0.3471,
+    "hi": 0.4167
+   },
+   "within25ft_county": 0.2679,
+   "within25ft_state": 0.1354,
+   "within50ft": {
+    "value": 0.5802,
+    "lo": 0.5347,
+    "hi": 0.6197
+   },
+   "within50ft_county": 0.472,
+   "within50ft_state": 0.2721,
+   "within100ft": {
+    "value": 0.7871,
+    "lo": 0.7534,
+    "hi": 0.8175
+   },
+   "within100ft_county": 0.6943,
+   "within100ft_state": 0.5164,
+   "within25pct": {
+    "value": 0.6593,
+    "lo": 0.6298,
+    "hi": 0.6871
+   },
+   "within50pct": {
+    "value": 0.8773,
+    "lo": 0.8563,
+    "hi": 0.8962
+   },
+   "within50pct_county": 0.8226,
+   "cal_n": 3965,
+   "cover50": {
+    "value": 0.5644,
+    "lo": 0.5421,
+    "hi": 0.5866
+   },
+   "cover80": {
+    "value": 0.8287,
+    "lo": 0.8129,
+    "hi": 0.8436
+   }
+  },
+  "coverage_of_test_wells": {
+   "share_with_10_or_more_reports": 0.9931,
+   "share_with_20_or_more_reports": 0.9828,
+   "share_with_50_or_more_reports": 0.9328,
+   "share_with_no_reports": 0.0005
+  },
+  "by_neighbor_count": {
+   "under 10": {
+    "n": 30,
+    "mae": {
+     "value": 85.0,
+     "lo": 52.125,
+     "hi": 240.0
+    },
+    "mae_state": 255.0,
+    "mae_county": 135.0,
+    "skill_state": 0.6667,
+    "skill_county": {
+     "value": 0.3704,
+     "lo": -1.2456,
+     "hi": 0.7052
+    },
+    "beats_county_share": 0.5501,
+    "beats_state_share": 0.6813,
+    "bias_ft": -60.0,
+    "x80": {
+     "value": 256.0,
+     "lo": 184.25,
+     "hi": 612.0
+    },
+    "x80_state": 600.0,
+    "x80_county": 365.0,
+    "within25ft": 0.1712,
+    "within25ft_county": 0.2076,
+    "within25ft_state": 0.0181,
+    "within50ft": {
+     "value": 0.3243,
+     "lo": 0.1465,
+     "hi": 0.498
+    },
+    "within50ft_county": 0.2928,
+    "within50ft_state": 0.1267,
+    "within100ft": 0.5584,
+    "within100ft_county": 0.4468,
+    "within100ft_state": 0.2411,
+    "within25pct": 0.5971,
+    "within50pct": 0.7512,
+    "within50pct_county": 0.6707
+   },
+   "10-19": {
+    "n": 43,
+    "mae": {
+     "value": 58.0,
+     "lo": 22.0,
+     "hi": 80.0
+    },
+    "mae_state": 153.0,
+    "mae_county": 90.0,
+    "skill_state": 0.6209,
+    "skill_county": {
+     "value": 0.3556,
+     "lo": -0.5,
+     "hi": 0.8024
+    },
+    "beats_county_share": 0.7503,
+    "beats_state_share": 0.6868,
+    "bias_ft": 0.5,
+    "x80": {
+     "value": 116.5,
+     "lo": 80.0,
+     "hi": 174.0
+    },
+    "x80_state": 195.0,
+    "x80_county": 219.0,
+    "within25ft": 0.3818,
+    "within25ft_county": 0.2558,
+    "within25ft_state": 0.0931,
+    "within50ft": {
+     "value": 0.4881,
+     "lo": 0.3352,
+     "hi": 0.639
+    },
+    "within50ft_county": 0.3866,
+    "within50ft_state": 0.1157,
+    "within100ft": 0.7802,
+    "within100ft_county": 0.5128,
+    "within100ft_state": 0.4075,
+    "within25pct": 0.5052,
+    "within50pct": 0.8122,
+    "within50pct_county": 0.696,
+    "cal_n": 43,
+    "cover50": {
+     "value": 0.4546,
+     "lo": 0.3078,
+     "hi": 0.5871
+    },
+    "cover80": 0.7546
+   },
+   "20-49": {
+    "n": 224,
+    "mae": {
+     "value": 49.0,
+     "lo": 40.0,
+     "hi": 60.0
+    },
+    "mae_state": 125.0,
+    "mae_county": 69.5,
+    "skill_state": 0.608,
+    "skill_county": {
+     "value": 0.295,
+     "lo": 0.078,
+     "hi": 0.4779
+    },
+    "beats_county_share": 0.6047,
+    "beats_state_share": 0.735,
+    "bias_ft": -10.0,
+    "x80": {
+     "value": 115.0,
+     "lo": 95.0,
+     "hi": 154.5
+    },
+    "x80_state": 211.0,
+    "x80_county": 165.0,
+    "within25ft": 0.3145,
+    "within25ft_county": 0.2213,
+    "within25ft_state": 0.0931,
+    "within50ft": {
+     "value": 0.5329,
+     "lo": 0.4673,
+     "hi": 0.6053
+    },
+    "within50ft_county": 0.407,
+    "within50ft_state": 0.2063,
+    "within100ft": 0.7716,
+    "within100ft_county": 0.61,
+    "within100ft_state": 0.4101,
+    "within25pct": 0.5873,
+    "within50pct": 0.8297,
+    "within50pct_county": 0.7697,
+    "cal_n": 224,
+    "cover50": {
+     "value": 0.4699,
+     "lo": 0.4057,
+     "hi": 0.5434
+    },
+    "cover80": 0.7699
+   },
+   "50 or more": {
+    "n": 3698,
+    "mae": {
+     "value": 40.0,
+     "lo": 33.0,
+     "hi": 45.0
+    },
+    "mae_state": 95.0,
+    "mae_county": 55.0,
+    "skill_state": 0.5789,
+    "skill_county": {
+     "value": 0.2727,
+     "lo": 0.22,
+     "hi": 0.3636
+    },
+    "beats_county_share": 0.621,
+    "beats_state_share": 0.7461,
+    "bias_ft": -8.0,
+    "x80": {
+     "value": 110.0,
+     "lo": 95.0,
+     "hi": 123.025
+    },
+    "x80_state": 195.0,
+    "x80_county": 150.0,
+    "within25ft": 0.3875,
+    "within25ft_county": 0.2705,
+    "within25ft_state": 0.1381,
+    "within50ft": {
+     "value": 0.5838,
+     "lo": 0.5312,
+     "hi": 0.6283
+    },
+    "within50ft_county": 0.4764,
+    "within50ft_state": 0.2773,
+    "within100ft": 0.788,
+    "within100ft_county": 0.7008,
+    "within100ft_state": 0.5233,
+    "within25pct": 0.6649,
+    "within50pct": 0.8806,
+    "within50pct_county": 0.8268,
+    "cal_n": 3698,
+    "cover50": {
+     "value": 0.5707,
+     "lo": 0.5471,
+     "hi": 0.5946
+    },
+    "cover80": 0.8327
+   }
+  },
+  "by_region": {
+   "Panhandle / High Plains": {
+    "n": 567,
+    "mae": {
+     "value": 30.0,
+     "lo": 22.0,
+     "hi": 37.7625
+    },
+    "mae_state": 85.0,
+    "mae_county": 45.0,
+    "skill_state": 0.6471,
+    "skill_county": {
+     "value": 0.3333,
+     "lo": 0.2174,
+     "hi": 0.4286
+    },
+    "beats_county_share": 0.6675,
+    "beats_state_share": 0.8307,
+    "bias_ft": -8.0,
+    "x80": {
+     "value": 78.0,
+     "lo": 52.95,
+     "hi": 120.0
+    },
+    "x80_state": 184.0,
+    "x80_county": 114.0,
+    "within25ft": 0.4462,
+    "within25ft_county": 0.2928,
+    "within25ft_state": 0.1287,
+    "within50ft": {
+     "value": 0.6966,
+     "lo": 0.6034,
+     "hi": 0.7897
+    },
+    "within50ft_county": 0.5573,
+    "within50ft_state": 0.2857,
+    "within100ft": 0.8413,
+    "within100ft_county": 0.7707,
+    "within100ft_state": 0.5644,
+    "within25pct": 0.7549,
+    "within50pct": 0.9347,
+    "within50pct_county": 0.8995,
+    "cal_n": 567,
+    "cover50": {
+     "value": 0.4868,
+     "lo": 0.4197,
+     "hi": 0.5552
+    },
+    "cover80": 0.7584
+   },
+   "Hill Country": {
+    "n": 571,
+    "mae": {
+     "value": 70.0,
+     "lo": 60.0,
+     "hi": 80.0
+    },
+    "mae_state": 155.0,
+    "mae_county": 100.0,
+    "skill_state": 0.5484,
+    "skill_county": {
+     "value": 0.3,
+     "lo": 0.1111,
+     "hi": 0.4
+    },
+    "beats_county_share": 0.6112,
+    "beats_state_share": 0.7382,
+    "bias_ft": -30.0,
+    "x80": {
+     "value": 165.0,
+     "lo": 145.0,
+     "hi": 180.0
+    },
+    "x80_state": 335.0,
+    "x80_county": 230.0,
+    "within25ft": 0.2399,
+    "within25ft_county": 0.1699,
+    "within25ft_state": 0.0911,
+    "within50ft": {
+     "value": 0.3958,
+     "lo": 0.358,
+     "hi": 0.434
+    },
+    "within50ft_county": 0.2977,
+    "within50ft_state": 0.1699,
+    "within100ft": 0.6585,
+    "within100ft_county": 0.5236,
+    "within100ft_state": 0.3538,
+    "within25pct": 0.5832,
+    "within50pct": 0.8494,
+    "within50pct_county": 0.7828,
+    "cal_n": 571,
+    "cover50": {
+     "value": 0.5447,
+     "lo": 0.5118,
+     "hi": 0.5746
+    },
+    "cover80": 0.8196
+   },
+   "Gulf Coast": {
+    "n": 570,
+    "mae": {
+     "value": 39.0,
+     "lo": 30.0,
+     "hi": 50.0
+    },
+    "mae_state": 75.0,
+    "mae_county": 55.0,
+    "skill_state": 0.48,
+    "skill_county": {
+     "value": 0.2909,
+     "lo": 0.1249,
+     "hi": 0.4485
+    },
+    "beats_county_share": 0.5982,
+    "beats_state_share": 0.6649,
+    "bias_ft": -5.0,
+    "x80": {
+     "value": 118.0,
+     "lo": 86.1875,
+     "hi": 153.575
+    },
+    "x80_state": 155.0,
+    "x80_county": 155.0,
+    "within25ft": 0.3877,
+    "within25ft_county": 0.2912,
+    "within25ft_state": 0.1649,
+    "within50ft": {
+     "value": 0.5737,
+     "lo": 0.5042,
+     "hi": 0.6662
+    },
+    "within50ft_county": 0.4807,
+    "within50ft_state": 0.3193,
+    "within100ft": 0.7667,
+    "within100ft_county": 0.6912,
+    "within100ft_state": 0.6491,
+    "within25pct": 0.6316,
+    "within50pct": 0.8491,
+    "within50pct_county": 0.7912,
+    "cal_n": 570,
+    "cover50": {
+     "value": 0.5526,
+     "lo": 0.5101,
+     "hi": 0.586
+    },
+    "cover80": 0.8228
+   },
+   "East Texas": {
+    "n": 569,
+    "mae": {
+     "value": 62.5,
+     "lo": 56.0,
+     "hi": 72.7625
+    },
+    "mae_state": 115.0,
+    "mae_county": 80.0,
+    "skill_state": 0.4565,
+    "skill_county": {
+     "value": 0.2188,
+     "lo": 0.1103,
+     "hi": 0.3282
+    },
+    "beats_county_share": 0.5861,
+    "beats_state_share": 0.6828,
+    "bias_ft": -10.0,
+    "x80": {
+     "value": 146.0,
+     "lo": 127.2375,
+     "hi": 180.0
+    },
+    "x80_state": 235.0,
+    "x80_county": 180.0,
+    "within25ft": 0.2478,
+    "within25ft_county": 0.167,
+    "within25ft_state": 0.1336,
+    "within50ft": {
+     "value": 0.413,
+     "lo": 0.3419,
+     "hi": 0.4725
+    },
+    "within50ft_county": 0.3515,
+    "within50ft_state": 0.2496,
+    "within100ft": 0.6854,
+    "within100ft_county": 0.5958,
+    "within100ft_state": 0.4569,
+    "within25pct": 0.5923,
+    "within50pct": 0.819,
+    "within50pct_county": 0.7838,
+    "cal_n": 569,
+    "cover50": {
+     "value": 0.5764,
+     "lo": 0.5159,
+     "hi": 0.6325
+    },
+    "cover80": 0.8418
+   },
+   "West Texas": {
+    "n": 561,
+    "mae": {
+     "value": 20.0,
+     "lo": 16.0,
+     "hi": 20.0
+    },
+    "mae_state": 90.0,
+    "mae_county": 35.0,
+    "skill_state": 0.7778,
+    "skill_county": {
+     "value": 0.4286,
+     "lo": 0.0952,
+     "hi": 0.5286
+    },
+    "beats_county_share": 0.6595,
+    "beats_state_share": 0.8316,
+    "bias_ft": -4.0,
+    "x80": {
+     "value": 47.0,
+     "lo": 40.0,
+     "hi": 67.35
+    },
+    "x80_state": 145.0,
+    "x80_county": 65.0,
+    "within25ft": 0.6239,
+    "within25ft_county": 0.4082,
+    "within25ft_state": 0.1622,
+    "within50ft": {
+     "value": 0.8378,
+     "lo": 0.7378,
+     "hi": 0.8862
+    },
+    "within50ft_county": 0.6791,
+    "within50ft_state": 0.2941,
+    "within100ft": 0.9572,
+    "within100ft_county": 0.9055,
+    "within100ft_state": 0.5472,
+    "within25pct": 0.7718,
+    "within50pct": 0.9412,
+    "within50pct_county": 0.9091,
+    "cal_n": 561,
+    "cover50": {
+     "value": 0.5793,
+     "lo": 0.5475,
+     "hi": 0.6429
+    },
+    "cover80": 0.8396
+   },
+   "South Texas": {
+    "n": 559,
+    "mae": {
+     "value": 60.0,
+     "lo": 44.2375,
+     "hi": 72.1
+    },
+    "mae_state": 105.0,
+    "mae_county": 80.0,
+    "skill_state": 0.4286,
+    "skill_county": {
+     "value": 0.25,
+     "lo": 0.0769,
+     "hi": 0.425
+    },
+    "beats_county_share": 0.5841,
+    "beats_state_share": 0.6995,
+    "bias_ft": -5.0,
+    "x80": {
+     "value": 140.0,
+     "lo": 120.0,
+     "hi": 179.8625
+    },
+    "x80_state": 235.0,
+    "x80_county": 180.0,
+    "within25ft": 0.3166,
+    "within25ft_county": 0.2093,
+    "within25ft_state": 0.136,
+    "within50ft": {
+     "value": 0.4526,
+     "lo": 0.3987,
+     "hi": 0.5198
+    },
+    "within50ft_county": 0.3435,
+    "within50ft_state": 0.2236,
+    "within100ft": 0.6941,
+    "within100ft_county": 0.6351,
+    "within100ft_state": 0.4902,
+    "within25pct": 0.6118,
+    "within50pct": 0.8372,
+    "within50pct_county": 0.7925,
+    "cal_n": 559,
+    "cover50": {
+     "value": 0.5528,
+     "lo": 0.522,
+     "hi": 0.5921
+    },
+    "cover80": 0.8229
+   },
+   "Central / North Texas": {
+    "n": 568,
+    "mae": {
+     "value": 40.0,
+     "lo": 40.0,
+     "hi": 55.0
+    },
+    "mae_state": 105.0,
+    "mae_county": 60.0,
+    "skill_state": 0.619,
+    "skill_county": {
+     "value": 0.3333,
+     "lo": 0.1667,
+     "hi": 0.403
+    },
+    "beats_county_share": 0.618,
+    "beats_state_share": 0.7421,
+    "bias_ft": -6.0,
+    "x80": {
+     "value": 105.0,
+     "lo": 95.0,
+     "hi": 120.0
+    },
+    "x80_state": 203.0,
+    "x80_county": 180.0,
+    "within25ft": 0.3433,
+    "within25ft_county": 0.2553,
+    "within25ft_state": 0.1232,
+    "within50ft": {
+     "value": 0.5511,
+     "lo": 0.4901,
+     "hi": 0.6016
+    },
+    "within50ft_county": 0.456,
+    "within50ft_state": 0.2835,
+    "within100ft": 0.794,
+    "within100ft_county": 0.662,
+    "within100ft_state": 0.4771,
+    "within25pct": 0.632,
+    "within50pct": 0.8732,
+    "within50pct_county": 0.7923,
+    "cal_n": 568,
+    "cover50": {
+     "value": 0.6162,
+     "lo": 0.5586,
+     "hi": 0.6612
+    },
+    "cover80": 0.868
+   }
+  },
+  "by_predicted_depth": {
+   "predicted under 150 ft": {
+    "n": 553,
+    "mae": {
+     "value": 20.0,
+     "lo": 20.0,
+     "hi": 25.0
+    },
+    "mae_state": 137.0,
+    "mae_county": 30.0,
+    "skill_state": 0.854,
+    "skill_county": {
+     "value": 0.3333,
+     "lo": 0.1379,
+     "hi": 0.5
+    },
+    "beats_county_share": 0.5765,
+    "beats_state_share": 0.8592,
+    "bias_ft": -5.0,
+    "x80": {
+     "value": 51.0,
+     "lo": 43.0,
+     "hi": 78.8125
+    },
+    "x80_state": 165.0,
+    "x80_county": 80.0,
+    "within25ft": 0.5692,
+    "within25ft_county": 0.4475,
+    "within25ft_state": 0.0321,
+    "within50ft": {
+     "value": 0.797,
+     "lo": 0.7249,
+     "hi": 0.8512
+    },
+    "within50ft_county": 0.6939,
+    "within50ft_state": 0.0825,
+    "within100ft": 0.9237,
+    "within100ft_county": 0.8498,
+    "within100ft_state": 0.2491,
+    "within25pct": 0.5978,
+    "within50pct": 0.8543,
+    "within50pct_county": 0.753,
+    "cal_n": 553,
+    "cover50": {
+     "value": 0.5417,
+     "lo": 0.4825,
+     "hi": 0.5935
+    },
+    "cover80": 0.8162
+   },
+   "predicted 150-400 ft": {
+    "n": 2624,
+    "mae": {
+     "value": 40.0,
+     "lo": 34.475,
+     "hi": 49.0
+    },
+    "mae_state": 67.0,
+    "mae_county": 56.0,
+    "skill_state": 0.403,
+    "skill_county": {
+     "value": 0.2857,
+     "lo": 0.1833,
+     "hi": 0.3636
+    },
+    "beats_county_share": 0.6259,
+    "beats_state_share": 0.6903,
+    "bias_ft": -7.0,
+    "x80": {
+     "value": 105.0,
+     "lo": 92.7375,
+     "hi": 120.0
+    },
+    "x80_state": 135.0,
+    "x80_county": 140.0,
+    "within25ft": 0.3747,
+    "within25ft_county": 0.2602,
+    "within25ft_state": 0.1908,
+    "within50ft": {
+     "value": 0.5733,
+     "lo": 0.5177,
+     "hi": 0.6219
+    },
+    "within50ft_county": 0.4695,
+    "within50ft_state": 0.3749,
+    "within100ft": 0.7923,
+    "within100ft_county": 0.7179,
+    "within100ft_state": 0.6793,
+    "within25pct": 0.6557,
+    "within50pct": 0.8808,
+    "within50pct_county": 0.8256,
+    "cal_n": 2624,
+    "cover50": {
+     "value": 0.5685,
+     "lo": 0.5414,
+     "hi": 0.6
+    },
+    "cover80": 0.8274
+   },
+   "predicted 400 ft or more": {
+    "n": 788,
+    "mae": {
+     "value": 64.0,
+     "lo": 59.0,
+     "hi": 75.0
+    },
+    "mae_state": 255.0,
+    "mae_county": 109.0,
+    "skill_state": 0.749,
+    "skill_county": {
+     "value": 0.4128,
+     "lo": 0.3226,
+     "hi": 0.4783
+    },
+    "beats_county_share": 0.6439,
+    "beats_state_share": 0.8544,
+    "bias_ft": -16.0,
+    "x80": {
+     "value": 164.0,
+     "lo": 150.0,
+     "hi": 192.5
+    },
+    "x80_state": 405.0,
+    "x80_county": 240.0,
+    "within25ft": 0.2569,
+    "within25ft_county": 0.1414,
+    "within25ft_state": 0.0133,
+    "within50ft": {
+     "value": 0.4183,
+     "lo": 0.3737,
+     "hi": 0.4652
+    },
+    "within50ft_county": 0.2886,
+    "within50ft_state": 0.0435,
+    "within100ft": 0.6482,
+    "within100ft_county": 0.4691,
+    "within100ft_state": 0.1258,
+    "within25pct": 0.7268,
+    "within50pct": 0.8839,
+    "within50pct_county": 0.8716,
+    "cal_n": 788,
+    "cover50": {
+     "value": 0.5683,
+     "lo": 0.5266,
+     "hi": 0.6062
+    },
+    "cover80": 0.8446
+   }
+  },
+  "calibration_by_neighbor_count": {
+   "10-19": {
+    "n": 43,
+    "cover50": 0.4546,
+    "cover80": 0.7546
+   },
+   "20-49": {
+    "n": 224,
+    "cover50": 0.4699,
+    "cover80": 0.7699
+   },
+   "50 or more": {
+    "n": 3698,
+    "cover50": 0.5707,
+    "cover80": 0.8327
+   }
+  }
+ },
+ "level": {
+  "unit": "ft",
+  "all_with_neighbors": {
+   "n": 2649,
+   "mae": {
+    "value": 26.5,
+    "lo": 24.0,
+    "hi": 30.0
+   },
+   "mae_state": 51.0,
+   "mae_county": 33.0,
+   "skill_state": {
+    "value": 0.4804,
+    "lo": 0.42,
+    "hi": 0.5455
+   },
+   "skill_county": {
+    "value": 0.197,
+    "lo": 0.1429,
+    "hi": 0.2571
+   },
+   "beats_county_share": {
+    "value": 0.6231,
+    "lo": 0.6031,
+    "hi": 0.6413
+   },
+   "beats_state_share": 0.7313,
+   "bias_ft": {
+    "value": -6.0,
+    "lo": -9.0,
+    "hi": -4.0
+   },
+   "x80": {
+    "value": 63.0,
+    "lo": 57.0,
+    "hi": 77.0
+   },
+   "x80_state": 130.0,
+   "x80_county": 93.0,
+   "within25ft": {
+    "value": 0.4907,
+    "lo": 0.4551,
+    "hi": 0.5253
+   },
+   "within25ft_county": 0.4037,
+   "within25ft_state": 0.2481,
+   "within50ft": {
+    "value": 0.7369,
+    "lo": 0.7005,
+    "hi": 0.7727
+   },
+   "within50ft_county": 0.6386,
+   "within50ft_state": 0.4989,
+   "within100ft": {
+    "value": 0.8862,
+    "lo": 0.8604,
+    "hi": 0.9104
+   },
+   "within100ft_county": 0.8167,
+   "within100ft_state": 0.7507,
+   "within25pct": {
+    "value": 0.4979,
+    "lo": 0.471,
+    "hi": 0.5226
+   },
+   "within50pct": {
+    "value": 0.7723,
+    "lo": 0.7481,
+    "hi": 0.7978
+   },
+   "within50pct_county": 0.6738,
+   "cal_n": 2611,
+   "cover50": {
+    "value": 0.5052,
+    "lo": 0.4817,
+    "hi": 0.5277
+   },
+   "cover80": {
+    "value": 0.7912,
+    "lo": 0.7736,
+    "hi": 0.8081
+   }
+  },
+  "estimate_shown": {
+   "n": 2629,
+   "mae": {
+    "value": 26.0,
+    "lo": 23.9875,
+    "hi": 30.0
+   },
+   "mae_state": 50.0,
+   "mae_county": 33.0,
+   "skill_state": {
+    "value": 0.48,
+    "lo": 0.42,
+    "hi": 0.5439
+   },
+   "skill_county": {
+    "value": 0.2121,
+    "lo": 0.1429,
+    "hi": 0.2571
+   },
+   "beats_county_share": {
+    "value": 0.6224,
+    "lo": 0.6027,
+    "hi": 0.6409
+   },
+   "beats_state_share": 0.7316,
+   "bias_ft": {
+    "value": -6.0,
+    "lo": -9.0,
+    "hi": -4.0
+   },
+   "x80": {
+    "value": 62.5,
+    "lo": 56.4875,
+    "hi": 77.0
+   },
+   "x80_state": 130.0,
+   "x80_county": 91.5,
+   "within25ft": {
+    "value": 0.4916,
+    "lo": 0.4555,
+    "hi": 0.5268
+   },
+   "within25ft_county": 0.4046,
+   "within25ft_state": 0.2489,
+   "within50ft": {
+    "value": 0.7383,
+    "lo": 0.7024,
+    "hi": 0.7744
+   },
+   "within50ft_county": 0.6406,
+   "within50ft_state": 0.5007,
+   "within100ft": {
+    "value": 0.8874,
+    "lo": 0.862,
+    "hi": 0.9119
+   },
+   "within100ft_county": 0.8194,
+   "within100ft_state": 0.7528,
+   "within25pct": {
+    "value": 0.4981,
+    "lo": 0.4708,
+    "hi": 0.5231
+   },
+   "within50pct": {
+    "value": 0.7722,
+    "lo": 0.7477,
+    "hi": 0.7978
+   },
+   "within50pct_county": 0.6749,
+   "cal_n": 2611,
+   "cover50": {
+    "value": 0.5052,
+    "lo": 0.4817,
+    "hi": 0.5277
+   },
+   "cover80": {
+    "value": 0.7912,
+    "lo": 0.7736,
+    "hi": 0.8081
+   }
+  },
+  "coverage_of_test_wells": {
+   "share_with_10_or_more_reports": 0.9931,
+   "share_with_20_or_more_reports": 0.9828,
+   "share_with_50_or_more_reports": 0.9328,
+   "share_with_no_reports": 0.0005
+  },
+  "by_neighbor_count": {
+   "under 10": {
+    "n": 20,
+    "mae": {
+     "value": 55.0,
+     "lo": 21.475,
+     "hi": 137.5
+    },
+    "mae_state": 163.0,
+    "mae_county": 148.0,
+    "skill_state": 0.6626,
+    "skill_county": {
+     "value": 0.6284,
+     "lo": 0.0881,
+     "hi": 0.8801
+    },
+    "beats_county_share": 0.7456,
+    "beats_state_share": 0.6761,
+    "bias_ft": -22.0,
+    "x80": {
+     "value": 191.0,
+     "lo": 80.5,
+     "hi": 476.0
+    },
+    "x80_state": 390.0,
+    "x80_county": 325.0,
+    "within25ft": 0.3242,
+    "within25ft_county": 0.2403,
+    "within25ft_state": 0.1168,
+    "within50ft": {
+     "value": 0.4767,
+     "lo": 0.2268,
+     "hi": 0.7506
+    },
+    "within50ft_county": 0.2728,
+    "within50ft_state": 0.1818,
+    "within100ft": 0.6617,
+    "within100ft_county": 0.3378,
+    "within100ft_state": 0.3748,
+    "within25pct": 0.4618,
+    "within50pct": 0.7961,
+    "within50pct_county": 0.4767
+   },
+   "10-19": {
+    "n": 25,
+    "mae": {
+     "value": 30.5,
+     "lo": 2.475,
+     "hi": 49.25
+    },
+    "mae_state": 84.0,
+    "mae_county": 34.0,
+    "skill_state": 0.6369,
+    "skill_county": {
+     "value": 0.1029,
+     "lo": -0.625,
+     "hi": 0.9118
+    },
+    "beats_county_share": 0.6851,
+    "beats_state_share": 0.8046,
+    "bias_ft": 0.0,
+    "x80": {
+     "value": 80.0,
+     "lo": 35.0,
+     "hi": 160.0
+    },
+    "x80_state": 170.0,
+    "x80_county": 99.5,
+    "within25ft": 0.4873,
+    "within25ft_county": 0.335,
+    "within25ft_state": 0.0898,
+    "within50ft": {
+     "value": 0.7254,
+     "lo": 0.4985,
+     "hi": 0.9433
+    },
+    "within50ft_county": 0.5443,
+    "within50ft_state": 0.3654,
+    "within100ft": 0.8863,
+    "within100ft_county": 0.8182,
+    "within100ft_state": 0.59,
+    "within25pct": 0.5496,
+    "within50pct": 0.6641,
+    "within50pct_county": 0.6791,
+    "cal_n": 21,
+    "cover50": {
+     "value": 0.3956,
+     "lo": 0.1899,
+     "hi": 0.737
+    },
+    "cover80": 0.836
+   },
+   "20-49": {
+    "n": 155,
+    "mae": {
+     "value": 25.0,
+     "lo": 19.0,
+     "hi": 36.2875
+    },
+    "mae_state": 64.23,
+    "mae_county": 38.0,
+    "skill_state": 0.6108,
+    "skill_county": {
+     "value": 0.3421,
+     "lo": 0.0385,
+     "hi": 0.4865
+    },
+    "beats_county_share": 0.6482,
+    "beats_state_share": 0.8181,
+    "bias_ft": -5.0,
+    "x80": {
+     "value": 61.0,
+     "lo": 50.0,
+     "hi": 100.0
+    },
+    "x80_state": 190.0,
+    "x80_county": 119.0,
+    "within25ft": 0.5046,
+    "within25ft_county": 0.3885,
+    "within25ft_state": 0.1543,
+    "within50ft": {
+     "value": 0.7314,
+     "lo": 0.6396,
+     "hi": 0.8149
+    },
+    "within50ft_county": 0.5897,
+    "within50ft_state": 0.3313,
+    "within100ft": 0.8774,
+    "within100ft_county": 0.7581,
+    "within100ft_state": 0.7037,
+    "within25pct": 0.5638,
+    "within50pct": 0.7886,
+    "within50pct_county": 0.6275,
+    "cal_n": 152,
+    "cover50": {
+     "value": 0.5192,
+     "lo": 0.4212,
+     "hi": 0.607
+    },
+    "cover80": 0.7465
+   },
+   "50 or more": {
+    "n": 2449,
+    "mae": {
+     "value": 26.0,
+     "lo": 23.0,
+     "hi": 30.0
+    },
+    "mae_state": 50.0,
+    "mae_county": 33.0,
+    "skill_state": 0.48,
+    "skill_county": {
+     "value": 0.2121,
+     "lo": 0.129,
+     "hi": 0.2424
+    },
+    "beats_county_share": 0.6204,
+    "beats_state_share": 0.726,
+    "bias_ft": -6.5,
+    "x80": {
+     "value": 62.5,
+     "lo": 56.0,
+     "hi": 76.525
+    },
+    "x80_state": 126.0,
+    "x80_county": 90.0,
+    "within25ft": 0.4909,
+    "within25ft_county": 0.4061,
+    "within25ft_state": 0.2556,
+    "within50ft": {
+     "value": 0.7388,
+     "lo": 0.7059,
+     "hi": 0.7772
+    },
+    "within50ft_county": 0.6444,
+    "within50ft_state": 0.5114,
+    "within100ft": 0.888,
+    "within100ft_county": 0.8229,
+    "within100ft_state": 0.757,
+    "within25pct": 0.4939,
+    "within50pct": 0.7723,
+    "within50pct_county": 0.6775,
+    "cal_n": 2438,
+    "cover50": {
+     "value": 0.5052,
+     "lo": 0.4815,
+     "hi": 0.529
+    },
+    "cover80": 0.7933
+   }
+  },
+  "by_region": {
+   "Panhandle / High Plains": {
+    "n": 287,
+    "mae": {
+     "value": 34.0,
+     "lo": 29.0,
+     "hi": 41.0
+    },
+    "mae_state": 123.0,
+    "mae_county": 48.0,
+    "skill_state": 0.7236,
+    "skill_county": {
+     "value": 0.2917,
+     "lo": 0.1538,
+     "hi": 0.3947
+    },
+    "beats_county_share": 0.6847,
+    "beats_state_share": 0.8659,
+    "bias_ft": -9.0,
+    "x80": {
+     "value": 80.0,
+     "lo": 48.0,
+     "hi": 123.05
+    },
+    "x80_state": 264.0,
+    "x80_county": 105.0,
+    "within25ft": 0.4007,
+    "within25ft_county": 0.324,
+    "within25ft_state": 0.1463,
+    "within50ft": {
+     "value": 0.6829,
+     "lo": 0.5962,
+     "hi": 0.8188
+    },
+    "within50ft_county": 0.5192,
+    "within50ft_state": 0.2334,
+    "within100ft": 0.8502,
+    "within100ft_county": 0.7666,
+    "within100ft_state": 0.4216,
+    "within25pct": 0.6237,
+    "within50pct": 0.8502,
+    "within50pct_county": 0.8258,
+    "cal_n": 275,
+    "cover50": {
+     "value": 0.4145,
+     "lo": 0.3507,
+     "hi": 0.4603
+    },
+    "cover80": 0.7382
+   },
+   "Hill Country": {
+    "n": 422,
+    "mae": {
+     "value": 49.5,
+     "lo": 38.2375,
+     "hi": 61.0
+    },
+    "mae_state": 110.0,
+    "mae_county": 77.0,
+    "skill_state": 0.55,
+    "skill_county": {
+     "value": 0.3571,
+     "lo": 0.2496,
+     "hi": 0.4543
+    },
+    "beats_county_share": 0.6457,
+    "beats_state_share": 0.7725,
+    "bias_ft": -20.5,
+    "x80": {
+     "value": 119.0,
+     "lo": 96.5,
+     "hi": 139.0
+    },
+    "x80_state": 248.0,
+    "x80_county": 157.5,
+    "within25ft": 0.3104,
+    "within25ft_county": 0.1991,
+    "within25ft_state": 0.128,
+    "within50ft": {
+     "value": 0.5166,
+     "lo": 0.4232,
+     "hi": 0.5982
+    },
+    "within50ft_county": 0.3649,
+    "within50ft_state": 0.2678,
+    "within100ft": 0.763,
+    "within100ft_county": 0.6043,
+    "within100ft_state": 0.4858,
+    "within25pct": 0.455,
+    "within50pct": 0.7559,
+    "within50pct_county": 0.6185,
+    "cal_n": 421,
+    "cover50": {
+     "value": 0.5273,
+     "lo": 0.478,
+     "hi": 0.575
+    },
+    "cover80": 0.7791
+   },
+   "Gulf Coast": {
+    "n": 525,
+    "mae": {
+     "value": 15.0,
+     "lo": 12.0,
+     "hi": 17.0
+    },
+    "mae_state": 38.0,
+    "mae_county": 22.0,
+    "skill_state": 0.6053,
+    "skill_county": {
+     "value": 0.3182,
+     "lo": 0.1817,
+     "hi": 0.4039
+    },
+    "beats_county_share": 0.6314,
+    "beats_state_share": 0.7562,
+    "bias_ft": -5.0,
+    "x80": {
+     "value": 33.0,
+     "lo": 28.2125,
+     "hi": 37.5
+    },
+    "x80_state": 66.0,
+    "x80_county": 39.0,
+    "within25ft": 0.6971,
+    "within25ft_county": 0.579,
+    "within25ft_state": 0.2876,
+    "within50ft": {
+     "value": 0.901,
+     "lo": 0.857,
+     "hi": 0.9474
+    },
+    "within50ft_county": 0.861,
+    "within50ft_state": 0.6571,
+    "within100ft": 0.96,
+    "within100ft_county": 0.939,
+    "within100ft_state": 0.96,
+    "within25pct": 0.5524,
+    "within50pct": 0.7924,
+    "within50pct_county": 0.6857,
+    "cal_n": 525,
+    "cover50": {
+     "value": 0.5143,
+     "lo": 0.4618,
+     "hi": 0.5663
+    },
+    "cover80": 0.8019
+   },
+   "East Texas": {
+    "n": 466,
+    "mae": {
+     "value": 27.0,
+     "lo": 22.475,
+     "hi": 34.5
+    },
+    "mae_state": 46.0,
+    "mae_county": 31.0,
+    "skill_state": 0.413,
+    "skill_county": {
+     "value": 0.129,
+     "lo": 0.0,
+     "hi": 0.2739
+    },
+    "beats_county_share": 0.5912,
+    "beats_state_share": 0.676,
+    "bias_ft": -9.0,
+    "x80": {
+     "value": 66.0,
+     "lo": 58.0,
+     "hi": 82.5
+    },
+    "x80_state": 90.0,
+    "x80_county": 78.0,
+    "within25ft": 0.4721,
+    "within25ft_county": 0.427,
+    "within25ft_state": 0.2833,
+    "within50ft": {
+     "value": 0.7189,
+     "lo": 0.6535,
+     "hi": 0.7719
+    },
+    "within50ft_county": 0.6352,
+    "within50ft_state": 0.5429,
+    "within100ft": 0.897,
+    "within100ft_county": 0.8648,
+    "within100ft_state": 0.8326,
+    "within25pct": 0.4399,
+    "within50pct": 0.7189,
+    "within50pct_county": 0.6309,
+    "cal_n": 466,
+    "cover50": {
+     "value": 0.485,
+     "lo": 0.4386,
+     "hi": 0.5298
+    },
+    "cover80": 0.7768
+   },
+   "West Texas": {
+    "n": 128,
+    "mae": {
+     "value": 20.0,
+     "lo": 15.0,
+     "hi": 30.0
+    },
+    "mae_state": 35.0,
+    "mae_county": 28.0,
+    "skill_state": 0.4286,
+    "skill_county": {
+     "value": 0.2857,
+     "lo": 0.0,
+     "hi": 0.3333
+    },
+    "beats_county_share": 0.5156,
+    "beats_state_share": 0.7148,
+    "bias_ft": -12.0,
+    "x80": {
+     "value": 55.0,
+     "lo": 36.0,
+     "hi": 77.625
+    },
+    "x80_state": 80.0,
+    "x80_county": 68.0,
+    "within25ft": 0.5859,
+    "within25ft_county": 0.4766,
+    "within25ft_state": 0.375,
+    "within50ft": {
+     "value": 0.7813,
+     "lo": 0.6282,
+     "hi": 0.8575
+    },
+    "within50ft_county": 0.75,
+    "within50ft_state": 0.6953,
+    "within100ft": 0.9531,
+    "within100ft_county": 0.8906,
+    "within100ft_state": 0.8438,
+    "within25pct": 0.5703,
+    "within50pct": 0.8594,
+    "within50pct_county": 0.7656,
+    "cal_n": 126,
+    "cover50": {
+     "value": 0.5079,
+     "lo": 0.3716,
+     "hi": 0.5745
+    },
+    "cover80": 0.7619
+   },
+   "South Texas": {
+    "n": 475,
+    "mae": {
+     "value": 24.0,
+     "lo": 19.0,
+     "hi": 30.2625
+    },
+    "mae_state": 40.0,
+    "mae_county": 33.0,
+    "skill_state": 0.4,
+    "skill_county": {
+     "value": 0.2727,
+     "lo": 0.1944,
+     "hi": 0.4
+    },
+    "beats_county_share": 0.68,
+    "beats_state_share": 0.6853,
+    "bias_ft": -8.0,
+    "x80": {
+     "value": 50.0,
+     "lo": 43.0,
+     "hi": 69.525
+    },
+    "x80_state": 80.0,
+    "x80_county": 77.0,
+    "within25ft": 0.5242,
+    "within25ft_county": 0.3874,
+    "within25ft_state": 0.3347,
+    "within50ft": {
+     "value": 0.8126,
+     "lo": 0.745,
+     "hi": 0.8668
+    },
+    "within50ft_county": 0.6695,
+    "within50ft_state": 0.6105,
+    "within100ft": 0.9095,
+    "within100ft_county": 0.8547,
+    "within100ft_state": 0.8547,
+    "within25pct": 0.5095,
+    "within50pct": 0.8168,
+    "within50pct_county": 0.6695,
+    "cal_n": 474,
+    "cover50": {
+     "value": 0.5232,
+     "lo": 0.4649,
+     "hi": 0.5817
+    },
+    "cover80": 0.8122
+   },
+   "Central / North Texas": {
+    "n": 326,
+    "mae": {
+     "value": 36.0,
+     "lo": 30.0,
+     "hi": 43.0
+    },
+    "mae_state": 54.0,
+    "mae_county": 40.0,
+    "skill_state": 0.3333,
+    "skill_county": {
+     "value": 0.1,
+     "lo": 0.0,
+     "hi": 0.24
+    },
+    "beats_county_share": 0.5859,
+    "beats_state_share": 0.6641,
+    "bias_ft": 0.0,
+    "x80": {
+     "value": 80.0,
+     "lo": 60.0,
+     "hi": 100.0
+    },
+    "x80_state": 140.0,
+    "x80_county": 110.0,
+    "within25ft": 0.3834,
+    "within25ft_county": 0.3405,
+    "within25ft_state": 0.2454,
+    "within50ft": {
+     "value": 0.6779,
+     "lo": 0.5968,
+     "hi": 0.7598
+    },
+    "within50ft_county": 0.5736,
+    "within50ft_state": 0.4816,
+    "within100ft": 0.865,
+    "within100ft_county": 0.7761,
+    "within100ft_state": 0.7331,
+    "within25pct": 0.408,
+    "within50pct": 0.7117,
+    "within50pct_county": 0.6227,
+    "cal_n": 324,
+    "cover50": {
+     "value": 0.5309,
+     "lo": 0.4776,
+     "hi": 0.5804
+    },
+    "cover80": 0.8179
+   }
+  },
+  "by_predicted_depth": {
+   "predicted under 150 ft": {
+    "n": 241,
+    "mae": {
+     "value": 11.0,
+     "lo": 9.0,
+     "hi": 15.0
+    },
+    "mae_state": 52.0,
+    "mae_county": 20.0,
+    "skill_state": 0.7885,
+    "skill_county": {
+     "value": 0.45,
+     "lo": 0.1646,
+     "hi": 0.5965
+    },
+    "beats_county_share": 0.6041,
+    "beats_state_share": 0.8114,
+    "bias_ft": -1.0,
+    "x80": {
+     "value": 30.0,
+     "lo": 22.475,
+     "hi": 36.0
+    },
+    "x80_state": 67.0,
+    "x80_county": 42.0,
+    "within25ft": 0.7751,
+    "within25ft_county": 0.5805,
+    "within25ft_state": 0.1945,
+    "within50ft": {
+     "value": 0.9299,
+     "lo": 0.8872,
+     "hi": 0.9581
+    },
+    "within50ft_county": 0.8521,
+    "within50ft_state": 0.4748,
+    "within100ft": 0.9772,
+    "within100ft_county": 0.9457,
+    "within100ft_state": 0.9802,
+    "within25pct": 0.4878,
+    "within50pct": 0.7217,
+    "within50pct_county": 0.5569,
+    "cal_n": 238,
+    "cover50": {
+     "value": 0.5322,
+     "lo": 0.4753,
+     "hi": 0.5869
+    },
+    "cover80": 0.8318
+   },
+   "predicted 150-400 ft": {
+    "n": 1787,
+    "mae": {
+     "value": 25.0,
+     "lo": 22.0,
+     "hi": 29.0
+    },
+    "mae_state": 44.0,
+    "mae_county": 31.0,
+    "skill_state": 0.4318,
+    "skill_county": {
+     "value": 0.1935,
+     "lo": 0.0983,
+     "hi": 0.25
+    },
+    "beats_county_share": 0.61,
+    "beats_state_share": 0.6941,
+    "bias_ft": -6.5,
+    "x80": {
+     "value": 58.0,
+     "lo": 50.0,
+     "hi": 64.05
+    },
+    "x80_state": 90.0,
+    "x80_county": 77.0,
+    "within25ft": 0.5015,
+    "within25ft_county": 0.4222,
+    "within25ft_state": 0.2881,
+    "within50ft": {
+     "value": 0.7658,
+     "lo": 0.7317,
+     "hi": 0.803
+    },
+    "within50ft_county": 0.6744,
+    "within50ft_state": 0.575,
+    "within100ft": 0.9079,
+    "within100ft_county": 0.8545,
+    "within100ft_state": 0.8175,
+    "within25pct": 0.4798,
+    "within50pct": 0.768,
+    "within50pct_county": 0.6784,
+    "cal_n": 1773,
+    "cover50": {
+     "value": 0.5169,
+     "lo": 0.4883,
+     "hi": 0.5427
+    },
+    "cover80": 0.8023
+   },
+   "predicted 400 ft or more": {
+    "n": 601,
+    "mae": {
+     "value": 46.0,
+     "lo": 35.0,
+     "hi": 56.0
+    },
+    "mae_state": 148.0,
+    "mae_county": 70.0,
+    "skill_state": 0.6892,
+    "skill_county": {
+     "value": 0.3429,
+     "lo": 0.1833,
+     "hi": 0.4253
+    },
+    "beats_county_share": 0.6734,
+    "beats_state_share": 0.8182,
+    "bias_ft": -15.0,
+    "x80": {
+     "value": 117.0,
+     "lo": 93.0,
+     "hi": 134.525
+    },
+    "x80_state": 308.0,
+    "x80_county": 160.0,
+    "within25ft": 0.3144,
+    "within25ft_county": 0.2558,
+    "within25ft_state": 0.1437,
+    "within50ft": {
+     "value": 0.5482,
+     "lo": 0.469,
+     "hi": 0.6338
+    },
+    "within50ft_county": 0.4191,
+    "within50ft_state": 0.2621,
+    "within100ft": 0.7726,
+    "within100ft_county": 0.6363,
+    "within100ft_state": 0.4182,
+    "within25pct": 0.5652,
+    "within50pct": 0.8121,
+    "within50pct_county": 0.7227,
+    "cal_n": 600,
+    "cover50": {
+     "value": 0.4525,
+     "lo": 0.4157,
+     "hi": 0.496
+    },
+    "cover80": 0.7334
+   }
+  },
+  "calibration_by_neighbor_count": {
+   "10-19": {
+    "n": 21,
+    "cover50": 0.3956,
+    "cover80": 0.836
+   },
+   "20-49": {
+    "n": 152,
+    "cover50": 0.5192,
+    "cover80": 0.7465
+   },
+   "50 or more": {
+    "n": 2438,
+    "cover50": 0.5052,
+    "cover80": 0.7933
+   }
+  }
+ },
+ "yield": {
+  "unit": "gpm",
+  "all_with_neighbors": {
+   "n": 2241,
+   "mae": {
+    "value": 10.0,
+    "lo": 10.0,
+    "hi": 12.5
+   },
+   "mae_state": 15.0,
+   "mae_county": 10.0,
+   "skill_state": {
+    "value": 0.3333,
+    "lo": 0.1667,
+    "hi": 0.3333
+   },
+   "skill_county": {
+    "value": 0.0,
+    "lo": -0.1,
+    "hi": 0.1667
+   },
+   "beats_county_share": {
+    "value": 0.5237,
+    "lo": 0.5068,
+    "hi": 0.5411
+   },
+   "beats_state_share": 0.6053,
+   "within_factor2": {
+    "value": 0.7336,
+    "lo": 0.7063,
+    "hi": 0.759
+   },
+   "within_factor2_county": 0.7056,
+   "within_factor2_state": 0.5871,
+   "within_factor1_5": {
+    "value": 0.4851,
+    "lo": 0.4559,
+    "hi": 0.5133
+   },
+   "typical_factor": {
+    "value": 1.5,
+    "lo": 1.5,
+    "hi": 1.5789
+   },
+   "typical_factor_county": 1.5152,
+   "typical_factor_state": 1.8,
+   "skill_factor_county": {
+    "value": 0.0242,
+    "lo": 0.0,
+    "hi": 0.1613
+   },
+   "skill_factor_state": {
+    "value": 0.3102,
+    "lo": 0.2063,
+    "hi": 0.415
+   },
+   "bias_ratio": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0
+   },
+   "cal_n": 2215,
+   "cover50": {
+    "value": 0.5562,
+    "lo": 0.5159,
+    "hi": 0.5969
+   },
+   "cover80": {
+    "value": 0.8034,
+    "lo": 0.7755,
+    "hi": 0.8275
+   }
+  },
+  "estimate_shown": {
+   "n": 2226,
+   "mae": {
+    "value": 10.0,
+    "lo": 10.0,
+    "hi": 12.2075
+   },
+   "mae_state": 15.0,
+   "mae_county": 10.0,
+   "skill_state": {
+    "value": 0.3333,
+    "lo": 0.1667,
+    "hi": 0.3333
+   },
+   "skill_county": {
+    "value": 0.0,
+    "lo": -0.1,
+    "hi": 0.1667
+   },
+   "beats_county_share": {
+    "value": 0.5234,
+    "lo": 0.5064,
+    "hi": 0.5408
+   },
+   "beats_state_share": 0.6056,
+   "within_factor2": {
+    "value": 0.7342,
+    "lo": 0.7076,
+    "hi": 0.7597
+   },
+   "within_factor2_county": 0.7069,
+   "within_factor2_state": 0.588,
+   "within_factor1_5": {
+    "value": 0.4865,
+    "lo": 0.4566,
+    "hi": 0.5146
+   },
+   "typical_factor": {
+    "value": 1.5,
+    "lo": 1.5,
+    "hi": 1.5714
+   },
+   "typical_factor_county": 1.5,
+   "typical_factor_state": 1.8,
+   "skill_factor_county": {
+    "value": 0.0,
+    "lo": 0.0,
+    "hi": 0.157
+   },
+   "skill_factor_state": {
+    "value": 0.3102,
+    "lo": 0.2063,
+    "hi": 0.415
+   },
+   "bias_ratio": {
+    "value": 1.0,
+    "lo": 1.0,
+    "hi": 1.0
+   },
+   "cal_n": 2215,
+   "cover50": {
+    "value": 0.5562,
+    "lo": 0.5159,
+    "hi": 0.5969
+   },
+   "cover80": {
+    "value": 0.8034,
+    "lo": 0.7755,
+    "hi": 0.8275
+   }
+  },
+  "coverage_of_test_wells": {
+   "share_with_10_or_more_reports": 0.9931,
+   "share_with_20_or_more_reports": 0.9828,
+   "share_with_50_or_more_reports": 0.9328,
+   "share_with_no_reports": 0.0005
+  },
+  "by_neighbor_count": {
+   "10-19": {
+    "n": 20,
+    "mae": {
+     "value": 2.5,
+     "lo": 1.0,
+     "hi": 7.0
+    },
+    "mae_state": 11.0,
+    "mae_county": 15.0,
+    "skill_state": 0.7727,
+    "skill_county": {
+     "value": 0.8333,
+     "lo": 0.0,
+     "hi": 0.9683
+    },
+    "beats_county_share": 0.7589,
+    "beats_state_share": 0.7454,
+    "within_factor2": {
+     "value": 0.8797,
+     "lo": 0.7639,
+     "hi": 1.0
+    },
+    "within_factor2_county": 0.4384,
+    "within_factor2_state": 0.6621,
+    "within_factor1_5": 0.6655,
+    "typical_factor": 1.25,
+    "typical_factor_county": 2.1429,
+    "typical_factor_state": 1.6667,
+    "skill_factor_county": 0.7072,
+    "skill_factor_state": 0.5632,
+    "bias_ratio": 1.0714,
+    "cal_n": 13,
+    "cover50": {
+     "value": 0.697,
+     "lo": 0.3555,
+     "hi": 1.0
+    },
+    "cover80": 0.9591
+   },
+   "20-49": {
+    "n": 139,
+    "mae": {
+     "value": 10.0,
+     "lo": 7.5,
+     "hi": 10.0
+    },
+    "mae_state": 15.0,
+    "mae_county": 10.0,
+    "skill_state": 0.3333,
+    "skill_county": {
+     "value": 0.0,
+     "lo": -0.25,
+     "hi": 0.2719
+    },
+    "beats_county_share": 0.5237,
+    "beats_state_share": 0.5928,
+    "within_factor2": {
+     "value": 0.6422,
+     "lo": 0.5576,
+     "hi": 0.7333
+    },
+    "within_factor2_county": 0.6112,
+    "within_factor2_state": 0.5141,
+    "within_factor1_5": 0.3873,
+    "typical_factor": 1.875,
+    "typical_factor_county": 1.875,
+    "typical_factor_state": 2.0,
+    "skill_factor_county": 0.0,
+    "skill_factor_state": 0.0931,
+    "bias_ratio": 1.1538,
+    "cal_n": 137,
+    "cover50": {
+     "value": 0.5327,
+     "lo": 0.4388,
+     "hi": 0.6258
+    },
+    "cover80": 0.7595
+   },
+   "50 or more": {
+    "n": 2067,
+    "mae": {
+     "value": 10.0,
+     "lo": 10.0,
+     "hi": 13.0
+    },
+    "mae_state": 15.0,
+    "mae_county": 10.0,
+    "skill_state": 0.3333,
+    "skill_county": {
+     "value": 0.0,
+     "lo": -0.2,
+     "hi": 0.124
+    },
+    "beats_county_share": 0.5213,
+    "beats_state_share": 0.6051,
+    "within_factor2": {
+     "value": 0.7384,
+     "lo": 0.7117,
+     "hi": 0.7661
+    },
+    "within_factor2_county": 0.715,
+    "within_factor2_state": 0.5917,
+    "within_factor1_5": 0.4907,
+    "typical_factor": 1.5,
+    "typical_factor_county": 1.5,
+    "typical_factor_state": 1.8,
+    "skill_factor_county": 0.0,
+    "skill_factor_state": 0.3102,
+    "bias_ratio": 1.0,
+    "cal_n": 2065,
+    "cover50": {
+     "value": 0.5568,
+     "lo": 0.5121,
+     "hi": 0.5972
+    },
+    "cover80": 0.8051
+   }
+  },
+  "by_region": {
+   "Panhandle / High Plains": {
+    "n": 129,
+    "mae": {
+     "value": 12.0,
+     "lo": 7.5,
+     "hi": 51.0
+    },
+    "mae_state": 11.0,
+    "mae_county": 15.0,
+    "skill_state": -0.0909,
+    "skill_county": {
+     "value": 0.2,
+     "lo": -0.1404,
+     "hi": 0.621
+    },
+    "beats_county_share": 0.5465,
+    "beats_state_share": 0.4922,
+    "within_factor2": {
+     "value": 0.6124,
+     "lo": 0.5287,
+     "hi": 0.705
+    },
+    "within_factor2_county": 0.5581,
+    "within_factor2_state": 0.5891,
+    "within_factor1_5": 0.4496,
+    "typical_factor": 1.6667,
+    "typical_factor_county": 1.9167,
+    "typical_factor_state": 1.6667,
+    "skill_factor_county": 0.2148,
+    "skill_factor_state": 0.0,
+    "bias_ratio": 1.0,
+    "cal_n": 124,
+    "cover50": {
+     "value": 0.3871,
+     "lo": 0.2651,
+     "hi": 0.6799
+    },
+    "cover80": 0.6613
+   },
+   "Hill Country": {
+    "n": 288,
+    "mae": {
+     "value": 9.05,
+     "lo": 7.0,
+     "hi": 10.0
+    },
+    "mae_state": 14.0,
+    "mae_county": 10.0,
+    "skill_state": 0.3536,
+    "skill_county": {
+     "value": 0.095,
+     "lo": -0.3141,
+     "hi": 0.3
+    },
+    "beats_county_share": 0.5417,
+    "beats_state_share": 0.6146,
+    "within_factor2": {
+     "value": 0.6493,
+     "lo": 0.583,
+     "hi": 0.7125
+    },
+    "within_factor2_county": 0.6354,
+    "within_factor2_state": 0.5556,
+    "within_factor1_5": 0.375,
+    "typical_factor": 1.7143,
+    "typical_factor_county": 1.7751,
+    "typical_factor_state": 1.9231,
+    "skill_factor_county": 0.0608,
+    "skill_factor_state": 0.1758,
+    "bias_ratio": 1.0,
+    "cal_n": 286,
+    "cover50": {
+     "value": 0.5699,
+     "lo": 0.5192,
+     "hi": 0.6248
+    },
+    "cover80": 0.8392
+   },
+   "Gulf Coast": {
+    "n": 464,
+    "mae": {
+     "value": 15.0,
+     "lo": 15.0,
+     "hi": 20.0
+    },
+    "mae_state": 25.0,
+    "mae_county": 18.0,
+    "skill_state": 0.4,
+    "skill_county": {
+     "value": 0.1667,
+     "lo": -0.5,
+     "hi": 0.25
+    },
+    "beats_county_share": 0.4925,
+    "beats_state_share": 0.6929,
+    "within_factor2": {
+     "value": 0.7737,
+     "lo": 0.7231,
+     "hi": 0.8198
+    },
+    "within_factor2_county": 0.7565,
+    "within_factor2_state": 0.5151,
+    "within_factor1_5": 0.5388,
+    "typical_factor": 1.4375,
+    "typical_factor_county": 1.4545,
+    "typical_factor_state": 2.0,
+    "skill_factor_county": 0.0315,
+    "skill_factor_state": 0.4764,
+    "bias_ratio": 1.0,
+    "cal_n": 464,
+    "cover50": {
+     "value": 0.5819,
+     "lo": 0.5099,
+     "hi": 0.6513
+    },
+    "cover80": 0.8211
+   },
+   "East Texas": {
+    "n": 451,
+    "mae": {
+     "value": 10.0,
+     "lo": 10.0,
+     "hi": 12.5
+    },
+    "mae_state": 10.0,
+    "mae_county": 11.0,
+    "skill_state": 0.0,
+    "skill_county": {
+     "value": 0.0909,
+     "lo": 0.0,
+     "hi": 0.2857
+    },
+    "beats_county_share": 0.531,
+    "beats_state_share": 0.5399,
+    "within_factor2": {
+     "value": 0.7761,
+     "lo": 0.7249,
+     "hi": 0.8201
+    },
+    "within_factor2_county": 0.7384,
+    "within_factor2_state": 0.6962,
+    "within_factor1_5": 0.5144,
+    "typical_factor": 1.5,
+    "typical_factor_county": 1.5385,
+    "typical_factor_state": 1.6667,
+    "skill_factor_county": 0.0588,
+    "skill_factor_state": 0.2063,
+    "bias_ratio": 1.0,
+    "cal_n": 451,
+    "cover50": {
+     "value": 0.5809,
+     "lo": 0.5311,
+     "hi": 0.6265
+    },
+    "cover80": 0.8293
+   },
+   "West Texas": {
+    "n": 90,
+    "mae": {
+     "value": 10.0,
+     "lo": 5.475,
+     "hi": 11.525
+    },
+    "mae_state": 17.0,
+    "mae_county": 12.0,
+    "skill_state": 0.4118,
+    "skill_county": {
+     "value": 0.1667,
+     "lo": 0.0,
+     "hi": 0.5
+    },
+    "beats_county_share": 0.5889,
+    "beats_state_share": 0.7056,
+    "within_factor2": {
+     "value": 0.6556,
+     "lo": 0.5191,
+     "hi": 0.7705
+    },
+    "within_factor2_county": 0.5889,
+    "within_factor2_state": 0.3889,
+    "within_factor1_5": 0.4333,
+    "typical_factor": 1.6667,
+    "typical_factor_county": 2.0,
+    "typical_factor_state": 2.5,
+    "skill_factor_county": 0.263,
+    "skill_factor_state": 0.4425,
+    "bias_ratio": 1.25,
+    "cal_n": 90,
+    "cover50": {
+     "value": 0.6111,
+     "lo": 0.5289,
+     "hi": 0.7593
+    },
+    "cover80": 0.7778
+   },
+   "South Texas": {
+    "n": 470,
+    "mae": {
+     "value": 15.0,
+     "lo": 12.0,
+     "hi": 20.0
+    },
+    "mae_state": 17.0,
+    "mae_county": 17.0,
+    "skill_state": 0.1176,
+    "skill_county": {
+     "value": 0.1176,
+     "lo": 0.0,
+     "hi": 0.25
+    },
+    "beats_county_share": 0.5309,
+    "beats_state_share": 0.6383,
+    "within_factor2": {
+     "value": 0.7723,
+     "lo": 0.6898,
+     "hi": 0.8393
+    },
+    "within_factor2_county": 0.734,
+    "within_factor2_state": 0.583,
+    "within_factor1_5": 0.517,
+    "typical_factor": 1.5,
+    "typical_factor_county": 1.5,
+    "typical_factor_state": 2.0,
+    "skill_factor_county": 0.0,
+    "skill_factor_state": 0.415,
+    "bias_ratio": 1.0,
+    "cal_n": 468,
+    "cover50": {
+     "value": 0.5876,
+     "lo": 0.5308,
+     "hi": 0.6398
+    },
+    "cover80": 0.8419
+   },
+   "Central / North Texas": {
+    "n": 334,
+    "mae": {
+     "value": 10.0,
+     "lo": 6.0,
+     "hi": 10.0
+    },
+    "mae_state": 10.0,
+    "mae_county": 10.0,
+    "skill_state": 0.0,
+    "skill_county": {
+     "value": 0.0,
+     "lo": -0.1184,
+     "hi": 0.3
+    },
+    "beats_county_share": 0.5254,
+    "beats_state_share": 0.5494,
+    "within_factor2": {
+     "value": 0.7305,
+     "lo": 0.6715,
+     "hi": 0.7861
+    },
+    "within_factor2_county": 0.7096,
+    "within_factor2_state": 0.6467,
+    "within_factor1_5": 0.4671,
+    "typical_factor": 1.5,
+    "typical_factor_county": 1.5,
+    "typical_factor_state": 1.6667,
+    "skill_factor_county": 0.0,
+    "skill_factor_state": 0.2063,
+    "bias_ratio": 1.0,
+    "cal_n": 332,
+    "cover50": {
+     "value": 0.5301,
+     "lo": 0.4466,
+     "hi": 0.6314
+    },
+    "cover80": 0.7801
+   }
+  },
+  "by_predicted_depth": {
+   "predicted under 150 ft": {
+    "n": 209,
+    "mae": {
+     "value": 10.0,
+     "lo": 7.0,
+     "hi": 15.0
+    },
+    "mae_state": 15.0,
+    "mae_county": 11.0,
+    "skill_state": 0.3333,
+    "skill_county": {
+     "value": 0.0909,
+     "lo": -0.25,
+     "hi": 0.3175
+    },
+    "beats_county_share": 0.5498,
+    "beats_state_share": 0.6279,
+    "within_factor2": {
+     "value": 0.6154,
+     "lo": 0.5379,
+     "hi": 0.7028
+    },
+    "within_factor2_county": 0.5371,
+    "within_factor2_state": 0.4215,
+    "within_factor1_5": 0.3662,
+    "typical_factor": 1.875,
+    "typical_factor_county": 2.0,
+    "typical_factor_state": 2.5,
+    "skill_factor_county": 0.0931,
+    "skill_factor_state": 0.314,
+    "bias_ratio": 1.2,
+    "cal_n": 207,
+    "cover50": {
+     "value": 0.5045,
+     "lo": 0.4474,
+     "hi": 0.5852
+    },
+    "cover80": 0.7419
+   },
+   "predicted 150-400 ft": {
+    "n": 1517,
+    "mae": {
+     "value": 10.0,
+     "lo": 10.0,
+     "hi": 15.0
+    },
+    "mae_state": 15.0,
+    "mae_county": 10.0,
+    "skill_state": 0.3333,
+    "skill_county": {
+     "value": 0.0,
+     "lo": -0.2,
+     "hi": 0.1667
+    },
+    "beats_county_share": 0.5299,
+    "beats_state_share": 0.6145,
+    "within_factor2": {
+     "value": 0.752,
+     "lo": 0.7221,
+     "hi": 0.7821
+    },
+    "within_factor2_county": 0.7273,
+    "within_factor2_state": 0.6039,
+    "within_factor1_5": 0.4943,
+    "typical_factor": 1.5,
+    "typical_factor_county": 1.5,
+    "typical_factor_state": 1.8,
+    "skill_factor_county": 0.0,
+    "skill_factor_state": 0.3102,
+    "bias_ratio": 1.0,
+    "cal_n": 1512,
+    "cover50": {
+     "value": 0.5555,
+     "lo": 0.4987,
+     "hi": 0.6031
+    },
+    "cover80": 0.8058
+   },
+   "predicted 400 ft or more": {
+    "n": 500,
+    "mae": {
+     "value": 10.0,
+     "lo": 10.0,
+     "hi": 13.0
+    },
+    "mae_state": 13.0,
+    "mae_county": 10.0,
+    "skill_state": 0.2308,
+    "skill_county": {
+     "value": 0.0,
+     "lo": -0.2762,
+     "hi": 0.2003
+    },
+    "beats_county_share": 0.4859,
+    "beats_state_share": 0.5613,
+    "within_factor2": {
+     "value": 0.7375,
+     "lo": 0.6795,
+     "hi": 0.7892
+    },
+    "within_factor2_county": 0.729,
+    "within_factor2_state": 0.6242,
+    "within_factor1_5": 0.526,
+    "typical_factor": 1.5,
+    "typical_factor_county": 1.5,
+    "typical_factor_state": 1.6667,
+    "skill_factor_county": 0.0,
+    "skill_factor_state": 0.2063,
+    "bias_ratio": 1.0,
+    "cal_n": 496,
+    "cover50": {
+     "value": 0.5871,
+     "lo": 0.5159,
+     "hi": 0.6542
+    },
+    "cover80": 0.8286
+   }
+  },
+  "calibration_by_neighbor_count": {
+   "20-49": {
+    "n": 137,
+    "cover50": 0.5327,
+    "cover80": 0.7595
+   },
+   "50 or more": {
+    "n": 2065,
+    "cover50": 0.5568,
+    "cover80": 0.8051
+   }
+  }
+ },
+ "dry_hole": {
+  "n": 3965,
+  "predicted_mean": {
+   "value": 0.0191,
+   "lo": 0.014,
+   "hi": 0.0251
+  },
+  "actual": {
+   "value": 0.0183,
+   "lo": 0.0123,
+   "hi": 0.0233
+  },
+  "brier_skill_vs_constant_actual_rate": {
+   "value": 0.0349,
+   "lo": -0.0252,
+   "hi": 0.0805
+  },
+  "actual_in_highest_predicted_quartile": {
+   "value": 0.0492,
+   "lo": 0.0306,
+   "hi": 0.0646
+  },
+  "actual_in_lowest_predicted_quartile": {
+   "value": 0.0061,
+   "lo": 0.0013,
+   "hi": 0.0115
+  },
+  "by_predicted_rate": {
+   "0% to 3%": {
+    "n": 3383,
+    "predicted_mean": 0.0055,
+    "actual": 0.0091
+   },
+   "3% to 6%": {
+    "n": 209,
+    "predicted_mean": 0.0416,
+    "actual": 0.0386
+   },
+   "6% to 10%": {
+    "n": 171,
+    "predicted_mean": 0.0766,
+    "actual": 0.0538
+   },
+   "10% to 20%": {
+    "n": 133,
+    "predicted_mean": 0.1412,
+    "actual": 0.0802
+   },
+   "20% to 100%": {
+    "n": 69,
+    "predicted_mean": 0.2581,
+    "actual": 0.2179
+   }
+  }
+ },
+ "aquifer": {
+  "n_wells": 2996,
+  "inference_made_share": 0.974,
+  "n_made": 2918,
+  "recorded_in_inferred_share": 0.9342,
+  "top_ranked_correct_share": 0.8931,
+  "avg_aquifers_named": 1.14,
+  "naive_most_common_aquifer_share": 0.8979,
+  "naive_ci": [
+   0.8865,
+   0.9092
+  ],
+  "recorded_in_inferred_ci": [
+   0.9248,
+   0.9424
+  ],
+  "top_ranked_correct_ci": [
+   0.8816,
+   0.904
+  ],
+  "by_region": {
+   "Panhandle / High Plains": {
+    "n_wells": 428,
+    "inference_made_share": 0.9977,
+    "n_made": 427,
+    "recorded_in_inferred_share": 0.9204,
+    "top_ranked_correct_share": 0.8923,
+    "avg_aquifers_named": 1.1,
+    "naive_most_common_aquifer_share": 0.8949,
+    "naive_ci": [
+     0.8645,
+     0.9229
+    ],
+    "recorded_in_inferred_ci": [
+     0.8923,
+     0.9438
+    ],
+    "top_ranked_correct_ci": [
+     0.8595,
+     0.9204
+    ]
+   },
+   "Hill Country": {
+    "n_wells": 428,
+    "inference_made_share": 0.9977,
+    "n_made": 427,
+    "recorded_in_inferred_share": 0.9578,
+    "top_ranked_correct_share": 0.918,
+    "avg_aquifers_named": 1.2,
+    "naive_most_common_aquifer_share": 0.9136,
+    "naive_ci": [
+     0.8843,
+     0.9393
+    ],
+    "recorded_in_inferred_ci": [
+     0.9415,
+     0.9766
+    ],
+    "top_ranked_correct_ci": [
+     0.8946,
+     0.9438
+    ]
+   },
+   "Gulf Coast": {
+    "n_wells": 428,
+    "inference_made_share": 0.986,
+    "n_made": 422,
+    "recorded_in_inferred_share": 0.9953,
+    "top_ranked_correct_share": 0.9953,
+    "avg_aquifers_named": 1.0,
+    "naive_most_common_aquifer_share": 0.9953,
+    "naive_ci": [
+     0.9883,
+     1.0
+    ],
+    "recorded_in_inferred_ci": [
+     0.9882,
+     1.0
+    ],
+    "top_ranked_correct_ci": [
+     0.9882,
+     1.0
+    ]
+   },
+   "East Texas": {
+    "n_wells": 428,
+    "inference_made_share": 0.993,
+    "n_made": 425,
+    "recorded_in_inferred_share": 0.8941,
+    "top_ranked_correct_share": 0.7953,
+    "avg_aquifers_named": 1.27,
+    "naive_most_common_aquifer_share": 0.8271,
+    "naive_ci": [
+     0.7944,
+     0.8598
+    ],
+    "recorded_in_inferred_ci": [
+     0.8659,
+     0.92
+    ],
+    "top_ranked_correct_ci": [
+     0.7611,
+     0.8342
+    ]
+   },
+   "West Texas": {
+    "n_wells": 428,
+    "inference_made_share": 0.8902,
+    "n_made": 381,
+    "recorded_in_inferred_share": 0.9081,
+    "top_ranked_correct_share": 0.8556,
+    "avg_aquifers_named": 1.16,
+    "naive_most_common_aquifer_share": 0.8481,
+    "naive_ci": [
+     0.8119,
+     0.8821
+    ],
+    "recorded_in_inferred_ci": [
+     0.8793,
+     0.9344
+    ],
+    "top_ranked_correct_ci": [
+     0.8215,
+     0.8898
+    ]
+   },
+   "South Texas": {
+    "n_wells": 428,
+    "inference_made_share": 0.9766,
+    "n_made": 418,
+    "recorded_in_inferred_share": 0.9115,
+    "top_ranked_correct_share": 0.878,
+    "avg_aquifers_named": 1.11,
+    "naive_most_common_aquifer_share": 0.9182,
+    "naive_ci": [
+     0.8902,
+     0.9452
+    ],
+    "recorded_in_inferred_ci": [
+     0.8828,
+     0.9378
+    ],
+    "top_ranked_correct_ci": [
+     0.8432,
+     0.9067
+    ]
+   },
+   "Central / North Texas": {
+    "n_wells": 428,
+    "inference_made_share": 0.9766,
+    "n_made": 418,
+    "recorded_in_inferred_share": 0.9498,
+    "top_ranked_correct_share": 0.9139,
+    "avg_aquifers_named": 1.12,
+    "naive_most_common_aquifer_share": 0.8879,
+    "naive_ci": [
+     0.8539,
+     0.9182
+    ],
+    "recorded_in_inferred_ci": [
+     0.9282,
+     0.9713
+    ],
+    "top_ranked_correct_ci": [
+     0.8863,
+     0.9402
+    ]
+   }
+  },
+  "layered_areas": {
+   "n_wells": 457,
+   "inference_made_share": 0.965,
+   "n_made": 441,
+   "recorded_in_inferred_share": 0.8503,
+   "top_ranked_correct_share": 0.6145,
+   "avg_aquifers_named": 1.76,
+   "naive_most_common_aquifer_share": 0.6105,
+   "naive_ci": [
+    0.5667,
+    0.6499
+   ],
+   "recorded_in_inferred_ci": [
+    0.8151,
+    0.8844
+   ],
+   "top_ranked_correct_ci": [
+    0.5737,
+    0.6588
+   ]
+  },
+  "single_aquifer_areas": {
+   "n_wells": 2539,
+   "inference_made_share": 0.9756,
+   "n_made": 2477,
+   "recorded_in_inferred_share": 0.9491,
+   "top_ranked_correct_share": 0.9427,
+   "avg_aquifers_named": 1.03,
+   "naive_most_common_aquifer_share": 0.9496,
+   "naive_ci": [
+    0.9409,
+    0.9579
+   ],
+   "recorded_in_inferred_ci": [
+    0.9396,
+    0.9576
+   ],
+   "top_ranked_correct_ci": [
+    0.9342,
+    0.9512
+   ]
+  }
+ },
+ "robustness": {
+  "2025-12-31": {
+   "meta": {
+    "cutoff": "2025-12-31",
+    "seed": 7,
+    "sample_requested": 4000,
+    "sample_size": 3997,
+    "training_wells": 406040,
+    "test_pool_wells": 13772,
+    "radius_mi": 5,
+    "min_reports_for_estimate": 10,
+    "limited_data_below": 20,
+    "bootstrap_reps": 500,
+    "bootstrap": "county-cluster, within region",
+    "data_last_completion_date": "2026-12-04",
+    "test_wells_by_region": {
+     "Central / North Texas": 571,
+     "Gulf Coast": 571,
+     "Panhandle / High Plains": 571,
+     "West Texas": 571,
+     "Hill Country": 571,
+     "East Texas": 571,
+     "South Texas": 571
+    },
+    "test_pool_by_region": {
+     "Central / North Texas": 3482,
+     "Gulf Coast": 2450,
+     "Panhandle / High Plains": 2193,
+     "West Texas": 1942,
+     "Hill Country": 1496,
+     "East Texas": 1329,
+     "South Texas": 880
+    },
+    "run_date": "2026-12-10",
+    "seconds": 9
+   },
+   "depth": {
+    "unit": "ft",
+    "all_with_neighbors": {
+     "n": 3996,
+     "mae": {
+      "value": 40.0,
+      "lo": 34.475,
+      "hi": 44.0
+     },
+     "mae_state": 95.0,
+     "mae_county": 59.0,
+     "skill_state": {
+      "value": 0.5789,
+      "lo": 0.55,
+      "hi": 0.6522
+     },
+     "skill_county": {
+      "value": 0.322,
+      "lo": 0.2353,
+      "hi": 0.384
+     },
+     "beats_county_share": {
+      "value": 0.6248,
+      "lo": 0.5954,
+      "hi": 0.6535
+     },
+     "beats_state_share": 0.7401,
+     "bias_ft": {
+      "value": -8.0,
+      "lo": -10.0,
+      "hi": -5.0
+     },
+     "x80": {
+      "value": 103.0,
+      "lo": 94.475,
+      "hi": 120.0
+     },
+     "x80_state": 188.0,
+     "x80_county": 146.0,
+     "within25ft": {
+      "value": 0.3914,
+      "lo": 0.3548,
+      "hi": 0.4268
+     },
+     "within25ft_county": 0.2722,
+     "within25ft_state": 0.131,
+     "within50ft": {
+      "value": 0.5908,
+      "lo": 0.5447,
+      "hi": 0.6315
+     },
+     "within50ft_county": 0.4755,
+     "within50ft_state": 0.2749,
+     "within100ft": {
+      "value": 0.7975,
+      "lo": 0.7625,
+      "hi": 0.8245
+     },
+     "within100ft_county": 0.7027,
+     "within100ft_state": 0.5147,
+     "within25pct": {
+      "value": 0.663,
+      "lo": 0.628,
+      "hi": 0.6927
+     },
+     "within50pct": {
+      "value": 0.8823,
+      "lo": 0.863,
+      "hi": 0.9
+     },
+     "within50pct_county": 0.8218,
+     "cal_n": 3970,
+     "cover50": {
+      "value": 0.5669,
+      "lo": 0.5431,
+      "hi": 0.5866
+     },
+     "cover80": {
+      "value": 0.835,
+      "lo": 0.8183,
+      "hi": 0.8485
+     }
+    },
+    "estimate_shown": {
+     "n": 3970,
+     "mae": {
+      "value": 40.0,
+      "lo": 34.0,
+      "hi": 44.0
+     },
+     "mae_state": 95.0,
+     "mae_county": 59.0,
+     "skill_state": {
+      "value": 0.5789,
+      "lo": 0.55,
+      "hi": 0.6522
+     },
+     "skill_county": {
+      "value": 0.322,
+      "lo": 0.2292,
+      "hi": 0.384
+     },
+     "beats_county_share": {
+      "value": 0.6245,
+      "lo": 0.5955,
+      "hi": 0.6533
+     },
+     "beats_state_share": 0.739,
+     "bias_ft": {
+      "value": -8.0,
+      "lo": -10.0,
+      "hi": -5.0
+     },
+     "x80": {
+      "value": 102.5,
+      "lo": 93.7125,
+      "hi": 120.0
+     },
+     "x80_state": 186.0,
+     "x80_county": 145.0,
+     "within25ft": {
+      "value": 0.3921,
+      "lo": 0.3554,
+      "hi": 0.4272
+     },
+     "within25ft_county": 0.2726,
+     "within25ft_state": 0.1317,
+     "within50ft": {
+      "value": 0.5913,
+      "lo": 0.5457,
+      "hi": 0.6322
+     },
+     "within50ft_county": 0.4758,
+     "within50ft_state": 0.2763,
+     "within100ft": {
+      "value": 0.7978,
+      "lo": 0.7625,
+      "hi": 0.8248
+     },
+     "within100ft_county": 0.7041,
+     "within100ft_state": 0.5172,
+     "within25pct": {
+      "value": 0.6632,
+      "lo": 0.6282,
+      "hi": 0.6934
+     },
+     "within50pct": {
+      "value": 0.8826,
+      "lo": 0.8632,
+      "hi": 0.9003
+     },
+     "within50pct_county": 0.8229,
+     "cal_n": 3970,
+     "cover50": {
+      "value": 0.5669,
+      "lo": 0.5431,
+      "hi": 0.5866
+     },
+     "cover80": {
+      "value": 0.835,
+      "lo": 0.8183,
+      "hi": 0.8485
+     }
+    },
+    "coverage_of_test_wells": {
+     "share_with_10_or_more_reports": 0.9942,
+     "share_with_20_or_more_reports": 0.9814,
+     "share_with_50_or_more_reports": 0.9281,
+     "share_with_no_reports": 0.0002
+    },
+    "by_neighbor_count": {
+     "under 10": {
+      "n": 26,
+      "mae": {
+       "value": 46.0,
+       "lo": 17.3625,
+       "hi": 85.0
+      },
+      "mae_state": 160.0,
+      "mae_county": 117.0,
+      "skill_state": 0.7125,
+      "skill_county": {
+       "value": 0.6068,
+       "lo": -0.5175,
+       "hi": 0.9004
+      },
+      "beats_county_share": 0.6719,
+      "beats_state_share": 0.9397,
+      "bias_ft": -10.0,
+      "x80": {
+       "value": 150.0,
+       "lo": 60.0,
+       "hi": 378.5
+      },
+      "x80_state": 355.0,
+      "x80_county": 486.0,
+      "within25ft": 0.2739,
+      "within25ft_county": 0.2033,
+      "within25ft_state": 0.0201,
+      "within50ft": {
+       "value": 0.5029,
+       "lo": 0.2821,
+       "hi": 0.7207
+      },
+      "within50ft_county": 0.4133,
+      "within50ft_state": 0.0201,
+      "within100ft": 0.7464,
+      "within100ft_county": 0.4576,
+      "within100ft_state": 0.0705,
+      "within25pct": 0.6312,
+      "within50pct": 0.8401,
+      "within50pct_county": 0.6308
+     },
+     "10-19": {
+      "n": 49,
+      "mae": {
+       "value": 45.0,
+       "lo": 25.0,
+       "hi": 71.3125
+      },
+      "mae_state": 165.0,
+      "mae_county": 89.0,
+      "skill_state": 0.7273,
+      "skill_county": {
+       "value": 0.4944,
+       "lo": 0.0935,
+       "hi": 0.7797
+      },
+      "beats_county_share": 0.6406,
+      "beats_state_share": 0.8349,
+      "bias_ft": -12.0,
+      "x80": {
+       "value": 110.0,
+       "lo": 77.5,
+       "hi": 223.0
+      },
+      "x80_state": 255.0,
+      "x80_county": 230.0,
+      "within25ft": 0.3699,
+      "within25ft_county": 0.1689,
+      "within25ft_state": 0.0346,
+      "within50ft": {
+       "value": 0.541,
+       "lo": 0.3805,
+       "hi": 0.7167
+      },
+      "within50ft_county": 0.2914,
+      "within50ft_state": 0.0589,
+      "within100ft": 0.7803,
+      "within100ft_county": 0.534,
+      "within100ft_state": 0.2662,
+      "within25pct": 0.5422,
+      "within50pct": 0.7939,
+      "within50pct_county": 0.6878,
+      "cal_n": 49,
+      "cover50": {
+       "value": 0.4716,
+       "lo": 0.3238,
+       "hi": 0.6091
+      },
+      "cover80": 0.6548
+     },
+     "20-49": {
+      "n": 235,
+      "mae": {
+       "value": 49.0,
+       "lo": 40.0,
+       "hi": 60.0
+      },
+      "mae_state": 110.0,
+      "mae_county": 70.0,
+      "skill_state": 0.5545,
+      "skill_county": {
+       "value": 0.3,
+       "lo": 0.0833,
+       "hi": 0.4634
+      },
+      "beats_county_share": 0.6356,
+      "beats_state_share": 0.7014,
+      "bias_ft": -15.0,
+      "x80": {
+       "value": 116.0,
+       "lo": 93.0,
+       "hi": 152.0
+      },
+      "x80_state": 195.0,
+      "x80_county": 171.0,
+      "within25ft": 0.3074,
+      "within25ft_county": 0.2366,
+      "within25ft_state": 0.0996,
+      "within50ft": {
+       "value": 0.516,
+       "lo": 0.441,
+       "hi": 0.596
+      },
+      "within50ft_county": 0.399,
+      "within50ft_state": 0.22,
+      "within100ft": 0.7769,
+      "within100ft_county": 0.6072,
+      "within100ft_state": 0.4684,
+      "within25pct": 0.5819,
+      "within50pct": 0.8437,
+      "within50pct_county": 0.7378,
+      "cal_n": 235,
+      "cover50": {
+       "value": 0.4903,
+       "lo": 0.4181,
+       "hi": 0.5746
+      },
+      "cover80": 0.7507
+     },
+     "50 or more": {
+      "n": 3686,
+      "mae": {
+       "value": 39.0,
+       "lo": 32.475,
+       "hi": 43.0
+      },
+      "mae_state": 95.0,
+      "mae_county": 55.0,
+      "skill_state": 0.5895,
+      "skill_county": {
+       "value": 0.2909,
+       "lo": 0.22,
+       "hi": 0.3848
+      },
+      "beats_county_share": 0.6237,
+      "beats_state_share": 0.7399,
+      "bias_ft": -7.0,
+      "x80": {
+       "value": 102.0,
+       "lo": 91.475,
+       "hi": 120.0
+      },
+      "x80_state": 185.0,
+      "x80_county": 140.0,
+      "within25ft": 0.3972,
+      "within25ft_county": 0.2761,
+      "within25ft_state": 0.1348,
+      "within50ft": {
+       "value": 0.5964,
+       "lo": 0.5523,
+       "hi": 0.638
+      },
+      "within50ft_county": 0.4828,
+      "within50ft_state": 0.2825,
+      "within100ft": 0.7992,
+      "within100ft_county": 0.712,
+      "within100ft_state": 0.5235,
+      "within25pct": 0.6695,
+      "within50pct": 0.886,
+      "within50pct_county": 0.8296,
+      "cal_n": 3686,
+      "cover50": {
+       "value": 0.5726,
+       "lo": 0.5463,
+       "hi": 0.5928
+      },
+      "cover80": 0.8423
+     }
+    },
+    "by_region": {
+     "Panhandle / High Plains": {
+      "n": 569,
+      "mae": {
+       "value": 30.0,
+       "lo": 25.0,
+       "hi": 39.0
+      },
+      "mae_state": 85.0,
+      "mae_county": 43.5,
+      "skill_state": 0.6471,
+      "skill_county": {
+       "value": 0.3103,
+       "lo": 0.1667,
+       "hi": 0.3956
+      },
+      "beats_county_share": 0.6248,
+      "beats_state_share": 0.8084,
+      "bias_ft": -8.0,
+      "x80": {
+       "value": 76.0,
+       "lo": 46.7375,
+       "hi": 117.625
+      },
+      "x80_state": 183.0,
+      "x80_county": 116.5,
+      "within25ft": 0.4464,
+      "within25ft_county": 0.3146,
+      "within25ft_state": 0.1248,
+      "within50ft": {
+       "value": 0.7188,
+       "lo": 0.6092,
+       "hi": 0.8224
+      },
+      "within50ft_county": 0.58,
+      "within50ft_state": 0.2865,
+      "within100ft": 0.8612,
+      "within100ft_county": 0.7768,
+      "within100ft_state": 0.5571,
+      "within25pct": 0.7645,
+      "within50pct": 0.9367,
+      "within50pct_county": 0.891,
+      "cal_n": 569,
+      "cover50": {
+       "value": 0.4833,
+       "lo": 0.4346,
+       "hi": 0.5328
+      },
+      "cover80": 0.7663
+     },
+     "Hill Country": {
+      "n": 571,
+      "mae": {
+       "value": 65.0,
+       "lo": 60.0,
+       "hi": 80.0
+      },
+      "mae_state": 155.0,
+      "mae_county": 100.0,
+      "skill_state": 0.5806,
+      "skill_county": {
+       "value": 0.35,
+       "lo": 0.1875,
+       "hi": 0.4286
+      },
+      "beats_county_share": 0.6734,
+      "beats_state_share": 0.7452,
+      "bias_ft": -20.0,
+      "x80": {
+       "value": 180.0,
+       "lo": 142.1375,
+       "hi": 210.0
+      },
+      "x80_state": 315.0,
+      "x80_county": 248.0,
+      "within25ft": 0.2452,
+      "within25ft_county": 0.1506,
+      "within25ft_state": 0.063,
+      "within50ft": {
+       "value": 0.4098,
+       "lo": 0.3632,
+       "hi": 0.4553
+      },
+      "within50ft_county": 0.2872,
+      "within50ft_state": 0.1471,
+      "within100ft": 0.6515,
+      "within100ft_county": 0.5096,
+      "within100ft_state": 0.3573,
+      "within25pct": 0.5534,
+      "within50pct": 0.8301,
+      "within50pct_county": 0.7233,
+      "cal_n": 571,
+      "cover50": {
+       "value": 0.5657,
+       "lo": 0.5233,
+       "hi": 0.6065
+      },
+      "cover80": 0.8126
+     },
+     "Gulf Coast": {
+      "n": 571,
+      "mae": {
+       "value": 48.0,
+       "lo": 32.475,
+       "hi": 60.0
+      },
+      "mae_state": 70.0,
+      "mae_county": 58.0,
+      "skill_state": 0.3143,
+      "skill_county": {
+       "value": 0.1724,
+       "lo": 0.0775,
+       "hi": 0.287
+      },
+      "beats_county_share": 0.5911,
+      "beats_state_share": 0.6427,
+      "bias_ft": -5.0,
+      "x80": {
+       "value": 120.0,
+       "lo": 88.475,
+       "hi": 146.05
+      },
+      "x80_state": 150.0,
+      "x80_county": 139.0,
+      "within25ft": 0.3292,
+      "within25ft_county": 0.2557,
+      "within25ft_state": 0.1699,
+      "within50ft": {
+       "value": 0.5289,
+       "lo": 0.4406,
+       "hi": 0.6268
+      },
+      "within50ft_county": 0.4711,
+      "within50ft_state": 0.3643,
+      "within100ft": 0.7566,
+      "within100ft_county": 0.7005,
+      "within100ft_state": 0.6462,
+      "within25pct": 0.5937,
+      "within50pct": 0.8546,
+      "within50pct_county": 0.8179,
+      "cal_n": 571,
+      "cover50": {
+       "value": 0.5079,
+       "lo": 0.4426,
+       "hi": 0.5601
+      },
+      "cover80": 0.8039
+     },
+     "East Texas": {
+      "n": 570,
+      "mae": {
+       "value": 60.0,
+       "lo": 50.0,
+       "hi": 75.0
+      },
+      "mae_state": 119.0,
+      "mae_county": 70.0,
+      "skill_state": 0.4958,
+      "skill_county": {
+       "value": 0.1429,
+       "lo": 0.0,
+       "hi": 0.2551
+      },
+      "beats_county_share": 0.5447,
+      "beats_state_share": 0.6825,
+      "bias_ft": -12.0,
+      "x80": {
+       "value": 140.0,
+       "lo": 110.0,
+       "hi": 185.0
+      },
+      "x80_state": 225.0,
+      "x80_county": 163.0,
+      "within25ft": 0.2754,
+      "within25ft_county": 0.2018,
+      "within25ft_state": 0.1474,
+      "within50ft": {
+       "value": 0.4316,
+       "lo": 0.3649,
+       "hi": 0.505
+      },
+      "within50ft_county": 0.4018,
+      "within50ft_state": 0.2491,
+      "within100ft": 0.6982,
+      "within100ft_county": 0.6456,
+      "within100ft_state": 0.4351,
+      "within25pct": 0.6105,
+      "within50pct": 0.814,
+      "within50pct_county": 0.8018,
+      "cal_n": 570,
+      "cover50": {
+       "value": 0.6018,
+       "lo": 0.5583,
+       "hi": 0.6488
+      },
+      "cover80": 0.8632
+     },
+     "West Texas": {
+      "n": 563,
+      "mae": {
+       "value": 20.0,
+       "lo": 18.0,
+       "hi": 20.0
+      },
+      "mae_state": 90.0,
+      "mae_county": 32.0,
+      "skill_state": 0.7778,
+      "skill_county": {
+       "value": 0.375,
+       "lo": 0.0226,
+       "hi": 0.5489
+      },
+      "beats_county_share": 0.651,
+      "beats_state_share": 0.8561,
+      "bias_ft": -3.0,
+      "x80": {
+       "value": 45.0,
+       "lo": 40.0,
+       "hi": 60.0
+      },
+      "x80_state": 145.0,
+      "x80_county": 80.0,
+      "within25ft": 0.6377,
+      "within25ft_county": 0.4298,
+      "within25ft_state": 0.1439,
+      "within50ft": {
+       "value": 0.8455,
+       "lo": 0.7614,
+       "hi": 0.8864
+      },
+      "within50ft_county": 0.6856,
+      "within50ft_state": 0.2789,
+      "within100ft": 0.9556,
+      "within100ft_county": 0.9041,
+      "within100ft_state": 0.5471,
+      "within25pct": 0.7762,
+      "within50pct": 0.9467,
+      "within50pct_county": 0.8952,
+      "cal_n": 563,
+      "cover50": {
+       "value": 0.5755,
+       "lo": 0.5439,
+       "hi": 0.641
+      },
+      "cover80": 0.8544
+     },
+     "South Texas": {
+      "n": 559,
+      "mae": {
+       "value": 56.5,
+       "lo": 40.0,
+       "hi": 63.5
+      },
+      "mae_state": 115.0,
+      "mae_county": 76.0,
+      "skill_state": 0.5087,
+      "skill_county": {
+       "value": 0.2566,
+       "lo": 0.1167,
+       "hi": 0.4526
+      },
+      "beats_county_share": 0.6458,
+      "beats_state_share": 0.7487,
+      "bias_ft": -5.0,
+      "x80": {
+       "value": 130.0,
+       "lo": 105.0,
+       "hi": 187.0
+      },
+      "x80_state": 235.0,
+      "x80_county": 180.0,
+      "within25ft": 0.3095,
+      "within25ft_county": 0.1825,
+      "within25ft_state": 0.1127,
+      "within50ft": {
+       "value": 0.4794,
+       "lo": 0.4133,
+       "hi": 0.5385
+      },
+      "within50ft_county": 0.3614,
+      "within50ft_state": 0.195,
+      "within100ft": 0.7352,
+      "within100ft_county": 0.6494,
+      "within100ft_state": 0.4597,
+      "within25pct": 0.6458,
+      "within50pct": 0.8676,
+      "within50pct_county": 0.7907,
+      "cal_n": 559,
+      "cover50": {
+       "value": 0.5671,
+       "lo": 0.5138,
+       "hi": 0.6256
+      },
+      "cover80": 0.8479
+     },
+     "Central / North Texas": {
+      "n": 567,
+      "mae": {
+       "value": 40.0,
+       "lo": 35.0,
+       "hi": 50.0
+      },
+      "mae_state": 105.0,
+      "mae_county": 60.0,
+      "skill_state": 0.619,
+      "skill_county": {
+       "value": 0.3333,
+       "lo": 0.2649,
+       "hi": 0.496
+      },
+      "beats_county_share": 0.6376,
+      "beats_state_share": 0.7152,
+      "bias_ft": -9.0,
+      "x80": {
+       "value": 100.0,
+       "lo": 86.9,
+       "hi": 120.2625
+      },
+      "x80_state": 185.0,
+      "x80_county": 160.0,
+      "within25ft": 0.3951,
+      "within25ft_county": 0.2734,
+      "within25ft_state": 0.1305,
+      "within50ft": {
+       "value": 0.582,
+       "lo": 0.514,
+       "hi": 0.6431
+      },
+      "within50ft_county": 0.4356,
+      "within50ft_state": 0.2928,
+      "within100ft": 0.8166,
+      "within100ft_county": 0.6702,
+      "within100ft_state": 0.4991,
+      "within25pct": 0.6578,
+      "within50pct": 0.8854,
+      "within50pct_county": 0.8025,
+      "cal_n": 567,
+      "cover50": {
+       "value": 0.6437,
+       "lo": 0.5998,
+       "hi": 0.6887
+      },
+      "cover80": 0.8854
+     }
+    },
+    "by_predicted_depth": {
+     "predicted under 150 ft": {
+      "n": 529,
+      "mae": {
+       "value": 22.0,
+       "lo": 20.0,
+       "hi": 28.0
+      },
+      "mae_state": 140.0,
+      "mae_county": 31.0,
+      "skill_state": 0.8429,
+      "skill_county": {
+       "value": 0.2903,
+       "lo": 0.1667,
+       "hi": 0.4444
+      },
+      "beats_county_share": 0.581,
+      "beats_state_share": 0.8608,
+      "bias_ft": -5.0,
+      "x80": {
+       "value": 50.0,
+       "lo": 42.0,
+       "hi": 65.0
+      },
+      "x80_state": 171.0,
+      "x80_county": 80.0,
+      "within25ft": 0.5598,
+      "within25ft_county": 0.4296,
+      "within25ft_state": 0.0205,
+      "within50ft": {
+       "value": 0.8018,
+       "lo": 0.7385,
+       "hi": 0.8556
+      },
+      "within50ft_county": 0.6752,
+      "within50ft_state": 0.0746,
+      "within100ft": 0.9205,
+      "within100ft_county": 0.8562,
+      "within100ft_state": 0.2461,
+      "within25pct": 0.5769,
+      "within50pct": 0.842,
+      "within50pct_county": 0.7353,
+      "cal_n": 529,
+      "cover50": {
+       "value": 0.5384,
+       "lo": 0.4871,
+       "hi": 0.5872
+      },
+      "cover80": 0.7846
+     },
+     "predicted 150-400 ft": {
+      "n": 2661,
+      "mae": {
+       "value": 40.0,
+       "lo": 33.0,
+       "hi": 45.525
+      },
+      "mae_state": 65.0,
+      "mae_county": 58.0,
+      "skill_state": 0.3846,
+      "skill_county": {
+       "value": 0.3103,
+       "lo": 0.2333,
+       "hi": 0.3819
+      },
+      "beats_county_share": 0.6241,
+      "beats_state_share": 0.6797,
+      "bias_ft": -6.0,
+      "x80": {
+       "value": 100.0,
+       "lo": 86.1875,
+       "hi": 110.0
+      },
+      "x80_state": 135.0,
+      "x80_county": 135.0,
+      "within25ft": 0.3869,
+      "within25ft_county": 0.2664,
+      "within25ft_state": 0.1857,
+      "within50ft": {
+       "value": 0.5847,
+       "lo": 0.5343,
+       "hi": 0.6357
+      },
+      "within50ft_county": 0.4741,
+      "within50ft_state": 0.3809,
+      "within100ft": 0.8136,
+      "within100ft_county": 0.7272,
+      "within100ft_state": 0.681,
+      "within25pct": 0.6734,
+      "within50pct": 0.8916,
+      "within50pct_county": 0.8343,
+      "cal_n": 2661,
+      "cover50": {
+       "value": 0.5692,
+       "lo": 0.5366,
+       "hi": 0.598
+      },
+      "cover80": 0.8466
+     },
+     "predicted 400 ft or more": {
+      "n": 780,
+      "mae": {
+       "value": 65.0,
+       "lo": 54.7375,
+       "hi": 80.0
+      },
+      "mae_state": 255.0,
+      "mae_county": 110.0,
+      "skill_state": 0.7451,
+      "skill_county": {
+       "value": 0.4091,
+       "lo": 0.2902,
+       "hi": 0.5109
+      },
+      "beats_county_share": 0.6643,
+      "beats_state_share": 0.8725,
+      "bias_ft": -16.0,
+      "x80": {
+       "value": 190.0,
+       "lo": 157.0,
+       "hi": 220.0
+      },
+      "x80_state": 395.0,
+      "x80_county": 265.0,
+      "within25ft": 0.2663,
+      "within25ft_county": 0.1604,
+      "within25ft_state": 0.0101,
+      "within50ft": {
+       "value": 0.4345,
+       "lo": 0.38,
+       "hi": 0.4867
+      },
+      "within50ft_county": 0.3085,
+      "within50ft_state": 0.0299,
+      "within100ft": 0.6266,
+      "within100ft_county": 0.4777,
+      "within100ft_state": 0.0919,
+      "within25pct": 0.6973,
+      "within50pct": 0.8816,
+      "within50pct_county": 0.8531,
+      "cal_n": 780,
+      "cover50": {
+       "value": 0.5823,
+       "lo": 0.5468,
+       "hi": 0.6183
+      },
+      "cover80": 0.8319
+     }
+    },
+    "calibration_by_neighbor_count": {
+     "10-19": {
+      "n": 49,
+      "cover50": 0.4716,
+      "cover80": 0.6548
+     },
+     "20-49": {
+      "n": 235,
+      "cover50": 0.4903,
+      "cover80": 0.7507
+     },
+     "50 or more": {
+      "n": 3686,
+      "cover50": 0.5726,
+      "cover80": 0.8423
+     }
+    }
+   },
+   "level": {
+    "unit": "ft",
+    "all_with_neighbors": {
+     "n": 2696,
+     "mae": {
+      "value": 25.0,
+      "lo": 22.7375,
+      "hi": 28.0
+     },
+     "mae_state": 50.0,
+     "mae_county": 35.0,
+     "skill_state": {
+      "value": 0.5,
+      "lo": 0.4444,
+      "hi": 0.5636
+     },
+     "skill_county": {
+      "value": 0.2857,
+      "lo": 0.2377,
+      "hi": 0.3333
+     },
+     "beats_county_share": {
+      "value": 0.6562,
+      "lo": 0.6342,
+      "hi": 0.6781
+     },
+     "beats_state_share": 0.7263,
+     "bias_ft": {
+      "value": -6.0,
+      "lo": -9.0,
+      "hi": -4.2375
+     },
+     "x80": {
+      "value": 66.0,
+      "lo": 59.0,
+      "hi": 75.0
+     },
+     "x80_state": 130.0,
+     "x80_county": 93.0,
+     "within25ft": {
+      "value": 0.5057,
+      "lo": 0.4684,
+      "hi": 0.5416
+     },
+     "within25ft_county": 0.389,
+     "within25ft_state": 0.2574,
+     "within50ft": {
+      "value": 0.7343,
+      "lo": 0.7003,
+      "hi": 0.7671
+     },
+     "within50ft_county": 0.6324,
+     "within50ft_state": 0.5066,
+     "within100ft": {
+      "value": 0.8841,
+      "lo": 0.8561,
+      "hi": 0.908
+     },
+     "within100ft_county": 0.8228,
+     "within100ft_state": 0.7518,
+     "within25pct": {
+      "value": 0.4961,
+      "lo": 0.4681,
+      "hi": 0.5236
+     },
+     "within50pct": {
+      "value": 0.7847,
+      "lo": 0.7601,
+      "hi": 0.8068
+     },
+     "within50pct_county": 0.6759,
+     "cal_n": 2662,
+     "cover50": {
+      "value": 0.5172,
+      "lo": 0.4897,
+      "hi": 0.5405
+     },
+     "cover80": {
+      "value": 0.7966,
+      "lo": 0.7745,
+      "hi": 0.8157
+     }
+    },
+    "estimate_shown": {
+     "n": 2682,
+     "mae": {
+      "value": 25.0,
+      "lo": 22.5,
+      "hi": 28.0
+     },
+     "mae_state": 50.0,
+     "mae_county": 35.0,
+     "skill_state": {
+      "value": 0.5,
+      "lo": 0.4444,
+      "hi": 0.5626
+     },
+     "skill_county": {
+      "value": 0.2857,
+      "lo": 0.2365,
+      "hi": 0.3312
+     },
+     "beats_county_share": {
+      "value": 0.6559,
+      "lo": 0.6339,
+      "hi": 0.6776
+     },
+     "beats_state_share": 0.7265,
+     "bias_ft": {
+      "value": -6.0,
+      "lo": -9.0,
+      "hi": -4.2375
+     },
+     "x80": {
+      "value": 66.0,
+      "lo": 58.475,
+      "hi": 75.0
+     },
+     "x80_state": 130.0,
+     "x80_county": 93.0,
+     "within25ft": {
+      "value": 0.5061,
+      "lo": 0.4688,
+      "hi": 0.5421
+     },
+     "within25ft_county": 0.3898,
+     "within25ft_state": 0.2575,
+     "within50ft": {
+      "value": 0.7348,
+      "lo": 0.7006,
+      "hi": 0.7679
+     },
+     "within50ft_county": 0.6337,
+     "within50ft_state": 0.5069,
+     "within100ft": {
+      "value": 0.8844,
+      "lo": 0.8561,
+      "hi": 0.9083
+     },
+     "within100ft_county": 0.8242,
+     "within100ft_state": 0.7519,
+     "within25pct": {
+      "value": 0.4972,
+      "lo": 0.4693,
+      "hi": 0.5247
+     },
+     "within50pct": {
+      "value": 0.7849,
+      "lo": 0.76,
+      "hi": 0.8069
+     },
+     "within50pct_county": 0.6771,
+     "cal_n": 2662,
+     "cover50": {
+      "value": 0.5172,
+      "lo": 0.4897,
+      "hi": 0.5405
+     },
+     "cover80": {
+      "value": 0.7966,
+      "lo": 0.7745,
+      "hi": 0.8157
+     }
+    },
+    "coverage_of_test_wells": {
+     "share_with_10_or_more_reports": 0.9942,
+     "share_with_20_or_more_reports": 0.9814,
+     "share_with_50_or_more_reports": 0.9281,
+     "share_with_no_reports": 0.0002
+    },
+    "by_neighbor_count": {
+     "10-19": {
+      "n": 30,
+      "mae": {
+       "value": 28.5,
+       "lo": 15.0,
+       "hi": 80.0
+      },
+      "mae_state": 61.0,
+      "mae_county": 37.0,
+      "skill_state": 0.5328,
+      "skill_county": {
+       "value": 0.2297,
+       "lo": -1.5,
+       "hi": 0.5918
+      },
+      "beats_county_share": 0.6648,
+      "beats_state_share": 0.818,
+      "bias_ft": -1.0,
+      "x80": {
+       "value": 108.0,
+       "lo": 58.0,
+       "hi": 151.0
+      },
+      "x80_state": 270.0,
+      "x80_county": 170.0,
+      "within25ft": 0.4225,
+      "within25ft_county": 0.319,
+      "within25ft_state": 0.1135,
+      "within50ft": {
+       "value": 0.5795,
+       "lo": 0.388,
+       "hi": 0.7927
+      },
+      "within50ft_county": 0.638,
+      "within50ft_state": 0.2844,
+      "within100ft": 0.7531,
+      "within100ft_county": 0.758,
+      "within100ft_state": 0.5806,
+      "within25pct": 0.4767,
+      "within50pct": 0.8215,
+      "within50pct_county": 0.6252,
+      "cal_n": 23,
+      "cover50": {
+       "value": 0.5839,
+       "lo": 0.3372,
+       "hi": 0.7645
+      },
+      "cover80": 0.8184
+     },
+     "20-49": {
+      "n": 152,
+      "mae": {
+       "value": 30.0,
+       "lo": 22.6625,
+       "hi": 40.0
+      },
+      "mae_state": 68.0,
+      "mae_county": 45.0,
+      "skill_state": 0.5588,
+      "skill_county": {
+       "value": 0.3333,
+       "lo": 0.0857,
+       "hi": 0.5163
+      },
+      "beats_county_share": 0.6297,
+      "beats_state_share": 0.7645,
+      "bias_ft": -5.0,
+      "x80": {
+       "value": 62.0,
+       "lo": 56.5,
+       "hi": 77.0
+      },
+      "x80_state": 134.0,
+      "x80_county": 113.0,
+      "within25ft": 0.4363,
+      "within25ft_county": 0.33,
+      "within25ft_state": 0.1602,
+      "within50ft": {
+       "value": 0.7026,
+       "lo": 0.6133,
+       "hi": 0.7783
+      },
+      "within50ft_county": 0.5192,
+      "within50ft_state": 0.3455,
+      "within100ft": 0.9196,
+      "within100ft_county": 0.769,
+      "within100ft_state": 0.7234,
+      "within25pct": 0.4128,
+      "within50pct": 0.721,
+      "within50pct_county": 0.5377,
+      "cal_n": 148,
+      "cover50": {
+       "value": 0.4199,
+       "lo": 0.3283,
+       "hi": 0.5062
+      },
+      "cover80": 0.753
+     },
+     "50 or more": {
+      "n": 2500,
+      "mae": {
+       "value": 25.0,
+       "lo": 22.0,
+       "hi": 28.0
+      },
+      "mae_state": 50.0,
+      "mae_county": 35.0,
+      "skill_state": 0.5,
+      "skill_county": {
+       "value": 0.2857,
+       "lo": 0.2348,
+       "hi": 0.3429
+      },
+      "beats_county_share": 0.6572,
+      "beats_state_share": 0.7235,
+      "bias_ft": -6.5,
+      "x80": {
+       "value": 65.5,
+       "lo": 57.0,
+       "hi": 75.0
+      },
+      "x80_state": 129.0,
+      "x80_county": 90.0,
+      "within25ft": 0.5106,
+      "within25ft_county": 0.3937,
+      "within25ft_state": 0.2642,
+      "within50ft": {
+       "value": 0.7381,
+       "lo": 0.7029,
+       "hi": 0.7724
+      },
+      "within50ft_county": 0.6396,
+      "within50ft_state": 0.5178,
+      "within100ft": 0.884,
+      "within100ft_county": 0.8278,
+      "within100ft_state": 0.7553,
+      "within25pct": 0.5019,
+      "within50pct": 0.7879,
+      "within50pct_county": 0.685,
+      "cal_n": 2491,
+      "cover50": {
+       "value": 0.5217,
+       "lo": 0.4971,
+       "hi": 0.5465
+      },
+      "cover80": 0.7987
+     }
+    },
+    "by_region": {
+     "Panhandle / High Plains": {
+      "n": 294,
+      "mae": {
+       "value": 29.0,
+       "lo": 25.0,
+       "hi": 36.0
+      },
+      "mae_state": 121.0,
+      "mae_county": 47.0,
+      "skill_state": 0.7603,
+      "skill_county": {
+       "value": 0.383,
+       "lo": 0.2669,
+       "hi": 0.4528
+      },
+      "beats_county_share": 0.6684,
+      "beats_state_share": 0.8503,
+      "bias_ft": -12.0,
+      "x80": {
+       "value": 80.0,
+       "lo": 48.0,
+       "hi": 113.3125
+      },
+      "x80_state": 268.0,
+      "x80_county": 100.0,
+      "within25ft": 0.4422,
+      "within25ft_county": 0.3163,
+      "within25ft_state": 0.1361,
+      "within50ft": {
+       "value": 0.6871,
+       "lo": 0.5973,
+       "hi": 0.8029
+      },
+      "within50ft_county": 0.5374,
+      "within50ft_state": 0.2891,
+      "within100ft": 0.8469,
+      "within100ft_county": 0.8027,
+      "within100ft_state": 0.432,
+      "within25pct": 0.6667,
+      "within50pct": 0.8673,
+      "within50pct_county": 0.8095,
+      "cal_n": 280,
+      "cover50": {
+       "value": 0.4464,
+       "lo": 0.3728,
+       "hi": 0.5174
+      },
+      "cover80": 0.7357
+     },
+     "Hill Country": {
+      "n": 410,
+      "mae": {
+       "value": 44.0,
+       "lo": 32.0,
+       "hi": 58.0
+      },
+      "mae_state": 100.0,
+      "mae_county": 76.0,
+      "skill_state": 0.56,
+      "skill_county": {
+       "value": 0.4211,
+       "lo": 0.271,
+       "hi": 0.5448
+      },
+      "beats_county_share": 0.6744,
+      "beats_state_share": 0.772,
+      "bias_ft": -17.0,
+      "x80": {
+       "value": 117.0,
+       "lo": 88.1625,
+       "hi": 149.9625
+      },
+      "x80_state": 242.0,
+      "x80_county": 153.95,
+      "within25ft": 0.3659,
+      "within25ft_county": 0.2,
+      "within25ft_state": 0.139,
+      "within50ft": {
+       "value": 0.539,
+       "lo": 0.458,
+       "hi": 0.6062
+      },
+      "within50ft_county": 0.3537,
+      "within50ft_state": 0.2951,
+      "within100ft": 0.7561,
+      "within100ft_county": 0.6171,
+      "within100ft_state": 0.5049,
+      "within25pct": 0.4756,
+      "within50pct": 0.7659,
+      "within50pct_county": 0.6146,
+      "cal_n": 410,
+      "cover50": {
+       "value": 0.5463,
+       "lo": 0.495,
+       "hi": 0.5937
+      },
+      "cover80": 0.8244
+     },
+     "Gulf Coast": {
+      "n": 531,
+      "mae": {
+       "value": 15.0,
+       "lo": 10.6425,
+       "hi": 18.0
+      },
+      "mae_state": 40.0,
+      "mae_county": 23.0,
+      "skill_state": 0.625,
+      "skill_county": {
+       "value": 0.3478,
+       "lo": 0.2329,
+       "hi": 0.4762
+      },
+      "beats_county_share": 0.6733,
+      "beats_state_share": 0.7307,
+      "bias_ft": -4.0,
+      "x80": {
+       "value": 32.0,
+       "lo": 26.0,
+       "hi": 45.0
+      },
+      "x80_state": 64.0,
+      "x80_county": 45.0,
+      "within25ft": 0.7156,
+      "within25ft_county": 0.5593,
+      "within25ft_state": 0.3315,
+      "within50ft": {
+       "value": 0.8889,
+       "lo": 0.8322,
+       "hi": 0.9534
+      },
+      "within50ft_county": 0.8418,
+      "within50ft_state": 0.6817,
+      "within100ft": 0.951,
+      "within100ft_county": 0.9322,
+      "within100ft_state": 0.951,
+      "within25pct": 0.5612,
+      "within50pct": 0.8098,
+      "within50pct_county": 0.7156,
+      "cal_n": 531,
+      "cover50": {
+       "value": 0.5348,
+       "lo": 0.4756,
+       "hi": 0.5929
+      },
+      "cover80": 0.7891
+     },
+     "East Texas": {
+      "n": 458,
+      "mae": {
+       "value": 30.0,
+       "lo": 22.0,
+       "hi": 37.525
+      },
+      "mae_state": 48.0,
+      "mae_county": 35.0,
+      "skill_state": 0.375,
+      "skill_county": {
+       "value": 0.1429,
+       "lo": 0.0267,
+       "hi": 0.2688
+      },
+      "beats_county_share": 0.6103,
+      "beats_state_share": 0.6561,
+      "bias_ft": -10.0,
+      "x80": {
+       "value": 65.0,
+       "lo": 52.7375,
+       "hi": 80.0
+      },
+      "x80_state": 80.0,
+      "x80_county": 77.5,
+      "within25ft": 0.441,
+      "within25ft_county": 0.3908,
+      "within25ft_state": 0.2926,
+      "within50ft": {
+       "value": 0.7183,
+       "lo": 0.6415,
+       "hi": 0.7816
+      },
+      "within50ft_county": 0.6332,
+      "within50ft_state": 0.5524,
+      "within100ft": 0.9017,
+      "within100ft_county": 0.8734,
+      "within100ft_state": 0.8515,
+      "within25pct": 0.3603,
+      "within50pct": 0.714,
+      "within50pct_county": 0.6179,
+      "cal_n": 458,
+      "cover50": {
+       "value": 0.4716,
+       "lo": 0.423,
+       "hi": 0.5378
+      },
+      "cover80": 0.8231
+     },
+     "West Texas": {
+      "n": 158,
+      "mae": {
+       "value": 25.0,
+       "lo": 18.0,
+       "hi": 35.0
+      },
+      "mae_state": 50.0,
+      "mae_county": 33.5,
+      "skill_state": 0.5,
+      "skill_county": {
+       "value": 0.2537,
+       "lo": 0.0,
+       "hi": 0.4257
+      },
+      "beats_county_share": 0.6361,
+      "beats_state_share": 0.75,
+      "bias_ft": -10.0,
+      "x80": {
+       "value": 56.5,
+       "lo": 40.0,
+       "hi": 71.3125
+      },
+      "x80_state": 96.0,
+      "x80_county": 80.0,
+      "within25ft": 0.519,
+      "within25ft_county": 0.4051,
+      "within25ft_state": 0.3354,
+      "within50ft": {
+       "value": 0.7848,
+       "lo": 0.7082,
+       "hi": 0.8659
+      },
+      "within50ft_county": 0.6709,
+      "within50ft_state": 0.5063,
+      "within100ft": 0.9684,
+      "within100ft_county": 0.8354,
+      "within100ft_state": 0.8101,
+      "within25pct": 0.4937,
+      "within50pct": 0.8291,
+      "within50pct_county": 0.7278,
+      "cal_n": 157,
+      "cover50": {
+       "value": 0.4904,
+       "lo": 0.3885,
+       "hi": 0.6191
+      },
+      "cover80": 0.7516
+     },
+     "South Texas": {
+      "n": 494,
+      "mae": {
+       "value": 26.0,
+       "lo": 19.0,
+       "hi": 34.0
+      },
+      "mae_state": 41.0,
+      "mae_county": 37.0,
+      "skill_state": 0.3659,
+      "skill_county": {
+       "value": 0.2973,
+       "lo": 0.2162,
+       "hi": 0.4242
+      },
+      "beats_county_share": 0.6852,
+      "beats_state_share": 0.6984,
+      "bias_ft": -9.5,
+      "x80": {
+       "value": 56.0,
+       "lo": 45.0,
+       "hi": 74.5
+      },
+      "x80_state": 85.0,
+      "x80_county": 80.0,
+      "within25ft": 0.498,
+      "within25ft_county": 0.3623,
+      "within25ft_state": 0.334,
+      "within50ft": {
+       "value": 0.7652,
+       "lo": 0.6805,
+       "hi": 0.8393
+      },
+      "within50ft_county": 0.6073,
+      "within50ft_state": 0.5972,
+      "within100ft": 0.9109,
+      "within100ft_county": 0.8421,
+      "within100ft_state": 0.8421,
+      "within25pct": 0.5081,
+      "within50pct": 0.8158,
+      "within50pct_county": 0.6781,
+      "cal_n": 492,
+      "cover50": {
+       "value": 0.5163,
+       "lo": 0.4626,
+       "hi": 0.577
+      },
+      "cover80": 0.8049
+     },
+     "Central / North Texas": {
+      "n": 337,
+      "mae": {
+       "value": 31.0,
+       "lo": 26.475,
+       "hi": 39.5
+      },
+      "mae_state": 55.0,
+      "mae_county": 40.0,
+      "skill_state": 0.4364,
+      "skill_county": {
+       "value": 0.225,
+       "lo": 0.1,
+       "hi": 0.3266
+      },
+      "beats_county_share": 0.638,
+      "beats_state_share": 0.6706,
+      "bias_ft": -1.0,
+      "x80": {
+       "value": 74.0,
+       "lo": 65.0,
+       "hi": 100.0
+      },
+      "x80_state": 145.0,
+      "x80_county": 110.0,
+      "within25ft": 0.4154,
+      "within25ft_county": 0.3472,
+      "within25ft_state": 0.2374,
+      "within50ft": {
+       "value": 0.6766,
+       "lo": 0.6187,
+       "hi": 0.7332
+      },
+      "within50ft_county": 0.6024,
+      "within50ft_state": 0.4866,
+      "within100ft": 0.8576,
+      "within100ft_county": 0.7893,
+      "within100ft_state": 0.7359,
+      "within25pct": 0.4125,
+      "within50pct": 0.7359,
+      "within50pct_county": 0.6113,
+      "cal_n": 334,
+      "cover50": {
+       "value": 0.5509,
+       "lo": 0.4912,
+       "hi": 0.6018
+      },
+      "cover80": 0.8174
+     }
+    },
+    "by_predicted_depth": {
+     "predicted under 150 ft": {
+      "n": 214,
+      "mae": {
+       "value": 10.0,
+       "lo": 8.0,
+       "hi": 15.0
+      },
+      "mae_state": 53.0,
+      "mae_county": 19.0,
+      "skill_state": 0.8113,
+      "skill_county": {
+       "value": 0.4737,
+       "lo": 0.2105,
+       "hi": 0.6142
+      },
+      "beats_county_share": 0.6223,
+      "beats_state_share": 0.7935,
+      "bias_ft": -1.5,
+      "x80": {
+       "value": 30.0,
+       "lo": 21.475,
+       "hi": 35.0
+      },
+      "x80_state": 71.0,
+      "x80_county": 50.0,
+      "within25ft": 0.7672,
+      "within25ft_county": 0.6014,
+      "within25ft_state": 0.2086,
+      "within50ft": {
+       "value": 0.8937,
+       "lo": 0.8404,
+       "hi": 0.9455
+      },
+      "within50ft_county": 0.8166,
+      "within50ft_state": 0.4841,
+      "within100ft": 0.9599,
+      "within100ft_county": 0.9186,
+      "within100ft_state": 0.9663,
+      "within25pct": 0.5026,
+      "within50pct": 0.7425,
+      "within50pct_county": 0.4997,
+      "cal_n": 210,
+      "cover50": {
+       "value": 0.5436,
+       "lo": 0.4798,
+       "hi": 0.6118
+      },
+      "cover80": 0.8413
+     },
+     "predicted 150-400 ft": {
+      "n": 1876,
+      "mae": {
+       "value": 25.0,
+       "lo": 21.0,
+       "hi": 28.0
+      },
+      "mae_state": 44.0,
+      "mae_county": 34.0,
+      "skill_state": 0.4318,
+      "skill_county": {
+       "value": 0.2647,
+       "lo": 0.2121,
+       "hi": 0.3433
+      },
+      "beats_county_share": 0.6496,
+      "beats_state_share": 0.7004,
+      "bias_ft": -6.0,
+      "x80": {
+       "value": 61.0,
+       "lo": 53.475,
+       "hi": 70.0
+      },
+      "x80_state": 98.0,
+      "x80_county": 79.0,
+      "within25ft": 0.517,
+      "within25ft_county": 0.4031,
+      "within25ft_state": 0.2935,
+      "within50ft": {
+       "value": 0.7543,
+       "lo": 0.7195,
+       "hi": 0.7886
+      },
+      "within50ft_county": 0.6648,
+      "within50ft_state": 0.5746,
+      "within100ft": 0.9089,
+      "within100ft_county": 0.8564,
+      "within100ft_state": 0.8106,
+      "within25pct": 0.4844,
+      "within50pct": 0.7815,
+      "within50pct_county": 0.6842,
+      "cal_n": 1862,
+      "cover50": {
+       "value": 0.5142,
+       "lo": 0.4833,
+       "hi": 0.5429
+      },
+      "cover80": 0.7972
+     },
+     "predicted 400 ft or more": {
+      "n": 592,
+      "mae": {
+       "value": 40.0,
+       "lo": 33.475,
+       "hi": 48.0
+      },
+      "mae_state": 145.0,
+      "mae_county": 64.0,
+      "skill_state": 0.7241,
+      "skill_county": {
+       "value": 0.375,
+       "lo": 0.2706,
+       "hi": 0.4184
+      },
+      "beats_county_share": 0.695,
+      "beats_state_share": 0.791,
+      "bias_ft": -16.5,
+      "x80": {
+       "value": 117.5,
+       "lo": 94.2,
+       "hi": 144.525
+      },
+      "x80_state": 290.0,
+      "x80_county": 158.0,
+      "within25ft": 0.3415,
+      "within25ft_county": 0.2402,
+      "within25ft_state": 0.1475,
+      "within50ft": {
+       "value": 0.5871,
+       "lo": 0.5169,
+       "hi": 0.6474
+      },
+      "within50ft_county": 0.4316,
+      "within50ft_state": 0.2672,
+      "within100ft": 0.758,
+      "within100ft_county": 0.6599,
+      "within100ft_state": 0.4331,
+      "within25pct": 0.5422,
+      "within50pct": 0.8179,
+      "within50pct_county": 0.7348,
+      "cal_n": 590,
+      "cover50": {
+       "value": 0.5162,
+       "lo": 0.4624,
+       "hi": 0.5579
+      },
+      "cover80": 0.7734
+     }
+    },
+    "calibration_by_neighbor_count": {
+     "10-19": {
+      "n": 23,
+      "cover50": 0.5839,
+      "cover80": 0.8184
+     },
+     "20-49": {
+      "n": 148,
+      "cover50": 0.4199,
+      "cover80": 0.753
+     },
+     "50 or more": {
+      "n": 2491,
+      "cover50": 0.5217,
+      "cover80": 0.7987
+     }
+    }
+   },
+   "yield": {
+    "unit": "gpm",
+    "all_with_neighbors": {
+     "n": 2286,
+     "mae": {
+      "value": 10.0,
+      "lo": 10.0,
+      "hi": 11.0
+     },
+     "mae_state": 15.0,
+     "mae_county": 12.0,
+     "skill_state": {
+      "value": 0.3333,
+      "lo": 0.232,
+      "hi": 0.3333
+     },
+     "skill_county": {
+      "value": 0.1667,
+      "lo": 0.0,
+      "hi": 0.3333
+     },
+     "beats_county_share": {
+      "value": 0.5485,
+      "lo": 0.5305,
+      "hi": 0.5678
+     },
+     "beats_state_share": 0.6222,
+     "within_factor2": {
+      "value": 0.7454,
+      "lo": 0.7202,
+      "hi": 0.768
+     },
+     "within_factor2_county": 0.7007,
+     "within_factor2_state": 0.5739,
+     "within_factor1_5": {
+      "value": 0.4821,
+      "lo": 0.4512,
+      "hi": 0.5058
+     },
+     "typical_factor": {
+      "value": 1.5,
+      "lo": 1.5,
+      "hi": 1.6
+     },
+     "typical_factor_county": 1.6,
+     "typical_factor_state": 1.9231,
+     "skill_factor_county": {
+      "value": 0.1373,
+      "lo": 0.0,
+      "hi": 0.2063
+     },
+     "skill_factor_state": {
+      "value": 0.38,
+      "lo": 0.2063,
+      "hi": 0.415
+     },
+     "bias_ratio": {
+      "value": 1.0,
+      "lo": 1.0,
+      "hi": 1.0
+     },
+     "cal_n": 2263,
+     "cover50": {
+      "value": 0.5413,
+      "lo": 0.5041,
+      "hi": 0.5751
+     },
+     "cover80": {
+      "value": 0.801,
+      "lo": 0.7758,
+      "hi": 0.8275
+     }
+    },
+    "estimate_shown": {
+     "n": 2274,
+     "mae": {
+      "value": 10.0,
+      "lo": 10.0,
+      "hi": 11.0
+     },
+     "mae_state": 15.0,
+     "mae_county": 12.0,
+     "skill_state": {
+      "value": 0.3333,
+      "lo": 0.2308,
+      "hi": 0.3333
+     },
+     "skill_county": {
+      "value": 0.1667,
+      "lo": 0.0,
+      "hi": 0.3333
+     },
+     "beats_county_share": {
+      "value": 0.548,
+      "lo": 0.5293,
+      "hi": 0.5675
+     },
+     "beats_state_share": 0.6217,
+     "within_factor2": {
+      "value": 0.7463,
+      "lo": 0.7209,
+      "hi": 0.7688
+     },
+     "within_factor2_county": 0.7017,
+     "within_factor2_state": 0.5756,
+     "within_factor1_5": {
+      "value": 0.4821,
+      "lo": 0.4518,
+      "hi": 0.506
+     },
+     "typical_factor": {
+      "value": 1.5,
+      "lo": 1.5,
+      "hi": 1.6
+     },
+     "typical_factor_county": 1.6,
+     "typical_factor_state": 1.9231,
+     "skill_factor_county": {
+      "value": 0.1373,
+      "lo": 0.0,
+      "hi": 0.2063
+     },
+     "skill_factor_state": {
+      "value": 0.38,
+      "lo": 0.2063,
+      "hi": 0.415
+     },
+     "bias_ratio": {
+      "value": 1.0,
+      "lo": 1.0,
+      "hi": 1.0
+     },
+     "cal_n": 2263,
+     "cover50": {
+      "value": 0.5413,
+      "lo": 0.5041,
+      "hi": 0.5751
+     },
+     "cover80": {
+      "value": 0.801,
+      "lo": 0.7758,
+      "hi": 0.8275
+     }
+    },
+    "coverage_of_test_wells": {
+     "share_with_10_or_more_reports": 0.9942,
+     "share_with_20_or_more_reports": 0.9814,
+     "share_with_50_or_more_reports": 0.9281,
+     "share_with_no_reports": 0.0002
+    },
+    "by_neighbor_count": {
+     "20-49": {
+      "n": 147,
+      "mae": {
+       "value": 10.0,
+       "lo": 8.0,
+       "hi": 13.0
+      },
+      "mae_state": 15.0,
+      "mae_county": 12.0,
+      "skill_state": 0.3333,
+      "skill_county": {
+       "value": 0.1667,
+       "lo": 0.0,
+       "hi": 0.3333
+      },
+      "beats_county_share": 0.5446,
+      "beats_state_share": 0.5616,
+      "within_factor2": {
+       "value": 0.6547,
+       "lo": 0.572,
+       "hi": 0.7452
+      },
+      "within_factor2_county": 0.6254,
+      "within_factor2_state": 0.5228,
+      "within_factor1_5": 0.4025,
+      "typical_factor": 1.6667,
+      "typical_factor_county": 1.6667,
+      "typical_factor_state": 2.0,
+      "skill_factor_county": 0.0,
+      "skill_factor_state": 0.263,
+      "bias_ratio": 1.0,
+      "cal_n": 145,
+      "cover50": {
+       "value": 0.5535,
+       "lo": 0.4554,
+       "hi": 0.6334
+      },
+      "cover80": 0.8042
+     },
+     "50 or more": {
+      "n": 2108,
+      "mae": {
+       "value": 10.0,
+       "lo": 10.0,
+       "hi": 12.0
+      },
+      "mae_state": 15.0,
+      "mae_county": 12.0,
+      "skill_state": 0.3333,
+      "skill_county": {
+       "value": 0.1667,
+       "lo": 0.0,
+       "hi": 0.3333
+      },
+      "beats_county_share": 0.5468,
+      "beats_state_share": 0.6234,
+      "within_factor2": {
+       "value": 0.752,
+       "lo": 0.7232,
+       "hi": 0.7762
+      },
+      "within_factor2_county": 0.7076,
+      "within_factor2_state": 0.5802,
+      "within_factor1_5": 0.4889,
+      "typical_factor": 1.5,
+      "typical_factor_county": 1.6,
+      "typical_factor_state": 1.8,
+      "skill_factor_county": 0.1373,
+      "skill_factor_state": 0.3102,
+      "bias_ratio": 1.0,
+      "cal_n": 2106,
+      "cover50": {
+       "value": 0.5417,
+       "lo": 0.5037,
+       "hi": 0.5757
+      },
+      "cover80": 0.7999
+     }
+    },
+    "by_region": {
+     "Panhandle / High Plains": {
+      "n": 112,
+      "mae": {
+       "value": 10.0,
+       "lo": 7.1,
+       "hi": 49.3
+      },
+      "mae_state": 11.0,
+      "mae_county": 10.0,
+      "skill_state": 0.0909,
+      "skill_county": {
+       "value": 0.0,
+       "lo": -0.8417,
+       "hi": 0.4
+      },
+      "beats_county_share": 0.5893,
+      "beats_state_share": 0.5134,
+      "within_factor2": {
+       "value": 0.6607,
+       "lo": 0.5275,
+       "hi": 0.7263
+      },
+      "within_factor2_county": 0.5893,
+      "within_factor2_state": 0.5179,
+      "within_factor1_5": 0.375,
+      "typical_factor": 1.6667,
+      "typical_factor_county": 1.5833,
+      "typical_factor_state": 1.6667,
+      "skill_factor_county": -0.1116,
+      "skill_factor_state": 0.0,
+      "bias_ratio": 1.2,
+      "cal_n": 107,
+      "cover50": {
+       "value": 0.3084,
+       "lo": 0.1858,
+       "hi": 0.673
+      },
+      "cover80": 0.6822
+     },
+     "Hill Country": {
+      "n": 302,
+      "mae": {
+       "value": 9.0,
+       "lo": 6.5,
+       "hi": 10.0
+      },
+      "mae_state": 15.0,
+      "mae_county": 10.0,
+      "skill_state": 0.4,
+      "skill_county": {
+       "value": 0.1,
+       "lo": -0.3683,
+       "hi": 0.3
+      },
+      "beats_county_share": 0.5613,
+      "beats_state_share": 0.6457,
+      "within_factor2": {
+       "value": 0.6755,
+       "lo": 0.5987,
+       "hi": 0.7353
+      },
+      "within_factor2_county": 0.6258,
+      "within_factor2_state": 0.5331,
+      "within_factor1_5": 0.4073,
+      "typical_factor": 1.6667,
+      "typical_factor_county": 1.7,
+      "typical_factor_state": 2.0,
+      "skill_factor_county": 0.0373,
+      "skill_factor_state": 0.263,
+      "bias_ratio": 1.0,
+      "cal_n": 301,
+      "cover50": {
+       "value": 0.598,
+       "lo": 0.5336,
+       "hi": 0.6455
+      },
+      "cover80": 0.8405
+     },
+     "Gulf Coast": {
+      "n": 466,
+      "mae": {
+       "value": 15.0,
+       "lo": 15.0,
+       "hi": 20.0
+      },
+      "mae_state": 25.0,
+      "mae_county": 20.0,
+      "skill_state": 0.4,
+      "skill_county": {
+       "value": 0.25,
+       "lo": -0.1383,
+       "hi": 0.25
+      },
+      "beats_county_share": 0.5279,
+      "beats_state_share": 0.676,
+      "within_factor2": {
+       "value": 0.7961,
+       "lo": 0.732,
+       "hi": 0.8585
+      },
+      "within_factor2_county": 0.779,
+      "within_factor2_state": 0.5258,
+      "within_factor1_5": 0.5258,
+      "typical_factor": 1.5,
+      "typical_factor_county": 1.5,
+      "typical_factor_state": 2.0,
+      "skill_factor_county": 0.0,
+      "skill_factor_state": 0.415,
+      "bias_ratio": 1.0,
+      "cal_n": 466,
+      "cover50": {
+       "value": 0.5622,
+       "lo": 0.5272,
+       "hi": 0.5965
+      },
+      "cover80": 0.8262
+     },
+     "East Texas": {
+      "n": 461,
+      "mae": {
+       "value": 10.0,
+       "lo": 9.0,
+       "hi": 12.0
+      },
+      "mae_state": 10.0,
+      "mae_county": 10.0,
+      "skill_state": 0.0,
+      "skill_county": {
+       "value": 0.0,
+       "lo": 0.0,
+       "hi": 0.2932
+      },
+      "beats_county_share": 0.5184,
+      "beats_state_share": 0.5488,
+      "within_factor2": {
+       "value": 0.7744,
+       "lo": 0.7254,
+       "hi": 0.8257
+      },
+      "within_factor2_county": 0.7462,
+      "within_factor2_state": 0.7354,
+      "within_factor1_5": 0.4989,
+      "typical_factor": 1.5,
+      "typical_factor_county": 1.5789,
+      "typical_factor_state": 1.6667,
+      "skill_factor_county": 0.1123,
+      "skill_factor_state": 0.2063,
+      "bias_ratio": 1.0,
+      "cal_n": 461,
+      "cover50": {
+       "value": 0.5705,
+       "lo": 0.5238,
+       "hi": 0.6189
+      },
+      "cover80": 0.8351
+     },
+     "West Texas": {
+      "n": 106,
+      "mae": {
+       "value": 10.13,
+       "lo": 8.0,
+       "hi": 16.0
+      },
+      "mae_state": 17.0,
+      "mae_county": 15.0,
+      "skill_state": 0.4041,
+      "skill_county": {
+       "value": 0.3247,
+       "lo": 0.0,
+       "hi": 0.4667
+      },
+      "beats_county_share": 0.6509,
+      "beats_state_share": 0.7075,
+      "within_factor2": {
+       "value": 0.7264,
+       "lo": 0.645,
+       "hi": 0.8109
+      },
+      "within_factor2_county": 0.6226,
+      "within_factor2_state": 0.434,
+      "within_factor1_5": 0.4717,
+      "typical_factor": 1.6,
+      "typical_factor_county": 2.0,
+      "typical_factor_state": 2.5,
+      "skill_factor_county": 0.3219,
+      "skill_factor_state": 0.4871,
+      "bias_ratio": 1.2162,
+      "cal_n": 106,
+      "cover50": {
+       "value": 0.5849,
+       "lo": 0.4833,
+       "hi": 0.6881
+      },
+      "cover80": 0.8113
+     },
+     "South Texas": {
+      "n": 469,
+      "mae": {
+       "value": 15.0,
+       "lo": 15.0,
+       "hi": 20.0
+      },
+      "mae_state": 20.0,
+      "mae_county": 18.0,
+      "skill_state": 0.25,
+      "skill_county": {
+       "value": 0.1667,
+       "lo": 0.0,
+       "hi": 0.25
+      },
+      "beats_county_share": 0.5373,
+      "beats_state_share": 0.6429,
+      "within_factor2": {
+       "value": 0.7655,
+       "lo": 0.6875,
+       "hi": 0.8281
+      },
+      "within_factor2_county": 0.7228,
+      "within_factor2_state": 0.5693,
+      "within_factor1_5": 0.5011,
+      "typical_factor": 1.5,
+      "typical_factor_county": 1.6,
+      "typical_factor_state": 2.0,
+      "skill_factor_county": 0.1373,
+      "skill_factor_state": 0.415,
+      "bias_ratio": 1.0,
+      "cal_n": 466,
+      "cover50": {
+       "value": 0.5451,
+       "lo": 0.4779,
+       "hi": 0.5984
+      },
+      "cover80": 0.8112
+     },
+     "Central / North Texas": {
+      "n": 358,
+      "mae": {
+       "value": 9.0,
+       "lo": 7.0,
+       "hi": 10.0
+      },
+      "mae_state": 12.0,
+      "mae_county": 10.0,
+      "skill_state": 0.25,
+      "skill_county": {
+       "value": 0.1,
+       "lo": 0.0,
+       "hi": 0.2932
+      },
+      "beats_county_share": 0.5545,
+      "beats_state_share": 0.5992,
+      "within_factor2": {
+       "value": 0.7263,
+       "lo": 0.6636,
+       "hi": 0.7765
+      },
+      "within_factor2_county": 0.6648,
+      "within_factor2_state": 0.595,
+      "within_factor1_5": 0.4777,
+      "typical_factor": 1.5,
+      "typical_factor_county": 1.6,
+      "typical_factor_state": 1.6667,
+      "skill_factor_county": 0.1373,
+      "skill_factor_state": 0.2063,
+      "bias_ratio": 1.0,
+      "cal_n": 356,
+      "cover50": {
+       "value": 0.5225,
+       "lo": 0.4577,
+       "hi": 0.5936
+      },
+      "cover80": 0.764
+     }
+    },
+    "by_predicted_depth": {
+     "predicted under 150 ft": {
+      "n": 192,
+      "mae": {
+       "value": 10.0,
+       "lo": 8.0,
+       "hi": 14.0
+      },
+      "mae_state": 17.0,
+      "mae_county": 13.5,
+      "skill_state": 0.4118,
+      "skill_county": {
+       "value": 0.2593,
+       "lo": 0.0,
+       "hi": 0.3929
+      },
+      "beats_county_share": 0.6126,
+      "beats_state_share": 0.6629,
+      "within_factor2": {
+       "value": 0.5637,
+       "lo": 0.4731,
+       "hi": 0.6469
+      },
+      "within_factor2_county": 0.4903,
+      "within_factor2_state": 0.3945,
+      "within_factor1_5": 0.3822,
+      "typical_factor": 2.0,
+      "typical_factor_county": 2.2727,
+      "typical_factor_state": 2.5,
+      "skill_factor_county": 0.1557,
+      "skill_factor_state": 0.2435,
+      "bias_ratio": 1.1538,
+      "cal_n": 188,
+      "cover50": {
+       "value": 0.5074,
+       "lo": 0.4235,
+       "hi": 0.5851
+      },
+      "cover80": 0.7373
+     },
+     "predicted 150-400 ft": {
+      "n": 1580,
+      "mae": {
+       "value": 10.0,
+       "lo": 10.0,
+       "hi": 13.0
+      },
+      "mae_state": 15.0,
+      "mae_county": 12.0,
+      "skill_state": 0.3333,
+      "skill_county": {
+       "value": 0.1667,
+       "lo": 0.0,
+       "hi": 0.3333
+      },
+      "beats_county_share": 0.5481,
+      "beats_state_share": 0.6173,
+      "within_factor2": {
+       "value": 0.7631,
+       "lo": 0.7336,
+       "hi": 0.7887
+      },
+      "within_factor2_county": 0.7159,
+      "within_factor2_state": 0.5879,
+      "within_factor1_5": 0.4837,
+      "typical_factor": 1.5,
+      "typical_factor_county": 1.6,
+      "typical_factor_state": 1.9231,
+      "skill_factor_county": 0.1373,
+      "skill_factor_state": 0.38,
+      "bias_ratio": 1.0,
+      "cal_n": 1575,
+      "cover50": {
+       "value": 0.5278,
+       "lo": 0.4836,
+       "hi": 0.5666
+      },
+      "cover80": 0.7961
+     },
+     "predicted 400 ft or more": {
+      "n": 502,
+      "mae": {
+       "value": 10.0,
+       "lo": 10.0,
+       "hi": 12.525
+      },
+      "mae_state": 13.0,
+      "mae_county": 10.0,
+      "skill_state": 0.2308,
+      "skill_county": {
+       "value": 0.0,
+       "lo": -0.1204,
+       "hi": 0.1667
+      },
+      "beats_county_share": 0.5138,
+      "beats_state_share": 0.6166,
+      "within_factor2": {
+       "value": 0.7782,
+       "lo": 0.7108,
+       "hi": 0.827
+      },
+      "within_factor2_county": 0.7583,
+      "within_factor2_state": 0.6235,
+      "within_factor1_5": 0.5285,
+      "typical_factor": 1.5,
+      "typical_factor_county": 1.4815,
+      "typical_factor_state": 1.6667,
+      "skill_factor_county": -0.0316,
+      "skill_factor_state": 0.2063,
+      "bias_ratio": 1.0,
+      "cal_n": 500,
+      "cover50": {
+       "value": 0.6095,
+       "lo": 0.5507,
+       "hi": 0.6661
+      },
+      "cover80": 0.8524
+     }
+    },
+    "calibration_by_neighbor_count": {
+     "20-49": {
+      "n": 145,
+      "cover50": 0.5535,
+      "cover80": 0.8042
+     },
+     "50 or more": {
+      "n": 2106,
+      "cover50": 0.5417,
+      "cover80": 0.7999
+     }
+    }
+   },
+   "dry_hole": {
+    "n": 3970,
+    "predicted_mean": {
+     "value": 0.0192,
+     "lo": 0.0141,
+     "hi": 0.025
+    },
+    "actual": {
+     "value": 0.0293,
+     "lo": 0.0199,
+     "hi": 0.0413
+    },
+    "brier_skill_vs_constant_actual_rate": {
+     "value": 0.0695,
+     "lo": 0.029,
+     "hi": 0.1072
+    },
+    "actual_in_highest_predicted_quartile": {
+     "value": 0.0871,
+     "lo": 0.0537,
+     "hi": 0.1173
+    },
+    "actual_in_lowest_predicted_quartile": {
+     "value": 0.0083,
+     "lo": 0.0027,
+     "hi": 0.016
+    },
+    "by_predicted_rate": {
+     "0% to 3%": {
+      "n": 3387,
+      "predicted_mean": 0.0056,
+      "actual": 0.012
+     },
+     "3% to 6%": {
+      "n": 217,
+      "predicted_mean": 0.0414,
+      "actual": 0.0937
+     },
+     "6% to 10%": {
+      "n": 151,
+      "predicted_mean": 0.0745,
+      "actual": 0.1347
+     },
+     "10% to 20%": {
+      "n": 151,
+      "predicted_mean": 0.1389,
+      "actual": 0.1069
+     },
+     "20% to 100%": {
+      "n": 64,
+      "predicted_mean": 0.2761,
+      "actual": 0.3132
+     }
+    }
+   }
+  }
+ }
+}
