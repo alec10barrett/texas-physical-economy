@@ -9,7 +9,7 @@ load_dotenv()
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Texas Physical Economy Observatory")
+    parser = argparse.ArgumentParser(description="Texas Land Check")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_profile = sub.add_parser("profile-tdlr", help="Download and profile a TDLR sample")

@@ -339,7 +339,7 @@ def quality_finding(facts):
                "on this property."]
     details += [over(r) for r in limited_hits] + [caveat] + context
     return {"status": "good", "level": "ok",
-            "headline": "Nearby lab tests look normal.",
+            "headline": "Nearby lab samples were under the drinking-water limits.",
             "details": details, "todo": None}
 
 
@@ -720,7 +720,7 @@ def report_html(facts, cost=None, site_label=None):
 </style></head><body>
 <h1>Groundwater site report</h1>
 <p class="sub">{e(title)} · prepared {date.today():%B %d, %Y} ·
-Texas Physical Economy Observatory</p>
+Texas Land Check</p>
 <h2>Bottom line</h2><ul class="verdict">{verdict}</ul>
 <h2>Key numbers</h2><table>{table}</table>
 {quality_html}{rules_html}{oil_gas_html}
@@ -730,7 +730,7 @@ Groundwater Database; TWDB district, aquifer and public water system
 boundaries; PUC water CCNs; TxGIO StratMap Land Parcels (owner names are not
 shown); Railroad Commission well locations; groundwater district rules
 (quoted). Driller-reported locations are not verified. Lab and monitored wells
-may tap a different aquifer or depth. Screening estimate from public records. It is not engineering, geoscience, hydrogeologic, surveying, appraisal or legal work, is not sealed or certified by a licensed professional, and must not be represented as such. Rules change; confirm every requirement with the agency. Use of this report is subject to the Texas Physical Economy Observatory Terms of Service. It is not a water-quality
+may tap a different aquifer or depth. Screening estimate from public records. It is not engineering, geoscience, hydrogeologic, surveying, appraisal or legal work, is not sealed or certified by a licensed professional, and must not be represented as such. Rules change; confirm every requirement with the agency. See the Terms & sources page of the Texas Land Check app for the notice that applies to this report. It is not a water-quality
 test; confirm district rules with the district before drilling.</p>
 </body></html>"""
 

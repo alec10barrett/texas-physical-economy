@@ -961,7 +961,7 @@ def report_html(lat, lon, parcel, acres, private, public, strategies,
 </style></head><body>
 <h1>Development water feasibility</h1>
 <p class="fine">{lat:.4f}, {lon:.4f} · prepared {date.today():%B %d, %Y} ·
-Texas Physical Economy Observatory</p>
+Texas Land Check</p>
 <h2>Lot yield</h2><table>{table}</table>{district_note}{soils_html}
 <h2>Water-supply options</h2>{''.join(cards)}
 <h2>Sources</h2><ul class="fine">
@@ -970,7 +970,7 @@ against the district's adopted rules PDF.</li>{sources}
 <li>TWDB Submitted Drillers Reports (well tests); TWDB Water Service Boundary
 Viewer and PUC CCNs (utility service areas); TxGIO StratMap Land Parcels.</li>
 </ul>
-<p class="fine">Screening estimate from public records. It is not engineering, geoscience, hydrogeologic, surveying, appraisal or legal work, is not sealed or certified by a licensed professional, and must not be represented as such. Rules change; confirm every requirement with the agency. Use of this report is subject to the Texas Physical Economy Observatory Terms of Service. Lot counts ignore road layout, frontage,
+<p class="fine">Screening estimate from public records. It is not engineering, geoscience, hydrogeologic, surveying, appraisal or legal work, is not sealed or certified by a licensed professional, and must not be represented as such. Rules change; confirm every requirement with the agency. See the Terms & sources page of the Texas Land Check app for the notice that applies to this report. Lot counts ignore road layout, frontage,
 drainage design and county platting rules beyond those cited. Texas requires
 licensed professionals for groundwater availability certifications and
 septic site evaluations. Confirm with the groundwater district, the county,

@@ -502,8 +502,7 @@ if MARKET_PAGES:
                  on_change=_nav_from, args=("nav_market",))
 st.sidebar.caption(
     "Screening estimates from public records, not engineering, geoscience, "
-    "legal or survey work. Use is subject to the Terms (see "
-    "Terms & sources).")
+    "legal or survey work. See Terms & sources for the full notice.")
 scroll_to_top_on_page_change(page)
 
 # Optional click-through (off by default): Land check and Batch wait for an

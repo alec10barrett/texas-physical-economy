@@ -136,7 +136,7 @@ def test_failed_checks_qualify_the_verdict():
     rated, _ = verdict.rating([A("q", "good", "h")], failed=2)
     assert rated[0] == "unknown"
     rated, _ = verdict.rating([A("q", "good", "h")])
-    assert rated == ("good", "No red flags found in public records.")
+    assert rated == ("good", "No red flags in the public records we checked. This is a screening, not a clearance.")
 
 
 def test_unknown_checks_prevent_an_all_clear():
@@ -177,7 +177,7 @@ def test_estimate_status_is_neutral_everywhere():
     assert rated[0] == "good" and counts["info"] == 1
     assert verdict.top_risks(answers) == []
     assert land_check.tally_text(["info", "good", "info"]) == \
-        "1 looks good · 2 estimates"
+        "1 nothing flagged · 2 estimates"
     for status in land_check.STATUS:
         assert status in pdf_report.STATUS_COLOR
         assert status in pdf_report.STATUS_WORD
@@ -197,5 +197,7 @@ def test_verdict_headline_counts_the_items_to_check():
                 for i in range(n)]
     one = rating(cards(1))[0][1]
     seven = rating(cards(7))[0][1]
-    assert one == "No deal-killers found, but 1 item to look into."
-    assert seven == "No deal-killers found, but 7 items to look into."
+    assert one == ("No deal-killers found in the records we checked, but "
+                   "1 item to look into.")
+    assert seven == ("No deal-killers found in the records we checked, but "
+                     "7 items to look into.")

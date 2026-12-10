@@ -324,7 +324,7 @@ def test_pill_and_tally_say_couldnt_check():
     assert "Couldn&#x27;t check" in lc.pill_html("failed")
     assert "lc-pill.failed" in lc.CARD_CSS
     assert lc.tally_text(["failed", "good"]) == \
-        "1 couldn't check · 1 looks good"
+        "1 couldn't check · 1 nothing flagged"
     html = lc.card_html({**card("unknown", True), "headline":
                          "Couldn't check x: y."})
     assert "lc-card failed" in html and "Couldn&#x27;t check</span>" in html

@@ -50,11 +50,11 @@ PAGE_NAME = "Land check"
 ROOT = Path(__file__).resolve().parents[2]
 
 STATUS = {
-    "good": ("🟢", "Looks good"),
+    "good": ("🟢", "Nothing flagged"),
     "check": ("🟡", "Look into this"),
     "problem": ("🔴", "Likely problem"),
     "unknown": ("⚪", "Not enough data"),
-    # A live service didn't answer (a["failed"]): never "Looks good", and
+    # A live service didn't answer (a["failed"]): never "Nothing flagged", and
     # different from "Not enough data", which is for data that isn't there.
     "failed": ("🟠", "Couldn't check"),
     # A fact or estimate with nothing to pass or fail (e.g. a homesite
@@ -640,7 +640,7 @@ def land_risks_answer(R):
             if lead:
                 card["details"] = lead + card["details"]
             return card
-    headline = {"good": "Nothing major found.",
+    headline = {"good": "Nothing major found in the maps we checked.",
                 "check": "Some land constraints to look into.",
                 "problem": "A significant share of the land is constrained.",
                 "unknown": "Partly checked."}[worst]
@@ -1664,7 +1664,7 @@ TALLY_WORDS = {"problem": ("likely problem", "likely problems"),
                "check": ("to look into", "to look into"),
                "failed": ("couldn't check", "couldn't check"),
                "unknown": ("not enough data", "not enough data"),
-               "good": ("looks good", "look good"),
+               "good": ("nothing flagged", "nothing flagged"),
                "info": ("estimate", "estimates")}
 
 
@@ -2853,7 +2853,7 @@ def buyer_report_html(facts, R, answers, items, site_label):
 </style></head><body>
 <h1>Land report</h1>
 <p class="sub">{e(title)} · {e(re.sub(r"[*]", "", tract_summary(R, facts)))}
-· prepared {date.today():%B %d, %Y} · Texas Physical Economy Observatory</p>
+· prepared {date.today():%B %d, %Y} · Texas Land Check</p>
 <h2>Answers</h2>{cards}
 <h2>Before you buy</h2><ul class="todo">{todo}</ul>
 <div class="part">{water_body}</div>
@@ -3207,15 +3207,12 @@ def permalink_params(R, radius, plan=plans.DEFAULT_PLAN):
         if value != default:
             params[name] = (int(value) if isinstance(value, bool)
                             else f"{value:g}")
-    parcel = R["parcel"] or {}
-    if parcel.get("parcel_id"):
-        params["parcel"] = parcel["parcel_id"]
     as_of = data_dates().get("wells")
     if as_of:
         params["asof"] = as_of
-    label = gw.site_label_for(R["lat"], R["lon"])
-    if label and len(label) < 90:
-        params["label"] = label
+    # No street address or parcel ID goes into the link (owner's rule: no
+    # personal data in URLs). The coordinates and settings reproduce the
+    # report; the title is rebuilt from the tract's county and acreage.
     return params
 
 
@@ -3227,8 +3224,6 @@ def restore_from_url():
     ss["_lc_url_restored"] = True
     query = st.query_params
     lat, lon = ss.get("gw_lat"), ss.get("gw_lon")
-    if query.get("label") and lat is not None:
-        ss["gw_site_label"] = (lat, lon, query["label"][:90])
     mapping = {"acres": fzp.acres_key(lat, lon), "lot": "fz_target_lot",
                "flood": "fz_exclude_flood", "ease": "fz_easement_ft",
                "hpw": "fz_homes_per_well"}

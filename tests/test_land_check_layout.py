@@ -21,7 +21,7 @@ def test_cards_group_into_sections_in_order():
 
 def test_tally_reads_in_plain_words():
     assert lc.tally_text(["check", "good", "good", "check", "unknown"]) == \
-        "2 to look into · 1 not enough data · 2 look good"
+        "2 to look into · 1 not enough data · 2 nothing flagged"
     assert lc.tally_text(["problem"]) == "1 likely problem"
 
 

@@ -105,7 +105,8 @@ def rating(answers, failed=0):
         items = f"{n} item{'s' * (n != 1)} to look into"
         text = (f"No deal-killers found in the checks that {scope}, but "
                 f"{items}" if failed or nodata else
-                f"No deal-killers found, but {items}")
+                f"No deal-killers found in the records we checked, but "
+                f"{items}")
         text += (f" and {nodata_text}" if nodata else "") + "."
         return ("check", text + caveat), counts
     if failed or nodata:
@@ -113,4 +114,4 @@ def rating(answers, failed=0):
                 f"checks that {scope}"
                 + (f", but {nodata_text}" if nodata else "") + "."
                 + caveat), counts
-    return ("good", "No red flags found in public records."), counts
+    return ("good", "No red flags in the public records we checked. This is a screening, not a clearance."), counts

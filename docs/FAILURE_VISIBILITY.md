@@ -1,8 +1,8 @@
-# Failure visibility: a failed lookup must never read as "Looks good"
+# Failure visibility: a failed lookup must never read as "Nothing flagged"
 
 Rule: if FEMA, NRCS, the Railroad Commission (or any other live service)
 times out, errors or sends garbage, every place a buyer sees a result says
-"Couldn't check", never "Looks good".
+"Couldn't check", never "Nothing flagged".
 
 ## How it is tested
 
@@ -52,7 +52,7 @@ wording. "Before" is the code at the start of this work.
   wildfire hazard, property taxes (parcel), homesites (parcel).
 - A card that found something but couldn't finish keeps its finding and puts
   "Couldn't check ..." first.
-- Verdict: never "Looks good"; says "N checks couldn't run - reload to
+- Verdict: never "Nothing flagged"; says "N checks couldn't run - reload to
   retry"; its pill reads Couldn't check when nothing else was found. Failed
   cards rank in "Look into first" after likely problems.
 - Tiles: "Not checked" with the reason. Asking-price tiles no longer say the

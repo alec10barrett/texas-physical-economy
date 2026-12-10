@@ -30,7 +30,7 @@
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab tests look normal."
+        "headline": "Nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "check",
@@ -154,7 +154,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "good",
-        "headline": "Nothing major found."
+        "headline": "Nothing major found in the maps we checked."
       },
       "Is the water safe to drink?": {
         "status": "check",
@@ -184,7 +184,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but 5 items to look into."
+        "No deal-killers found in the records we checked, but 5 items to look into."
       ],
       "risks": [
         "Septic: Yes, but probably an engineered system, not a basic one.",
@@ -287,7 +287,7 @@
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab tests look normal."
+        "headline": "Nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "check",
@@ -313,7 +313,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but 4 items to look into."
+        "No deal-killers found in the records we checked, but 4 items to look into."
       ],
       "risks": [
         "Water supply: With a private well — no public water system serves this spot.",
@@ -416,7 +416,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "good",
-        "headline": "Nothing major found."
+        "headline": "Nothing major found in the maps we checked."
       },
       "Edwards Aquifer rules?": {
         "status": "check",
@@ -450,7 +450,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but 6 items to look into."
+        "No deal-killers found in the records we checked, but 6 items to look into."
       ],
       "risks": [
         "Septic: Yes, but probably an engineered system, not a basic one.",
@@ -690,7 +690,7 @@
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab tests look normal."
+        "headline": "Nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "unknown",
@@ -1095,7 +1095,7 @@
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab tests look normal."
+        "headline": "Nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "unknown",
@@ -1227,7 +1227,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "good",
-        "headline": "Nothing major found."
+        "headline": "Nothing major found in the maps we checked."
       },
       "Edwards Aquifer rules?": {
         "status": "good",
@@ -1235,7 +1235,7 @@
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab tests look normal."
+        "headline": "Nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "check",
@@ -1261,7 +1261,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but 3 items to look into."
+        "No deal-killers found in the records we checked, but 3 items to look into."
       ],
       "risks": [
         "Septic: Yes, but probably an engineered system, not a basic one.",
@@ -1359,7 +1359,7 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "good",
-        "headline": "Nothing major found."
+        "headline": "Nothing major found in the maps we checked."
       },
       "Is the water safe to drink?": {
         "status": "problem",
@@ -1487,11 +1487,11 @@
       },
       "Flood, slopes, pipelines?": {
         "status": "good",
-        "headline": "Nothing major found."
+        "headline": "Nothing major found in the maps we checked."
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab tests look normal."
+        "headline": "Nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "check",
@@ -1517,7 +1517,7 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found, but 5 items to look into."
+        "No deal-killers found in the records we checked, but 5 items to look into."
       ],
       "risks": [
         "Septic: Yes, but probably an engineered system, not a basic one.",

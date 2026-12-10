@@ -16,6 +16,8 @@ from datetime import date
 
 import matplotlib
 import requests
+
+from http_identity import USER_AGENT  # noqa: E402
 from matplotlib.figure import Figure
 from PIL import Image as PILImage
 from reportlab.lib import colors
@@ -45,7 +47,7 @@ STATUS_COLOR = {"good": colors.HexColor("#2e9e44"),
                 "unknown": colors.HexColor("#8a8a8a"),
                 "failed": colors.HexColor("#e8710a"),
                 "info": colors.HexColor("#2b6cb0")}
-STATUS_WORD = {"good": "LOOKS GOOD", "check": "LOOK INTO THIS",
+STATUS_WORD = {"good": "NOTHING FLAGGED", "check": "LOOK INTO THIS",
                "problem": "LIKELY PROBLEM", "unknown": "NOT ENOUGH DATA",
                "failed": "COULDN'T CHECK",
                "info": "ESTIMATE"}
@@ -55,7 +57,13 @@ DISCLAIMER = (
     "is not sealed or certified by a licensed professional, and must not be "
     "represented as such. Records can be incomplete or out of date; rules "
     "change. Confirm every requirement with the agency named before you rely "
-    "on it. Use is subject to the terms of use.")
+    "on it. See the Terms & sources page of the Texas Land Check app for "
+    "the notice that applies to this report.")
+NOTICE_SHORT = (
+    "**A screening, not a clearance.** This report is built from public "
+    "records and automated estimates. It is not engineering, surveying, "
+    "title, legal or appraisal work, and it can be wrong or out of date. "
+    "Confirm every item with the agency named before you rely on it.")
 
 
 def _styles():
@@ -76,6 +84,10 @@ def _styles():
         "small": ParagraphStyle("small", **{**base, "fontSize": 7.5,
                                             "leading": 9.5,
                                             "textColor": colors.grey}),
+        # The notice a reader must be able to read: 9 pt, dark.
+        "notice": ParagraphStyle("notice", **{
+            **base, "fontSize": 9, "leading": 11.5,
+            "textColor": colors.HexColor("#333333")}),
     }
 
 
@@ -111,7 +123,7 @@ def map_png(lat, lon, rings=None, flood_rings=None, size_px=900,
         response = requests.get(IMAGERY, params={
             "bbox": f"{x0},{y0},{x1},{y1}", "bboxSR": 4326, "imageSR": 4326,
             "size": f"{size_px},{size_px}", "format": "jpg", "f": "image"},
-            timeout=timeout, headers={"User-Agent": "Mozilla/5.0"})
+            timeout=timeout, headers={"User-Agent": USER_AGENT})
         response.raise_for_status()
         if "image" in response.headers.get("content-type", ""):
             background = PILImage.open(io.BytesIO(response.content))
@@ -253,6 +265,14 @@ def build_pdf(report):
         for text in v["opportunities"]:
             story.append(_p(f"+ {text}", st["body"]))
     story.append(Spacer(1, 6))
+    notice = Table([[_p(NOTICE_SHORT, st["notice"])]], colWidths=[7.0 * inch])
+    notice.setStyle(TableStyle([
+        ("BOX", (0, 0), (-1, -1), 0.6, colors.HexColor("#bbbbbb")),
+        ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f6f6f4")),
+        ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+        ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
+    story.append(notice)
+    story.append(Spacer(1, 6))
     cost = v["cost"]
     if cost.get("hidden"):
         story.append(_p("Cost to make it buildable", st["h2"]))
@@ -305,7 +325,7 @@ def build_pdf(report):
         story.append(_p(f"• {name}" + (f" — {when}" if when else ""),
                         st["small"]))
     story.append(_p("Disclaimer", st["h2"]))
-    story.append(_p(DISCLAIMER, st["small"]))
+    story.append(_p(DISCLAIMER, st["notice"]))
 
     def footer(canvas, doc_):
         canvas.saveState()
