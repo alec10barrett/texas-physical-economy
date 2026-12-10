@@ -9,8 +9,8 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "Probably — Norwood WSC serves this area."
+        "status": "check",
+        "headline": "Norwood WSC's service area covers this point; ask whether a line reaches the tract."
       },
       "Is there road access?": {
         "status": "good",
@@ -30,7 +30,7 @@
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab samples were under the drinking-water limits."
+        "headline": "Nearby private wells: nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "check",
@@ -41,7 +41,7 @@
         "headline": "Outside city limits and probably outside any ETJ."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Trinity Valley Electric Cooperative or Oncor Electric Delivery."
       },
       "Wildfire and protected species?": {
@@ -59,12 +59,12 @@
         "This parcel record looks wrong, so nothing is counted from it."
       ],
       "risks": [
+        "Water supply: Norwood WSC's service area covers this point; ask whether a line reaches the tract.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Land: Very steep ground (18% over 30% slope).",
-        "Water levels: Water levels are falling here."
+        "Land: Very steep ground (18% over 30% slope)."
       ],
       "opportunities": [
-        "Public water: Norwood WSC serves this area, so you may not need a well"
+        "Public water: Norwood WSC is mapped as serving this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -137,20 +137,20 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "Probably — City of Austin Water & Wastewater serves this area."
+        "status": "check",
+        "headline": "City of Austin Water & Wastewater's service area covers this point; ask whether a line reaches the tract."
       },
       "Is there road access?": {
         "status": "good",
-        "headline": "Fronts a public road: 343, Guadalupe St, Lavaca St, S 1St St."
+        "headline": "Fronts a public road: Guadalupe St, Lavaca St, S 1St St, State Loop 343."
       },
       "How many homesites could it hold?": {
         "status": "check",
-        "headline": "Set by Austin's zoning."
+        "headline": "City land-use and development rules decide this."
       },
       "Will it take a septic system?": {
         "status": "check",
-        "headline": "Yes, but probably an engineered system, not a basic one."
+        "headline": "Ask the city whether sewer serves this lot; if not, probably an engineered septic system."
       },
       "Flood, slopes, pipelines?": {
         "status": "good",
@@ -158,7 +158,7 @@
       },
       "Is the water safe to drink?": {
         "status": "check",
-        "headline": "Test for dissolved solids (salty taste): some nearby wells exceed the limit."
+        "headline": "Nearby private wells: test for dissolved solids (salty taste): some nearby wells exceed the limit."
       },
       "Will the water last?": {
         "status": "check",
@@ -169,7 +169,7 @@
         "headline": "Inside the city limits of Austin."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Austin Energy."
       },
       "Wildfire and protected species?": {
@@ -184,33 +184,28 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found in the records we checked, but 5 items to look into."
+        "No deal-killers found in the checks that had data, but 6 items to look into and 1 check has no data."
       ],
       "risks": [
-        "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water quality: Test for dissolved solids (salty taste): some nearby wells exceed the limit.",
-        "Water levels: Water levels are falling here."
+        "Water supply: City of Austin Water & Wastewater's service area covers this point; ask whether a line reaches the tract.",
+        "Septic: Ask the city whether sewer serves this lot; if not, probably an engineered septic system.",
+        "Water quality: Nearby private wells: test for dissolved solids (salty taste): some nearby wells exceed the limit."
       ],
       "opportunities": [
-        "Public water: City of Austin Water & Wastewater serves this area, so you may not need a well"
+        "Public water: City of Austin Water & Wastewater is mapped as serving this area, so you may not need a well"
       ]
     },
     "cost": {
       "headline": [
-        22300,
-        30100,
-        44300
+        8000,
+        12500,
+        25800
       ],
       "confidence": "Low",
       "items": {
         "water": [
           900,
           15000,
-          "Low"
-        ],
-        "septic": [
-          10000,
-          20000,
           "Low"
         ],
         "electric": [
@@ -234,18 +229,12 @@
           "Medium"
         ],
         "contingency": [
-          1400,
-          9300,
+          400,
+          5300,
           "Low"
         ]
       },
-      "annual": {
-        "septic_maintenance": [
-          200,
-          600,
-          "Medium"
-        ]
-      }
+      "annual": {}
     },
     "checklist": [
       "Call City of Austin Water & Wastewater about a water connection",
@@ -253,7 +242,8 @@
       "Have a site evaluator test the soil for septic",
       "Order a title search that covers the minerals",
       "Ask the City of Austin what applies",
-      "Get a boundary survey"
+      "Get a boundary survey",
+      "Confirm the parcel is the tract you mean"
     ]
   },
   "burnet_rural": {
@@ -267,7 +257,7 @@
     "cards": {
       "Can I get water?": {
         "status": "check",
-        "headline": "With a private well — no public water system serves this spot."
+        "headline": "A private well may work; no public water service area is mapped here."
       },
       "Is there road access?": {
         "status": "good",
@@ -298,7 +288,7 @@
         "headline": "Outside city limits and probably outside any ETJ."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Pedernales Electric Cooperative."
       },
       "Wildfire and protected species?": {
@@ -313,10 +303,10 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found in the records we checked, but 4 items to look into."
+        "No deal-killers found in the checks that had data, but 4 items to look into and 1 check has no data."
       ],
       "risks": [
-        "Water supply: With a private well — no public water system serves this spot.",
+        "Water supply: A private well may work; no public water service area is mapped here.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
         "Land: 3% of the tract in the 100-year floodplain and steep ground (46% over 15% slope)."
       ],
@@ -385,7 +375,6 @@
       "Have a site evaluator test the soil for septic",
       "Check the floodplain with the county",
       "Order a title search that covers the minerals",
-      "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
   },
@@ -399,8 +388,8 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "Probably — City of Georgetown serves this area."
+        "status": "check",
+        "headline": "City of Georgetown's service area covers this point; ask whether a line reaches the tract."
       },
       "Is there road access?": {
         "status": "good",
@@ -424,7 +413,7 @@
       },
       "Is the water safe to drink?": {
         "status": "check",
-        "headline": "Test for dissolved solids (salty taste): some nearby wells exceed the limit."
+        "headline": "Nearby private wells: test for dissolved solids (salty taste): some nearby wells exceed the limit."
       },
       "Will the water last?": {
         "status": "unknown",
@@ -435,7 +424,7 @@
         "headline": "Probably in Georgetown's extraterritorial jurisdiction (ETJ)."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Pedernales Electric Cooperative."
       },
       "Wildfire and protected species?": {
@@ -450,15 +439,15 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found in the records we checked, but 6 items to look into."
+        "No deal-killers found in the checks that had data, but 7 items to look into and 2 checks have no data."
       ],
       "risks": [
+        "Water supply: City of Georgetown's service area covers this point; ask whether a line reaches the tract.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water quality: Test for dissolved solids (salty taste): some nearby wells exceed the limit.",
-        "Edwards Aquifer: Over the Edwards Aquifer recharge zone: extra TCEQ rules for building and septic."
+        "Water quality: Nearby private wells: test for dissolved solids (salty taste): some nearby wells exceed the limit."
       ],
       "opportunities": [
-        "Public water: City of Georgetown serves this area, so you may not need a well"
+        "Public water: City of Georgetown is mapped as serving this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -533,8 +522,8 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "Probably — City of Seguin serves this area."
+        "status": "check",
+        "headline": "City of Seguin's service area covers this point; ask whether a line reaches the tract."
       },
       "Is there road access?": {
         "status": "good",
@@ -542,19 +531,19 @@
       },
       "How many homesites could it hold?": {
         "status": "check",
-        "headline": "Set by Seguin's zoning."
+        "headline": "City land-use and development rules decide this."
       },
       "Will it take a septic system?": {
         "status": "check",
-        "headline": "Yes, but probably an engineered system, not a basic one."
+        "headline": "Ask the city whether sewer serves this lot; if not, probably an engineered septic system."
       },
       "Flood, slopes, pipelines?": {
-        "status": "problem",
-        "headline": "95% of the tract in the 100-year floodplain (some floodway)."
+        "status": "check",
+        "headline": "95% of the tract in the 100-year floodplain (some floodway), with a flood-free building area of about 6.6 acres outside it."
       },
       "Is the water safe to drink?": {
         "status": "unknown",
-        "headline": "No lab samples from the Carrizo-Wilcox (the aquifer local wells tap) nearby."
+        "headline": "Nearby private wells: no lab samples from the Carrizo-Wilcox (the aquifer local wells tap) nearby."
       },
       "Will the water last?": {
         "status": "check",
@@ -565,7 +554,7 @@
         "headline": "Inside the city limits of Seguin."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Seguin Electric System."
       },
       "Wildfire and protected species?": {
@@ -579,34 +568,29 @@
     },
     "verdict": {
       "rating": [
-        "problem",
-        "1 possible deal-killer — look closely before you buy."
+        "check",
+        "No deal-killers found in the checks that had data, but 7 items to look into and 2 checks have no data."
       ],
       "risks": [
-        "Land: 95% of the tract in the 100-year floodplain (some floodway).",
-        "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water levels: Water levels are slipping: small typical change, but most wells declined."
+        "Water supply: City of Seguin's service area covers this point; ask whether a line reaches the tract.",
+        "Septic: Ask the city whether sewer serves this lot; if not, probably an engineered septic system.",
+        "Land: 95% of the tract in the 100-year floodplain (some floodway), with a flood-free building area of about 6.6 acres outside it."
       ],
       "opportunities": [
-        "Public water: City of Seguin serves this area, so you may not need a well"
+        "Public water: City of Seguin is mapped as serving this area, so you may not need a well"
       ]
     },
     "cost": {
       "headline": [
-        25600,
-        34200,
-        49600
+        11000,
+        16800,
+        31000
       ],
       "confidence": "Low",
       "items": {
         "water": [
           900,
           15000,
-          "Low"
-        ],
-        "septic": [
-          10000,
-          20000,
           "Low"
         ],
         "electric": [
@@ -635,18 +619,12 @@
           "Medium"
         ],
         "contingency": [
-          1600,
-          10400,
+          600,
+          6400,
           "Low"
         ]
       },
-      "annual": {
-        "septic_maintenance": [
-          200,
-          600,
-          "Medium"
-        ]
-      }
+      "annual": {}
     },
     "checklist": [
       "Call City of Seguin about a water connection",
@@ -655,7 +633,6 @@
       "Check the floodplain with the county",
       "Order a title search that covers the minerals",
       "Ask the City of Seguin what applies",
-      "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
   },
@@ -799,7 +776,7 @@
     "cards": {
       "Can I get water?": {
         "status": "check",
-        "headline": "With a private well — no public water system serves this spot."
+        "headline": "A private well may work; no public water service area is mapped here."
       },
       "Is there road access?": {
         "status": "good",
@@ -818,7 +795,7 @@
         "headline": "Flood risk is unmapped, 2 pipelines cross it and oil or gas well paths run under it."
       },
       "Is the water safe to drink?": {
-        "status": "problem",
+        "status": "check",
         "headline": "Plan on treatment for dissolved solids (salty taste), arsenic and nitrate."
       },
       "Will the water last?": {
@@ -830,7 +807,7 @@
         "headline": "Probably in Midland's extraterritorial jurisdiction (ETJ)."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Oncor Electric Delivery."
       },
       "Wildfire and protected species?": {
@@ -844,13 +821,13 @@
     },
     "verdict": {
       "rating": [
-        "problem",
-        "1 possible deal-killer — look closely before you buy."
+        "check",
+        "No deal-killers found in the checks that had data, but 5 items to look into and 1 check has no data."
       ],
       "risks": [
-        "Water quality: Plan on treatment for dissolved solids (salty taste), arsenic and nitrate.",
-        "Water supply: With a private well — no public water system serves this spot.",
-        "Land: Flood risk is unmapped, 2 pipelines cross it and oil or gas well paths run under it."
+        "Water supply: A private well may work; no public water service area is mapped here.",
+        "Land: Flood risk is unmapped, 2 pipelines cross it and oil or gas well paths run under it.",
+        "Water quality: Plan on treatment for dissolved solids (salty taste), arsenic and nitrate."
       ],
       "opportunities": []
     },
@@ -919,7 +896,6 @@
       "Get copies of the pipeline easements",
       "Order a title search that covers the minerals",
       "Ask the City of Midland what applies",
-      "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
   },
@@ -933,8 +909,8 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "Probably — City of Galveston serves this area."
+        "status": "check",
+        "headline": "City of Galveston's service area covers this point; ask whether a line reaches the tract."
       },
       "Is there road access?": {
         "status": "good",
@@ -942,11 +918,11 @@
       },
       "How many homesites could it hold?": {
         "status": "check",
-        "headline": "Set by Galveston's zoning."
+        "headline": "City land-use and development rules decide this."
       },
       "Will it take a septic system?": {
         "status": "check",
-        "headline": "Yes, but probably an engineered system, not a basic one."
+        "headline": "Ask the city whether sewer serves this lot; if not, probably an engineered septic system."
       },
       "Flood, slopes, pipelines?": {
         "status": "problem",
@@ -954,7 +930,7 @@
       },
       "Is the water safe to drink?": {
         "status": "check",
-        "headline": "Limited data — test the water for arsenic and dissolved solids (salty taste)."
+        "headline": "Nearby private wells: limited data — test the water for arsenic and dissolved solids (salty taste)."
       },
       "Will the water last?": {
         "status": "good",
@@ -965,7 +941,7 @@
         "headline": "Inside the city limits of Galveston."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: CenterPoint Energy Houston Electric."
       },
       "Wildfire and protected species?": {
@@ -980,33 +956,28 @@
     "verdict": {
       "rating": [
         "problem",
-        "1 possible deal-killer — look closely before you buy."
+        "1 possible deal-killer — look closely before you buy. Also, 1 check has no data."
       ],
       "risks": [
         "Land: 100% of the tract in the 100-year floodplain.",
-        "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water quality: Limited data — test the water for arsenic and dissolved solids (salty taste)."
+        "Water supply: City of Galveston's service area covers this point; ask whether a line reaches the tract.",
+        "Septic: Ask the city whether sewer serves this lot; if not, probably an engineered septic system."
       ],
       "opportunities": [
-        "Public water: City of Galveston serves this area, so you may not need a well"
+        "Public water: City of Galveston is mapped as serving this area, so you may not need a well"
       ]
     },
     "cost": {
       "headline": [
-        39000,
-        60300,
-        107700
+        23300,
+        43900,
+        91000
       ],
       "confidence": "Low",
       "items": {
         "water": [
           900,
           15000,
-          "Low"
-        ],
-        "septic": [
-          10000,
-          20000,
           "Low"
         ],
         "electric": [
@@ -1035,17 +1006,12 @@
           "Medium"
         ],
         "contingency": [
-          2000,
-          23200,
+          1000,
+          19200,
           "Low"
         ]
       },
       "annual": {
-        "septic_maintenance": [
-          200,
-          600,
-          "Medium"
-        ],
         "flood_insurance": [
           1000,
           1200,
@@ -1074,28 +1040,28 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "Probably — City of Lake Jackson serves this area."
+        "status": "check",
+        "headline": "City of Lake Jackson's service area covers this point; ask whether a line reaches the tract."
       },
       "Is there road access?": {
         "status": "good",
-        "headline": "Fronts a public road: 288."
+        "headline": "Fronts a public road: State Highway 288."
       },
       "How many homesites could it hold?": {
         "status": "check",
-        "headline": "Set by Lake Jackson's zoning."
+        "headline": "City land-use and development rules decide this."
       },
       "Will it take a septic system?": {
         "status": "check",
-        "headline": "Yes, but probably an engineered system, not a basic one."
+        "headline": "Ask the city whether sewer serves this lot; if not, probably an engineered septic system."
       },
       "Flood, slopes, pipelines?": {
-        "status": "problem",
-        "headline": "64% of the tract in the 100-year floodplain (some floodway)."
+        "status": "check",
+        "headline": "64% of the tract in the 100-year floodplain (some floodway), with a flood-free building area of about 88.5 acres outside it."
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab samples were under the drinking-water limits."
+        "headline": "Nearby private wells: nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "unknown",
@@ -1106,7 +1072,7 @@
         "headline": "Inside the city limits of Lake Jackson."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: CenterPoint Energy Houston Electric."
       },
       "Wildfire and protected species?": {
@@ -1120,34 +1086,29 @@
     },
     "verdict": {
       "rating": [
-        "problem",
-        "1 possible deal-killer — look closely before you buy."
+        "check",
+        "No deal-killers found in the checks that had data, but 6 items to look into and 2 checks have no data."
       ],
       "risks": [
-        "Land: 64% of the tract in the 100-year floodplain (some floodway).",
-        "Septic: Yes, but probably an engineered system, not a basic one.",
-        "City & taxes: Inside the city limits of Lake Jackson."
+        "Water supply: City of Lake Jackson's service area covers this point; ask whether a line reaches the tract.",
+        "Septic: Ask the city whether sewer serves this lot; if not, probably an engineered septic system.",
+        "Land: 64% of the tract in the 100-year floodplain (some floodway), with a flood-free building area of about 88.5 acres outside it."
       ],
       "opportunities": [
-        "Public water: City of Lake Jackson serves this area, so you may not need a well"
+        "Public water: City of Lake Jackson is mapped as serving this area, so you may not need a well"
       ]
     },
     "cost": {
       "headline": [
-        26400,
-        35200,
-        50500
+        11700,
+        17800,
+        32200
       ],
       "confidence": "Low",
       "items": {
         "water": [
           900,
           15000,
-          "Low"
-        ],
-        "septic": [
-          10000,
-          20000,
           "Low"
         ],
         "electric": [
@@ -1176,18 +1137,12 @@
           "Medium"
         ],
         "contingency": [
-          1600,
-          10700,
+          600,
+          6700,
           "Low"
         ]
       },
-      "annual": {
-        "septic_maintenance": [
-          200,
-          600,
-          "Medium"
-        ]
-      }
+      "annual": {}
     },
     "checklist": [
       "Call City of Lake Jackson about a water connection",
@@ -1196,7 +1151,6 @@
       "Check the floodplain with the county",
       "Order a title search that covers the minerals",
       "Ask the City of Lake Jackson what applies",
-      "If you plan to split it, ask the county about platting",
       "Get a boundary survey"
     ]
   },
@@ -1210,8 +1164,8 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "Probably — CLWSC Canyon Lake Shores serves this area."
+        "status": "check",
+        "headline": "CLWSC Canyon Lake Shores's service area covers this point; ask whether a line reaches the tract."
       },
       "Is there road access?": {
         "status": "good",
@@ -1235,7 +1189,7 @@
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab samples were under the drinking-water limits."
+        "headline": "Nearby private wells: nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "check",
@@ -1246,7 +1200,7 @@
         "headline": "Outside city limits and probably outside any ETJ."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Pedernales Electric Cooperative."
       },
       "Wildfire and protected species?": {
@@ -1261,15 +1215,15 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found in the records we checked, but 3 items to look into."
+        "No deal-killers found in the checks that had data, but 4 items to look into and 1 check has no data."
       ],
       "risks": [
+        "Water supply: CLWSC Canyon Lake Shores's service area covers this point; ask whether a line reaches the tract.",
         "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water levels: Water levels are falling here.",
-        "Homesites: Too small for its own well and septic, but it could work on public water."
+        "Water levels: Water levels are falling here."
       ],
       "opportunities": [
-        "Public water: CLWSC Canyon Lake Shores serves this area, so you may not need a well"
+        "Public water: CLWSC Canyon Lake Shores is mapped as serving this area, so you may not need a well"
       ]
     },
     "cost": {
@@ -1342,16 +1296,16 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "With a private well — no public water system serves this spot."
+        "status": "check",
+        "headline": "A private well may work; no public water service area is mapped here."
       },
       "Is there road access?": {
         "status": "good",
-        "headline": "Fronts a public road: 137, 349."
+        "headline": "Fronts a public road: State Highway 137, State Highway 349."
       },
       "How many homesites could it hold?": {
         "status": "check",
-        "headline": "One homesite on a well and septic."
+        "headline": "One homesite on a well and septic, if a well is allowed here."
       },
       "Will it take a septic system?": {
         "status": "good",
@@ -1362,7 +1316,7 @@
         "headline": "Nothing major found in the maps we checked."
       },
       "Is the water safe to drink?": {
-        "status": "problem",
+        "status": "check",
         "headline": "Plan on treatment for arsenic, dissolved solids (salty taste), fluoride and nitrate."
       },
       "Will the water last?": {
@@ -1374,7 +1328,7 @@
         "headline": "Probably in Lamesa's extraterritorial jurisdiction (ETJ)."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Lyntegar Electric Cooperative or Oncor Electric Delivery."
       },
       "Wildfire and protected species?": {
@@ -1388,13 +1342,13 @@
     },
     "verdict": {
       "rating": [
-        "problem",
-        "1 possible deal-killer — look closely before you buy."
+        "check",
+        "No deal-killers found in the checks that had data, but 6 items to look into and 1 check has no data."
       ],
       "risks": [
+        "Water supply: A private well may work; no public water service area is mapped here.",
         "Water quality: Plan on treatment for arsenic, dissolved solids (salty taste), fluoride and nitrate.",
-        "Water levels: Water levels are falling here.",
-        "City & taxes: Probably in Lamesa's extraterritorial jurisdiction (ETJ)."
+        "Water levels: Water levels are falling here."
       ],
       "opportunities": []
     },
@@ -1470,8 +1424,8 @@
     "failed_lookups": [],
     "cards": {
       "Can I get water?": {
-        "status": "good",
-        "headline": "Probably — City of Kerrville serves this area."
+        "status": "check",
+        "headline": "City of Kerrville's service area covers this point; ask whether a line reaches the tract."
       },
       "Is there road access?": {
         "status": "good",
@@ -1479,11 +1433,11 @@
       },
       "How many homesites could it hold?": {
         "status": "check",
-        "headline": "Set by Kerrville's zoning."
+        "headline": "City land-use and development rules decide this."
       },
       "Will it take a septic system?": {
         "status": "check",
-        "headline": "Yes, but probably an engineered system, not a basic one."
+        "headline": "Ask the city whether sewer serves this lot; if not, probably an engineered septic system."
       },
       "Flood, slopes, pipelines?": {
         "status": "good",
@@ -1491,7 +1445,7 @@
       },
       "Is the water safe to drink?": {
         "status": "good",
-        "headline": "Nearby lab samples were under the drinking-water limits."
+        "headline": "Nearby private wells: nearby lab samples were under the drinking-water limits."
       },
       "Will the water last?": {
         "status": "check",
@@ -1502,7 +1456,7 @@
         "headline": "Inside the city limits of Kerrville."
       },
       "Power and internet?": {
-        "status": "good",
+        "status": "unknown",
         "headline": "Electric service: Kerrville Public Utility Board."
       },
       "Wildfire and protected species?": {
@@ -1517,33 +1471,28 @@
     "verdict": {
       "rating": [
         "check",
-        "No deal-killers found in the records we checked, but 5 items to look into."
+        "No deal-killers found in the checks that had data, but 6 items to look into and 1 check has no data."
       ],
       "risks": [
-        "Septic: Yes, but probably an engineered system, not a basic one.",
-        "Water levels: Water levels are falling here.",
-        "City & taxes: Inside the city limits of Kerrville."
+        "Water supply: City of Kerrville's service area covers this point; ask whether a line reaches the tract.",
+        "Septic: Ask the city whether sewer serves this lot; if not, probably an engineered septic system.",
+        "Water levels: Water levels are falling here."
       ],
       "opportunities": [
-        "Public water: City of Kerrville serves this area, so you may not need a well"
+        "Public water: City of Kerrville is mapped as serving this area, so you may not need a well"
       ]
     },
     "cost": {
       "headline": [
-        21200,
-        28900,
-        43400
+        6800,
+        11300,
+        24600
       ],
       "confidence": "Low",
       "items": {
         "water": [
           900,
           15000,
-          "Low"
-        ],
-        "septic": [
-          10000,
-          20000,
           "Low"
         ],
         "electric": [
@@ -1567,18 +1516,12 @@
           "Medium"
         ],
         "contingency": [
-          1300,
-          9100,
+          300,
+          5100,
           "Low"
         ]
       },
-      "annual": {
-        "septic_maintenance": [
-          200,
-          600,
-          "Medium"
-        ]
-      }
+      "annual": {}
     },
     "checklist": [
       "Call City of Kerrville about a water connection",
@@ -1586,7 +1529,8 @@
       "Have a site evaluator test the soil for septic",
       "Order a title search that covers the minerals",
       "Ask the City of Kerrville what applies",
-      "Get a boundary survey"
+      "Get a boundary survey",
+      "Confirm the parcel is the tract you mean"
     ]
   }
 }
