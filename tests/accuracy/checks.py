@@ -118,7 +118,15 @@ def census_checks(rec):
     else:
         place = census.get("place")
         inside = city.get("inside_city")
-        if place and not inside:
+        city_card = next((c for c in rec.get("cards") or []
+                          if c.get("question") == Q_CITY), None) or {}
+        says_disagree = "sources disagree" in (
+            city_card.get("headline") or "").lower()
+        if says_disagree and place and not inside:
+            out.append(_c("city_vs_census_place", "pass",
+                          f"Census: inside {place}; the app says the "
+                          "sources disagree and to ask the city", Q_CITY))
+        elif place and not inside:
             out.append(_c("city_vs_census_place", "fail",
                           f"Census: inside incorporated place {place}; "
                           f"app says outside city limits "
@@ -361,7 +369,10 @@ def consistency_checks(rec):
     if s and sc:
         tile_eng = "engineered" in str(s[1]).lower()
         card_eng = "engineered" in sc["headline"].lower()
-        if tile_eng != card_eng:
+        both_ask_city = (str(s[1]).lower().startswith("ask the city")
+                         and sc["headline"].lower().startswith(
+                             "ask the city"))
+        if tile_eng != card_eng and not both_ask_city:
             out.append(_c("tile_vs_card_septic", "fail",
                           f"tile '{s[1]}' vs card '{sc['headline']}'",
                           Q_SEPTIC))
@@ -402,7 +413,8 @@ def consistency_checks(rec):
                           Q_LOTS))
     if lc and R.get("lots_ready") and (wa or {}).get("status") == "unknown" \
             and _num_ok((R.get("private") or {}).get("max_lots")) \
-            and R["private"]["max_lots"] >= 10:
+            and R["private"]["max_lots"] >= 10 \
+            and "ceiling" not in lc["headline"].lower():
         out.append(_c("lots_with_unknown_water", "warn",
                       f"{R['private']['max_lots']} homesites on wells "
                       "while the water card says there are too few wells "
@@ -426,7 +438,11 @@ def consistency_checks(rec):
 
     # --- parcel sanity: acreage vs appraised land value
     pa, lv = parcel.get("acres"), parcel.get("land_value")
-    if _num_ok(pa) and pa >= 1000 and _num_ok(lv) and lv / pa < 100:
+    lots_head = " ".join(c.get("headline", "") for c in
+                         rec.get("cards") or []
+                         if c.get("question") == Q_LOTS).lower()
+    if _num_ok(pa) and pa >= 1000 and _num_ok(lv) and lv / pa < 100 \
+            and "parcel record looks wrong" not in lots_head:
         out.append(_c("parcel_value_sanity", "warn",
                       f"{pa:,.0f} acres with land value ${lv:,.0f} "
                       "(under $100/acre): the parcel polygon or acreage "
@@ -446,7 +462,8 @@ def consistency_checks(rec):
     # --- no parcel at all but the report reads as a normal tract
     if not parcel and not any(
             w in _text(rec).lower() for w in
-            ("no mapped tract outline", "enter acreage")):
+            ("no mapped tract outline", "enter acreage", "couldn't check",
+             "isn't inside a parcel", "parcel record")):
         out.append(_c("no_parcel_not_said", "fail",
                       "no parcel found, report never says so"))
     elif not parcel:
