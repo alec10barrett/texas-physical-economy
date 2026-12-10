@@ -36,6 +36,11 @@ def _road(lat, lon, rings_key):
     return lc.road_access(lat, lon, _rings(rings_key), timeout=TIMEOUT)
 
 
+@st.cache_data(ttl=30 * 24 * 3600, show_spinner=False)
+def _water(lat, lon):
+    return lc.water_body(lat, lon, timeout=TIMEOUT)
+
+
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
 def _city(lat, lon):
     return lc.city_status(lat, lon, timeout=TIMEOUT)
@@ -99,6 +104,7 @@ def broadband_tables():
 
 LOOKUPS = {
     "road": ("TxDOT road map", _road, True),
+    "water": ("USGS water map", _water, False),
     "city": ("TxDOT city limits", _city, False),
     "geo": ("Census county and city lookup", _geo, False),
     "electric": ("electric territory map", _electric, False),
@@ -111,6 +117,7 @@ LOOKUPS = {
 # What each lookup is called in a buyer's words: (the thing checked, the
 # service that answers).
 WHAT = {"road": ("road access", "TxDOT's road map"),
+        "water": ("open water", "the USGS water map"),
         "city": ("city limits", "TxDOT's city-limits map"),
         "geo": ("the county and city cross-check",
                 "the Census geocoder"),
@@ -181,7 +188,9 @@ def run_all(lat, lon, rings_key):
 
 
 SOURCES = {
-    "road": ("TxDOT Roadways (updated monthly)", TODAY),
+    "road": ("TxDOT Roadways (updated monthly); OpenStreetMap roads where "
+             "TxDOT shows none", TODAY),
+    "water": ("USGS National Hydrography Dataset", TODAY),
     "city": ("TxDOT City Boundaries; ETJ estimated from population, "
              "Tex. Loc. Gov't Code §42.021", TODAY),
     "geo": ("Census geocoder (county and incorporated place)", TODAY),
@@ -295,13 +304,36 @@ def access_answer(checks, has_outline, answer):
             + f", about {road['nearest_m'] * 3.281:,.0f} ft away.")
            if road["nearest_m"] is not None and road.get("roads") else
            "No public road is mapped within about a mile.")
+    osm = road.get("osm_fronts")
+    if osm:
+        names = sorted({r["name"] for r in osm if r["name"] != lc.GENERIC_ROAD})
+        label = ", ".join(names) if names else "an unnamed road"
+        private = any(r.get("private") for r in osm)
+        track = all(r.get("track") for r in osm)
+        kind = ("a road marked private on OpenStreetMap" if private else
+                "a dirt or ranch track on OpenStreetMap" if track else
+                "a road on OpenStreetMap")
+        return answer(
+            q, "check",
+            f"Touches {label}, which isn't a TxDOT public road: confirm "
+            "legal access.",
+            [f"TxDOT's public road map shows no road at this tract, but "
+             f"OpenStreetMap shows {kind} ({label}) along the boundary. "
+             "OpenStreetMap is volunteer-mapped and doesn't say who owns "
+             "the road or whether you may use it. Ask the seller for the "
+             "recorded access (a county road, a dedicated street, or an "
+             "easement) and check it in the title commitment.", caveat],
+            sources=src)
+    note = ("" if road.get("osm_checked") else
+            " OpenStreetMap couldn't be checked either." if
+            road.get("osm_error") else "")
     return answer(
         q, "check",
         "No public road mapped at this tract: confirm legal access.",
         ["No public road mapped here; confirm legal access (a recorded "
          "easement) before anything else. Private, ranch and subdivision "
          "roads and easements aren't on TxDOT's map, so this may be a gap "
-         "in the map, not a missing road. " + gap, caveat],
+         "in the map, not a missing road. " + gap + note, caveat],
         sources=src)
 
 

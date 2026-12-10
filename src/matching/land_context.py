@@ -56,6 +56,24 @@ PUC_ELECTRIC = {
     "municipal": ("https://services6.arcgis.com/N6Lzvtb46cpxThhu/arcgis/"
                   "rest/services/MUNI/FeatureServer/320"),
 }
+NHD_WATERBODY = ("https://hydro.nationalmap.gov/arcgis/rest/services/nhd/"
+                 "MapServer/12")
+NHD_AREA = "https://hydro.nationalmap.gov/arcgis/rest/services/nhd/MapServer/9"
+# NHD feature types that are open water a house can't stand on: lake/pond,
+# reservoir, estuary (waterbody layer); stream/river area (area layer).
+# Swamp/marsh, playas and ice masses are deliberately not listed.
+NHD_OPEN_WATER = {390: "lake or pond", 436: "reservoir", 493: "estuary",
+                  460: "river or stream"}
+OVERPASS = ["https://overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"]
+OSM_TIMEOUT_S = 10
+OSM_USER_AGENT = "texas-land-check/1.0 (land buyer due-diligence tool)"
+# OpenStreetMap highway values that carry vehicles. Footpaths, cycleways,
+# steps and planned roads are left out. "track" is a ranch or farm road.
+OSM_ROAD_KINDS = ("motorway|trunk|primary|secondary|tertiary|unclassified|"
+                  "residential|service|track|living_street|road|"
+                  "motorway_link|trunk_link|primary_link|secondary_link|"
+                  "tertiary_link")
 ELECTRIC = ("https://eedgis.pnnl.gov/arcgis/rest/services/Hosted/"
             "Electric_Service_Territories/FeatureServer/0")
 HABITAT = ("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/"
@@ -228,6 +246,77 @@ def road_layer_ok(count, state_path=ROAD_LAYER_STATE):
     return not growing and count >= ROAD_LAYER_MIN_SHARE * seen
 
 
+def _osm_roads(lat, lon, rings, search_m, timeout):
+    """Roads near the tract from OpenStreetMap (volunteer-mapped; includes
+    many ranch, subdivision and private roads that TxDOT's map leaves out):
+    [(meters_to_tract, name, paths, flags)], nearest first. Raises on a
+    failed lookup so the caller can say OSM wasn't consulted."""
+    # A slow mirror shouldn't hold up the whole road check.
+    timeout = min(timeout, OSM_TIMEOUT_S)
+    query = (f"[out:json][timeout:{int(timeout)}];way(around:{search_m},"
+             f"{lat},{lon})[\"highway\"~\"^({OSM_ROAD_KINDS})$\"];"
+             "out tags geom 150;")
+    last = None
+    # The public Overpass servers are often at capacity (HTTP 502/429);
+    # try each mirror, the first twice, with a short pause.
+    for url in OVERPASS + OVERPASS[:1]:
+        try:
+            response = requests.post(
+                url, data={"data": query}, timeout=timeout + 3,
+                headers={"User-Agent": OSM_USER_AGENT})
+            response.raise_for_status()
+            data = checked_json(response, ("elements",))
+            break
+        except (requests.RequestException, ValueError) as exc:
+            last = exc
+            time.sleep(2)
+    else:
+        raise last
+    roads = []
+    for way in data["elements"]:
+        geom = way.get("geometry") or []
+        if len(geom) < 2:
+            continue
+        paths = [[[pt["lon"], pt["lat"]] for pt in geom]]
+        tags = way.get("tags") or {}
+        name = (tags.get("name") or "").strip()
+        if not name and tags.get("ref"):
+            name = tags["ref"].split(";")[0].strip()
+        private = (tags.get("access") in ("private", "no", "permit")
+                   or tags.get("motor_vehicle") in ("private", "no"))
+        roads.append((_path_to_tract_m(paths, lat, lon, rings),
+                      name or GENERIC_ROAD, paths,
+                      {"private": private,
+                       "track": tags.get("highway") == "track"}))
+    roads.sort(key=lambda r: r[0])
+    return roads
+
+
+def osm_fallback(result, lat, lon, rings, timeout):
+    """Add what OpenStreetMap shows to a TxDOT result that found no road at
+    the tract. It never turns a "no road" into a "road": it records
+    "osm_fronts" (roads within the frontage distance, with private/track
+    flags) so the card can say "check" with a better reason, and it adds
+    the OSM lines to "named_paths" so driveway length is measured to the
+    nearest real road. A failed lookup leaves the TxDOT answer as it was
+    and sets "osm_error"."""
+    try:
+        roads = _osm_roads(lat, lon, rings, ROAD_SEARCH_M, timeout)
+    except (requests.RequestException, ValueError) as exc:
+        return {**result, "osm_error": str(exc)[:120]}
+    fronts = [r for r in roads if r[0] <= FRONTAGE_M][:6]
+    named = list(result["named_paths"]) + [
+        (name, paths) for _, name, paths, _ in roads[:MAX_ROADS]]
+    out = {**result, "named_paths": named, "osm_checked": True}
+    if fronts:
+        out["osm_fronts"] = [
+            {"name": name, **flags} for _, name, _, flags in fronts]
+    if roads:
+        d, name, _, flags = roads[0]
+        out["osm_nearest"] = {"name": name, "m": d, **flags}
+    return out
+
+
 def road_access(lat, lon, rings=None, timeout=20):
     """Public roads touching the tract, else the nearest one. Frontage is
     the map server's own 30 m buffer test. Also returns the nearby road
@@ -263,9 +352,33 @@ def road_access(lat, lon, rings=None, timeout=20):
         raise RoadMapIncomplete(
             "TxDOT's road map is being updated and looks incomplete, so "
             "road access wasn't checked. Try again later.")
-    return {**result, "fronts_road": False,
-            "roads": [roads[0][1]] if roads else [],
-            "nearest_m": roads[0][0] if roads else None}
+    result = {**result, "fronts_road": False,
+              "roads": [roads[0][1]] if roads else [],
+              "nearest_m": roads[0][0] if roads else None}
+    return osm_fallback(result, lat, lon, rings, timeout)
+
+
+def water_body(lat, lon, timeout=20):
+    """Whether the point is in open water, from the USGS National
+    Hydrography Dataset (lakes, ponds, reservoirs, estuaries and wide
+    rivers). Returns {"in_water": bool, "name", "kind"}. A point is in
+    water only when it falls inside a mapped polygon; shoreline error of
+    a few tens of meters is possible, so callers act on this only for a
+    point with no parcel."""
+    point = {"geometry": f"{lon},{lat}", "geometryType":
+             "esriGeometryPoint", "inSR": 4326,
+             "spatialRel": "esriSpatialRelIntersects",
+             "outFields": "GNIS_NAME,FTYPE", "returnGeometry": "false"}
+    for url in (NHD_WATERBODY, NHD_AREA):
+        data = _query(url, point, timeout)
+        for feature in data.get("features", []):
+            attrs = feature["attributes"]
+            kind = NHD_OPEN_WATER.get(attrs.get("FTYPE"))
+            if kind:
+                return {"in_water": True, "kind": kind,
+                        "name": (attrs.get("GNIS_NAME") or "").strip()
+                        or None}
+    return {"in_water": False}
 
 
 def etj_miles(population):

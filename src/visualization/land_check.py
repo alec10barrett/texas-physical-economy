@@ -797,6 +797,17 @@ def site_blocked(R):
                         "homesites or priced the site from it. Enter the "
                         "acreage from the listing, plat or survey, and "
                         "confirm the boundary with the appraisal district."}
+    water = (R.get("checks") or {}).get("water") or {}
+    if R.get("no_parcel") and water.get("in_water"):
+        label = water.get("name") or f"a {water['kind']}"
+        return {"kind": "water",
+                "headline": f"This point is in open water ({label}), not "
+                            "on land.",
+                "text": f"This point falls inside {label} on the USGS water "
+                        "map, and it isn't inside any parcel. Nothing "
+                        "here can be built on, so no checks were priced "
+                        "and no cost is shown. If you meant land on the "
+                        "shore, click on the land or search the address."}
     if R.get("no_parcel"):
         return {"kind": "none",
                 "headline": "This point isn't inside a parcel, so this "
@@ -1488,6 +1499,7 @@ LOOKUP_WORDS = {
     "soils": "septic soils", "slopes": "slopes",
     "oil_gas": "nearby oil and gas wells", "road": "road access",
     "city": "city limits", "electric": "the electric provider",
+    "water": "whether the point is open water",
     "geo": "the county and city cross-check",
     "habitat": "protected habitat", "wildfire": "wildfire hazard",
     "block": "internet service"}
@@ -2485,6 +2497,11 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
                    "Try again shortly.")
     elif site_blocked(R):
         st.warning(site_blocked(R)["text"])
+    elif (checks or {}).get("water", {}).get("in_water"):
+        st.info("The USGS water map shows this exact point inside "
+                f"{checks['water'].get('name') or 'a ' + checks['water']['kind']}"
+                ". It may be a pond on the tract or shoreline map error; "
+                "check where the buildable ground is.")
     elif not parcel:
         st.caption("No parcel record at this point; answers use the point "
                    "itself and the acreage you entered.")
