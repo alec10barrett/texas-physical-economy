@@ -22,6 +22,12 @@ DEFAULTS = {
     "USAGE_LOG": True,          # local SQLite usage log
     "PUBLIC_BUILD": False,      # hide developer-only text and controls
     "SHOW_DRAFT_TERMS": False,  # show the draft ToS (needs attorney review)
+    "REQUIRE_CONSENT": False,   # Land check / Batch ask for acknowledgment
+                                # first (src/consent.py); turn on only after
+                                # counsel approves docs/CONSENT_TEXT.md
+    "REQUIRE_CONSENT": False,   # Land check / Batch ask for acknowledgment
+                                # first (see src/consent.py; turn on only
+                                # after counsel approves docs/CONSENT_TEXT.md)
 }
 
 # What each tier includes. Change pricing by editing this table.
