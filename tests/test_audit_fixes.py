@@ -416,3 +416,67 @@ def test_flood_free_site_needs_house_size_area():
          "parcel_acres": 0.34}
     assert lc.flood_free_site(R) == 0.2
     assert lc.flood_free_site({"homesite": None}) == 0.0
+
+
+# ---- the parcel service's intermittent empty answers
+
+def _asks(monkeypatch, answers):
+    """Make parcels._ask return the given answers in order (then empty);
+    the canary point uses the same queue. Returns the calls made."""
+    from matching import parcels
+    calls = []
+
+    def fake(lat, lon, tol, session, timeout, geometry=True):
+        calls.append((round(lat, 2), round(lon, 2)))
+        return answers.pop(0) if answers else []
+    monkeypatch.setattr(parcels, "_ask", fake)
+    monkeypatch.setattr(parcels.time, "sleep", lambda s: None)
+    monkeypatch.setitem(parcels._canary, "ok", None)
+    return calls
+
+
+def test_one_empty_parcel_answer_is_asked_again(monkeypatch):
+    from matching import parcels
+    calls = _asks(monkeypatch, [[], [{"attributes": {"x": 1}}]])
+    assert parcels._identify(30.1, -98.0, 40, None, 5) == [
+        {"attributes": {"x": 1}}]
+    assert len(calls) == 2                      # no canary needed
+
+
+def test_a_genuinely_empty_point_is_believed_when_the_canary_is_fine(
+        monkeypatch):
+    from matching import parcels
+    # three empty answers for the lake, then the check point answers 3 times
+    ok = [{"attributes": {"ok": 1}}]
+    calls = _asks(monkeypatch, [[], [], [], ok, ok, ok])
+    assert parcels._identify(30.5, -95.0, 40, None, 5) == []
+    assert calls[-1] == parcels.CANARY_POINT and len(calls) == 6
+
+
+def test_empty_everywhere_is_a_failed_service_not_no_parcel(monkeypatch):
+    import pytest
+    from matching import parcels
+    from matching.service_guard import BadServiceReply
+    _asks(monkeypatch, [])
+    with pytest.raises(BadServiceReply, match="empty answers"):
+        parcels._identify(30.5, -95.0, 40, None, 5)
+
+
+def test_a_check_point_that_misses_once_means_the_service_is_failing(
+        monkeypatch):
+    """A healthy service never misses the check point; one miss in three is
+    the degraded pattern, so an empty answer is not believed."""
+    import pytest
+    from matching import parcels
+    from matching.service_guard import BadServiceReply
+    ok = [{"attributes": {"ok": 1}}]
+    _asks(monkeypatch, [[], [], [], ok, [], ok])
+    with pytest.raises(BadServiceReply):
+        parcels._identify(30.5, -95.0, 40, None, 5)
+    # and the failing verdict is remembered briefly (no more asks)
+    calls = _asks(monkeypatch, [])
+    monkeypatch.setitem(parcels._canary, "ok", False)
+    monkeypatch.setitem(parcels._canary, "checked", parcels.time.time())
+    with pytest.raises(BadServiceReply):
+        parcels._identify(30.5, -95.0, 40, None, 5)
+    assert len(calls) == 3        # only the target's own 3 asks

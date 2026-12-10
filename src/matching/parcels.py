@@ -6,11 +6,12 @@ project rule against republishing personal details.
 """
 
 import math
+import time
 import re
 
 import requests
 
-from matching.service_guard import checked_json
+from matching.service_guard import BadServiceReply, checked_json
 
 IDENTIFY_URL = (
     "https://feature.geographic.texas.gov/arcgis/rest/services/Parcels/"
@@ -169,7 +170,63 @@ def _contains(rings, lon, lat):
     return inside
 
 
+# The parcel service sometimes answers a point that has a parcel with an
+# empty list (valid JSON, no error), most visibly while it recovers from an
+# outage: measured on 2026-12-10, 19 of 28 asks for one Hays County point
+# came back empty, in bursts. A single empty answer is therefore not
+# believed. It is asked again; if it stays empty, a point that always has a
+# parcel must answer EVERY time it is asked (a healthy service never misses
+# it). If the check point misses even once the service is treated as
+# failing ("couldn't check"), not as "no parcel here". Assumptions: 3 empty
+# answers in a row from a service that passes the check means there really
+# is no parcel (a lake, a road); a degraded service passing 3 checks by luck
+# is rare enough (about 3% at a 68% empty rate) to accept.
+EMPTY_RETRIES = 2
+EMPTY_RETRY_PAUSE_S = 1.0
+CANARY_POINT = (30.76, -98.27)      # 53 acres of raw land near Burnet
+CANARY_OK_TTL_S = 300               # a healthy verdict is remembered
+CANARY_BAD_TTL_S = 60               # a failing one, so we don't hammer it
+_canary = {"checked": 0.0, "ok": None}
+
+
+def _require_working_service(session, timeout):
+    """Raise unless the check point answers every time it is asked."""
+    now = time.time()
+    if _canary["ok"] is not None:
+        ttl = CANARY_OK_TTL_S if _canary["ok"] else CANARY_BAD_TTL_S
+        if now - _canary["checked"] < ttl:
+            if _canary["ok"]:
+                return
+            raise BadServiceReply(_CANARY_MESSAGE)
+    for attempt in range(EMPTY_RETRIES + 1):
+        if not _ask(*CANARY_POINT, 4, session, timeout, False):
+            _canary.update(ok=False, checked=now)
+            raise BadServiceReply(_CANARY_MESSAGE)
+        if attempt < EMPTY_RETRIES:
+            time.sleep(EMPTY_RETRY_PAUSE_S)
+    _canary.update(ok=True, checked=now)
+
+
+_CANARY_MESSAGE = (
+    "the parcel service is returning empty answers for a point that has a "
+    "parcel (it may be recovering from an outage)")
+
+
 def _identify(lat, lon, tolerance_px, session, timeout, geometry=True):
+    """Parcels at a point. An empty answer is asked again, then checked
+    against a known point, before it is believed (see above)."""
+    results = _ask(lat, lon, tolerance_px, session, timeout, geometry)
+    for _ in range(EMPTY_RETRIES):
+        if results:
+            return results
+        time.sleep(EMPTY_RETRY_PAUSE_S)
+        results = _ask(lat, lon, tolerance_px, session, timeout, geometry)
+    if not results:
+        _require_working_service(session, timeout)
+    return results
+
+
+def _ask(lat, lon, tolerance_px, session, timeout, geometry=True):
     # The layer is hidden at very large map scales, so keep the extent
     # ~2 km wide: one pixel of 800 is then about 2.5 m.
     pad = 0.01
