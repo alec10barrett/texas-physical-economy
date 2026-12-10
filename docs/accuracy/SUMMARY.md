@@ -11,7 +11,8 @@ used: `tests/accuracy/tracts.yaml`. Hand-written grades with reasons:
 This page is the audit's own account of what it found. Findings marked
 **(verified)** were re-checked against the code by the person fixing them;
 the rest are the auditor's reading and were confirmed or corrected during
-the fix pass (see `FIXES.md` when it exists).
+the fix pass. **See `FIXES.md` for what changed and the second run's results;
+this page describes the first run only.**
 
 ## Headline
 

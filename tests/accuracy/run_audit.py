@@ -424,10 +424,13 @@ def card_rows(rec, grades):
                "headline": ((rec.get("verdict") or {}).get("rating")
                             or [None, ""])[1]},
               {"question": "COST BOX", "status": "info",
-               "headline": "typical {} (p10 {} / p90 {})".format(
-                   *(round((rec.get("cost") or {}).get(k) or 0, -2)
-                     for k in ("typical", "p10", "p90")))
-               if rec.get("cost") else ""},
+               "headline": ("NOT SHOWN: " + str(
+                   (rec.get("cost") or {}).get("hidden"))[:90]
+                   if (rec.get("cost") or {}).get("hidden") else
+                   "typical {} (p10 {} / p90 {})".format(
+                       *(round((rec.get("cost") or {}).get(k) or 0, -2)
+                         for k in ("typical", "p10", "p90")))
+                   if rec.get("cost") else "")},
               {"question": IDENTITY, "status": "info",
                "headline": "app county {}; parcel {} ({} ac, county {}); "
                            "Census county {}".format(
