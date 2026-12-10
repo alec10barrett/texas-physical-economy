@@ -443,7 +443,18 @@ def card_rows(rec, grades):
                  for c in mine if c["outcome"] in ("fail", "warn")]
         indep = [f"{c['check']}={c['outcome']}" for c in mine]
         g = grades.get((rec["id"], q))
-        if g:
+        basis = None
+        if g and g.get("graded_headline") not in (None, "") \
+                and g["graded_headline"] != (card.get("headline") or ""):
+            # The text changed since this was graded: the old grade is
+            # about different words, so it must not be reused.
+            grade, reason = grading.default_grade(rec, q, card, mine)
+            reason = (f"STALE hand grade '{g['grade']}' was written for "
+                      f"'{g['graded_headline'][:90]}'; the card now says "
+                      f"something else and needs re-grading. Rule grade: "
+                      + reason)
+            basis = "stale hand grade (needs re-grade)"
+        elif g:
             grade, reason = g["grade"], g["reason"]
         else:
             grade, reason = grading.default_grade(rec, q, card, mine)
@@ -456,7 +467,7 @@ def card_rows(rec, grades):
             "card": q, "status": card.get("status"),
             "headline": card.get("headline"),
             "grade": grade, "reason": reason,
-            "grade_basis": "reviewed" if g else "default rule",
+            "grade_basis": basis or ("reviewed" if g else "default rule"),
             "auto_flags": " | ".join(flags),
             "independent_checks": "; ".join(indep),
             "failed_lookups": ",".join(rec.get("failed_lookups") or []),
