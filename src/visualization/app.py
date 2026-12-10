@@ -18,6 +18,7 @@ import methodology_page  # noqa: E402
 from costs.config import (assumptions_table, checks_table,  # noqa: E402
                           public_method_text)
 import batch_page  # noqa: E402
+import consent  # noqa: E402
 import features  # noqa: E402
 import water_context  # noqa: E402
 import whats_new  # noqa: E402
@@ -504,6 +505,11 @@ st.sidebar.caption(
     "legal or survey work. Use is subject to the Terms (see "
     "Terms & sources).")
 scroll_to_top_on_page_change(page)
+
+# Optional click-through (off by default): Land check and Batch wait for an
+# acknowledgment; Terms & sources and the other pages stay open.
+if features.flag("REQUIRE_CONSENT"):
+    consent.render_gate(page)
 
 combine_names = True
 if page in ("Company Explorer", "County Intelligence"):

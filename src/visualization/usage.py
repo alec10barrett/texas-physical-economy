@@ -47,6 +47,30 @@ create table if not exists emails (
 );
 """
 
+# Consent records (see src/consent.py). Created only when the first consent
+# is recorded. No email, IP, name, coordinates or search text: just when,
+# an anonymous random session id, the version and the exact words shown.
+CONSENT_SCHEMA = """
+create table if not exists consents (
+    ts text not null,
+    session text not null,
+    version text not null,
+    text text not null
+);
+"""
+
+# Consent records (see src/consent.py), created when the first consent is
+# recorded. No email, IP, name, coordinates or search text: only when, an
+# anonymous random session id, the version and the exact words shown.
+CONSENT_SCHEMA = """
+create table if not exists consents (
+    ts text not null,
+    session text not null,
+    version text not null,
+    text text not null
+);
+"""
+
 
 def _connect():
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
@@ -105,6 +129,37 @@ def save_email(email, county=None):
                          (_now(), email, county))
     except Exception:
         pass
+
+
+def session_id():
+    """The anonymous random id for this browser session."""
+    return _session_id()
+
+
+def save_consent(version, text, session=None):
+    """Store one acknowledgment, text verbatim. Returns True if stored.
+    Independent of the USAGE_LOG flag: it is a record the owner may need."""
+    try:
+        with _LOCK, _connect() as conn:
+            conn.executescript(CONSENT_SCHEMA)
+            conn.execute("insert into consents values (?, ?, ?, ?)",
+                         (_now(), session or _session_id(), version, text))
+        return True
+    except Exception:
+        return False
+
+
+def save_consent(version, text, session=None):
+    """Store one acknowledgment, text verbatim. True if stored. Not gated
+    by the USAGE_LOG flag: it is a record the owner may need."""
+    try:
+        with _LOCK, _connect() as conn:
+            conn.executescript(CONSENT_SCHEMA)
+            conn.execute("insert into consents values (?, ?, ?, ?)",
+                         (_now(), session or _session_id(), version, text))
+        return True
+    except Exception:
+        return False
 
 
 def summary():
