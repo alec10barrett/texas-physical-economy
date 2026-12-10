@@ -5,6 +5,7 @@ aquifers, Groundwater Database, public water system service areas) and PUC
 (water CCN service areas) data.
 """
 
+from utilities import split_systems
 import json
 import sys
 from pathlib import Path
@@ -715,6 +716,9 @@ def regulation_facts(lat, lon):
     ccn_available = "water_ccn" in layers
     pws_areas = geo.locate(layers.get("pws_service_areas", []), lon, lat)
     utilities = geo.locate(layers.get("water_ccn", []), lon, lat)
+    connectable, institutional = split_systems(sorted(
+        {s.get("pwsName") for s in pws_areas if s.get("pwsName")}
+        | {u.get("UTILITY") for u in utilities if u.get("UTILITY")}))
     return {
         "gcds": [p.get("DistrictName")
                  for p in geo.locate(layers.get("gcd", []), lon, lat)],
@@ -724,10 +728,10 @@ def regulation_facts(lat, lon):
         "minors": sorted({p["AquiferName"] for p in
                           geo.locate(layers.get("minor_aquifers", []),
                                      lon, lat)}),
-        "systems": sorted({s.get("pwsName") for s in pws_areas
-                           if s.get("pwsName")}
-                          | {u.get("UTILITY") for u in utilities
-                             if u.get("UTILITY")}),
+        "systems": connectable,
+        # Mapped, but an institution's own system (prison, school, base):
+        # not counted as public water a buyer can connect to.
+        "institutional_systems": institutional,
         "pws_service_areas": [
             {"name": p.get("pwsName"), "id": p.get("PWSId"),
              "status": p.get("STATUS"), "survey_year": p.get("surveyYear"),

@@ -15,11 +15,13 @@ import feasibility as fz
 import lot_range
 import geo
 import water_context
+import buyer_checks
+from utilities import split_systems
 from common import CHART_CONFIG, basemap, map_line_color, run_in_threads
 from matching.floodplain import flood_zones
 from matching.oilgas import surface_constraints
 from matching.topography import terrain
-from matching.parcels import identify_parcel
+from matching.parcels import identify_parcel, record_problem
 from matching.soils import CLASSES, plain_reason, septic_suitability
 from costs.config import load_config
 
@@ -345,12 +347,14 @@ def utility_facts(lat, lon):
     except FileNotFoundError:
         return {}
     systems = layers.get("pws_service_areas", [])
-    inside = sorted({p.get("pwsName") for p in geo.locate(systems, lon, lat)
-                     if p.get("pwsName")})
+    inside, institutional = split_systems(sorted(
+        {p.get("pwsName") for p in geo.locate(systems, lon, lat)
+         if p.get("pwsName")}))
     nearest = None
     if not inside:
         nearest = geo.nearest_feature_mi(systems, lon, lat, "pwsName", 25)
-    return {"inside": inside, "nearest": nearest}
+    return {"inside": inside, "nearest": nearest,
+            "institutional": institutional}
 
 
 def _outline_map(parcel, lat, lon, flood=None, constraints=None, height=360,
@@ -441,6 +445,13 @@ def compute(wells, lat, lon, radius, within_radius):
         R["parcel_error"] = True
     parcel = R["parcel"]
     has_outline = bool(parcel and parcel.get("rings"))
+    # The Census county and city lookup (cached; the buyer checks reuse it).
+    R["county_census"], R["geo_error"] = None, False
+    try:
+        R["county_census"] = buyer_checks._geo(
+            round(lat, 5), round(lon, 5))["county"]
+    except Exception:
+        R["geo_error"] = True
     if has_outline:
         key = rings_key(parcel)
         # The three tract services are independent: query them in parallel
@@ -462,8 +473,29 @@ def compute(wells, lat, lon, radius, within_radius):
     mapped = geo.rings_area_acres(parcel["rings"]) if has_outline else None
     R["mapped_acres"] = mapped
     R["parcel_acres"] = (parcel or {}).get("acres") or mapped
-    R["county"] = (parcel or {}).get("county") or county_from_wells(
-        wells, lat, lon, within_radius)
+    # A parcel lookup that worked and found nothing: the point isn't inside
+    # any parcel (open water, a road or right-of-way, unmapped land).
+    R["no_parcel"] = not parcel and not R["parcel_error"]
+    cfg = load_config(CHECKS_CFG)["parcel"]
+    R["parcel_suspect"] = record_problem(
+        parcel, mapped, cfg["max_record_to_outline_ratio"]["value"],
+        cfg["min_land_value_per_acre"]["value"],
+        cfg["value_check_min_acres"]["value"])
+    if R["parcel_suspect"]:
+        # Neither the record's acreage nor the outline's is trusted: homesite
+        # counts wait for the buyer to enter the acreage.
+        R["parcel_acres"] = None
+    # County: the parcel record's, else the Census's for the point; nearby
+    # wells only as a last resort, and then flagged as a guess. (A point
+    # near a county line once read as the wrong county from its wells.)
+    R["county"] = (parcel or {}).get("county")
+    R["county_source"] = "parcel" if R["county"] else None
+    if not R["county"]:
+        R["county"] = R["county_census"]
+        R["county_source"] = "census" if R["county"] else None
+    if not R["county"]:
+        R["county"] = county_from_wells(wells, lat, lon, within_radius)
+        R["county_source"] = "wells" if R["county"] else None
 
     # Without a parcel there is no acreage to assume: lot yield waits for
     # the user to enter one (R["lots_ready"] is False until then).
@@ -545,6 +577,7 @@ def compute(wells, lat, lon, radius, within_radius):
 
 
 LOTS_CFG = Path(__file__).resolve().parents[2] / "config/lots.yaml"
+CHECKS_CFG = Path(__file__).resolve().parents[2] / "config/checks.yaml"
 COSTS_CFG = Path(__file__).resolve().parents[2] / "config/costs.yaml"
 
 
@@ -602,7 +635,11 @@ def render_inputs(R):
     if parcel:
         mapped = R["mapped_acres"]
         st.caption(
-            f"Tract: {R['parcel_acres']:,.1f} acres on the appraisal roll"
+            f"Tract: {R['parcel_acres']:,.1f} acres "
+            + ("on the appraisal roll" if parcel.get("acres") and
+               parcel.get("acres_source") == "legal" else
+               "(parcel map area)" if parcel.get("acres") else
+               "(area of the mapped outline)")
             + (f" ({mapped:,.1f} mapped)" if mapped else "")
             + f" · {parcel['owner_type']} owner · "
             f"{(parcel.get('appraisal_district') or '').title()}")
@@ -817,7 +854,8 @@ def report_html(lat, lon, parcel, acres, private, public, strategies,
     ]
     if parcel:
         rows.append(("Tract on appraisal roll",
-                     f"{parcel.get('acres') or '—'} acres · "
+                     f"{parcel.get('acres') or 'no acreage recorded'}"
+                     f"{' acres' if parcel.get('acres') else ''} · "
                      f"{parcel['owner_type']} owner"))
     if local.get("domestic_yield_gpm"):
         rows.append(("Typical home-well yield nearby",

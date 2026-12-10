@@ -190,6 +190,7 @@ def evaluate(wells, lat, lon, plan="build"):
             "items": cost["items"], "annual": cost["annual"],
             "annual_total": cost.get("annual_total"),
             "not_priced": cost.get("not_priced"),
+            "hidden": cost.get("hidden"),
             "existing_buildings": cost.get("existing_buildings")}),
         "checklist": jsonable([[t, d, who] for t, d, who in items[:8]]),
         "key_fields": jsonable(fields),
@@ -258,6 +259,10 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--shard", help="i/n: run tract numbers i, i+n, ...")
     ap.add_argument("--build", action="store_true")
+    ap.add_argument("--out-suffix", default="",
+                    help="with --build: write results<suffix>.csv/json "
+                         "(and COUNTS<suffix>.md) instead of overwriting "
+                         "the first run's files, e.g. _after_fixes")
     ap.add_argument("--no-retry", action="store_true")
     ap.add_argument("--extras", action="store_true",
                     help="add the county-line probe to saved raw files")
@@ -265,7 +270,7 @@ def main():
     tracts = load_tracts()
 
     if args.build:
-        build(tracts)
+        build(tracts, args.out_suffix)
         return
     if args.extras:
         extras(tracts)
@@ -352,7 +357,7 @@ def load_grades():
     return grades
 
 
-def build(tracts):
+def build(tracts, suffix=""):
     OUT.mkdir(parents=True, exist_ok=True)
     grades = load_grades()
     full, rows = [], []
@@ -365,21 +370,21 @@ def build(tracts):
         rec["checks_run"] = checks.run_checks(rec, t)
         full.append(rec)
         rows.extend(card_rows(rec, grades))
-    (OUT / "results.json").write_text(
+    (OUT / f"results{suffix}.json").write_text(
         json.dumps(full, indent=1, ensure_ascii=False))
     fields = ["tract_id", "region", "category", "lat", "lon", "county_app",
               "county_census", "card", "status", "headline", "grade",
               "reason", "grade_basis", "auto_flags", "independent_checks",
               "failed_lookups", "overall"]
-    with (OUT / "results.csv").open("w", newline="") as f:
+    with (OUT / f"results{suffix}.csv").open("w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields)
         w.writeheader()
         w.writerows(rows)
-    write_counts(rows)
+    write_counts(rows, suffix)
     print(f"{len(full)} tracts, {len(rows)} rows -> {OUT}")
 
 
-def write_counts(rows):
+def write_counts(rows, suffix=""):
     """docs/accuracy/COUNTS.md: grade counts by grade, region and card."""
     from collections import Counter, defaultdict
     grades = ["correct", "plausible-unverified", "overconfident",
@@ -404,7 +409,7 @@ def write_counts(rows):
     table("By region", "region")
     table("By card", "card")
     table("By category", "category")
-    (OUT / "COUNTS.md").write_text("\n".join(out) + "\n")
+    (OUT / f"COUNTS{suffix}.md").write_text("\n".join(out) + "\n")
 
 
 def card_rows(rec, grades):

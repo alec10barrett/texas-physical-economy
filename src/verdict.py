@@ -79,34 +79,38 @@ def opportunities(answers, wanted=None):
 
 def rating(answers, failed=0):
     """Overall verdict. failed = number of lookups that didn't complete
-    (service errors). Unknown cards are missing evidence, not an all-clear."""
+    (service errors); the verdict then says it covers only what ran, so a
+    failed flood or road check can't read as "no deal-killers". Cards with
+    "not enough data" are named in the headline too: a tract whose water,
+    soils or homesites are unknown can't read as clear."""
     counts = {k: sum(a["status"] == k for a in answers)
               for k in ("good", "check", "problem", "unknown", "info")}
     failed = max(failed, sum(bool(a.get("failed")) for a in answers))
-    unknown = sum(a["status"] == "unknown" and not a.get("failed")
-                  for a in answers)
-    caveats = []
-    if unknown:
-        caveats.append(f"{plural(unknown, 'check')} "
-                       f"{word(unknown, 'lacks', 'lack')} enough data")
-    if failed:
-        caveats.append(f"{plural(failed, 'check')} couldn't run — reload to retry")
-    caveat = (" " + "; ".join(caveats) + ".") if caveats else ""
+    # Cards with no data (the failed ones are said separately).
+    nodata = sum(a["status"] == "unknown" and not a.get("failed")
+                 for a in answers)
+    nodata_text = (f"{nodata} {'checks' if nodata != 1 else 'check'} "
+                   f"{'have' if nodata != 1 else 'has'} no data"
+                   if nodata else "")
+    caveat = (f" ({plural(failed, 'check')} couldn't run — reload to retry)"
+              if failed else "")
+    scope = "completed" if failed else "had data"
     if counts["problem"]:
         return ("problem", f"{plural(counts['problem'], 'possible deal-killer')}"
-                " — look closely before you buy." + caveat), counts
+                " — look closely before you buy."
+                + (f" Also, {nodata_text}." if nodata else "")
+                + caveat), counts
     if counts["check"]:
         n = counts["check"]
-        items = (f"{n} item{'s' * (n != 1)} to look into")
-        if unknown or failed:
-            text = (f"No deal-killers found in the checks that ran, but "
-                    f"{items}.")
-            return ("check", text + caveat), counts
-        return ("check", f"No deal-killers found, but {items}."), counts
-    if unknown:
-        return ("unknown", "Not enough information to judge this tract for "
-                "one home." + caveat), counts
-    if failed:
+        items = f"{n} item{'s' * (n != 1)} to look into"
+        text = (f"No deal-killers found in the checks that {scope}, but "
+                f"{items}" if failed or nodata else
+                f"No deal-killers found, but {items}")
+        text += (f" and {nodata_text}" if nodata else "") + "."
+        return ("check", text + caveat), counts
+    if failed or nodata:
         return ("unknown", "Not a clear all-clear: no red flags in the "
-                "checks that completed." + caveat), counts
+                f"checks that {scope}"
+                + (f", but {nodata_text}" if nodata else "") + "."
+                + caveat), counts
     return ("good", "No red flags found in public records."), counts

@@ -5,6 +5,8 @@ fact stays None."""
 
 from dataclasses import dataclass, field
 
+from costs.config import ROOT, load_config
+
 RECHARGE = "Edwards Aquifer Recharge Zone"
 
 
@@ -54,6 +56,20 @@ def _ok(result):
         isinstance(result, dict) and result.get("error"))
 
 
+def _very_limited(soils):
+    """Share of the tract rated very limited, or None when the soil survey
+    rated too little of the tract to tell (config/checks.yaml): then the
+    septic line spans a basic to an engineered system."""
+    if not soils:
+        return None
+    summary = soils.get("summary") or {}
+    floor = load_config(ROOT / "config/checks.yaml")["septic"][
+        "min_rated_share"]["value"]
+    if 1 - summary.get("Not rated", 0.0) < floor:
+        return None
+    return summary.get("Very limited", 0.0)
+
+
 def inputs_from_results(facts, R, checks=None):
     checks = checks or {}
     regulation = facts.get("regulation") or {}
@@ -61,7 +77,12 @@ def inputs_from_results(facts, R, checks=None):
                or (R.get("utility") or {}).get("inside") or [])
     acres, source = None, None
     if R.get("parcel_acres"):
-        acres, source = float(R["parcel_acres"]), "parcel"
+        record = R.get("parcel") or {}
+        # "parcel": the appraisal roll's legal acreage; "map": the parcel
+        # map's own area; "outline": the area of the mapped outline.
+        acres, source = float(R["parcel_acres"]), (
+            "outline" if not record.get("acres") else
+            "parcel" if record.get("acres_source") == "legal" else "map")
     elif (R.get("inputs") or {}).get("acres"):
         acres, source = float(R["inputs"]["acres"]), "entered"
     soils = R.get("soils")
@@ -83,8 +104,7 @@ def inputs_from_results(facts, R, checks=None):
         column_q25_ft=facts.get("column_q25_ft"),
         state_depth_range=facts.get("state_depth_range"),
         soils_checked=bool(soils),
-        soils_very_limited=((soils.get("summary") or {}).get(
-            "Very limited", 0.0) if soils else None),
+        soils_very_limited=_very_limited(soils),
         edwards_recharge=bool((R.get("edwards_shares") or {}).get(RECHARGE)),
         electric_providers=[p.get("name") for p in electric]
         if isinstance(electric, list) else [],

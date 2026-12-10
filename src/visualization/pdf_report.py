@@ -254,30 +254,36 @@ def build_pdf(report):
             story.append(_p(f"+ {text}", st["body"]))
     story.append(Spacer(1, 6))
     cost = v["cost"]
-    existing = cost.get("existing_buildings")
-    story.append(_p("Cost to make it buildable (one homesite"
-                    + (", if you build a new home" if existing else "")
-                    + ")", st["h2"]))
-    if existing:
-        head, rest = existing.split(":", 1)
-        story.append(_p(f"**{head}:**{rest}", st["body"]))
-    story.append(_p(f"**Typically {_money(cost['typical'])} one-time** "
-                    f"(likely range {_money(cost['p10'])}–"
-                    f"{_money(cost['p90'])}) · {cost['confidence']} "
-                    "confidence", st["body"]))
-    if not v.get("acres_known", True):
-        story.append(_p("Tract size unknown: driveway, power and survey "
-                        "ranges are wide.", st["small"]))
-    story.append(_cost_table(cost["items"], st))
-    if cost["annual"]:
-        story.append(Spacer(1, 4))
-        story.append(_p(f"**Every year: {_money(cost['annual_total'][0])}–"
-                        f"{_money(cost['annual_total'][1])}/yr**",
-                        st["body"]))
-        story.append(_cost_table(cost["annual"], st, per_year=True))
-    for text in cost.get("not_priced") or []:
-        story.append(_p(f"**Not priced:** {text}", st["small"]))
-    story.append(_p(report.get("cost_note", ""), st["small"]))
+    if cost.get("hidden"):
+        story.append(_p("Cost to make it buildable", st["h2"]))
+        story.append(_p("**Not shown.** " + cost["hidden"], st["body"]))
+    else:
+        cost = v["cost"]
+        existing = cost.get("existing_buildings")
+        story.append(_p("Cost to make it buildable (one homesite"
+                        + (", if you build a new home" if existing else "")
+                        + ")", st["h2"]))
+        if existing:
+            head, rest = existing.split(":", 1)
+            story.append(_p(f"**{head}:**{rest}", st["body"]))
+        story.append(_p(f"**Typically {_money(cost['typical'])} one-time** "
+                        f"(likely range {_money(cost['p10'])}–"
+                        f"{_money(cost['p90'])}) · {cost['confidence']} "
+                        "confidence", st["body"]))
+        if not v.get("acres_known", True):
+            story.append(_p("Tract size unknown: driveway, power and survey "
+                            "ranges are wide.", st["small"]))
+        story.append(_cost_table(cost["items"], st))
+        if cost["annual"]:
+            story.append(Spacer(1, 4))
+            story.append(_p(f"**Every year: {_money(cost['annual_total'][0])}–"
+                            f"{_money(cost['annual_total'][1])}/yr**",
+                            st["body"]))
+            story.append(_cost_table(cost["annual"], st, per_year=True))
+        for text in cost.get("not_priced") or []:
+            story.append(_p(f"**Not priced:** {text}", st["small"]))
+        story.append(_p(report.get("cost_note", ""), st["small"]))
+
 
     story.append(PageBreak())
     story.append(_p("Answers", st["h2"]))

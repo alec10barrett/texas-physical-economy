@@ -35,12 +35,16 @@ def test_access_card_states():
     far = buyer_checks.access_answer(
         {"road": {"fronts_road": False, "roads": ["Fm 1431"],
                   "nearest_m": 400}}, True, A)
-    # A road missing from the TxDOT map is a "check", never a deal-killer.
+    # A road missing from TxDOT's map is a reason to check, never a
+    # "problem" on that evidence alone.
     assert far["status"] == "check"
+    assert "confirm legal access" in far["headline"]
     none = buyer_checks.access_answer(
         {"road": {"fronts_road": False, "roads": [], "nearest_m": None}},
         True, A)
-    assert none["status"] == "check" and "No mapped road" in none["headline"]
+    assert none["status"] == "check"
+    assert "No public road is mapped within about a mile" in \
+        " ".join(none["details"])
     err = buyer_checks.access_answer({"road": {"error": "timed out"}},
                                      True, A)
     assert err["status"] == "unknown" and "timed out" in err["details"][0]
@@ -70,12 +74,14 @@ def test_several_electric_providers_is_not_a_warning():
     assert not card["headline"].endswith("..")
 
 
-def test_city_lots_defer_to_zoning():
+def test_city_lots_defer_to_the_city_without_asserting_zoning():
     R = {"lots_ready": False, "parcel_acres": 0.3, "private": None,
          "public": None}
     card = land_check.lots_answer(R, {"city": {"inside_city": "Kerrville"}})
     assert card["status"] == "check"
-    assert "zoning" in card["headline"]
+    # Houston has no zoning: never say "set by <city>'s zoning".
+    assert "zoning" not in card["headline"]
+    assert "land-use and development rules" in card["headline"]
 
 
 def test_wildfire_high_is_flagged():

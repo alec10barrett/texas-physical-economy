@@ -118,9 +118,16 @@ conventional system unless half or more of the tract's soil is rated "very
 limited." In that case, or on the Edwards Aquifer recharge zone, we price an
 engineered system (aerobic, drip or low-pressure dosing).
 
-If the soil maps didn't load, the range covers both kinds. Inside city
-limits, city sewer may be required instead. A licensed site evaluator's soil
-test decides the system.
+If the soil maps didn't load, or rated less than half of the tract (the rest
+is "not rated"), the range covers both kinds, and we say how much of the
+tract is unrated. We call soils "workable" only when at least half the tract
+is rated fair or good.
+
+Inside city limits the lot may be on city sewer, so we don't price a septic
+system or its yearly upkeep as if sewer weren't available. The cost box
+lists "sewer or septic" under "not priced", with the typical engineered
+septic cost for comparison, and says to ask the city. A licensed site
+evaluator's soil test decides the system.
 
 ## Electric
 
@@ -138,8 +145,15 @@ listed as "not priced" rather than guessed. Ask the provider for a quote.
   - **When we found a building spot:** the straight-line distance from it to
     the nearest mapped road. Driveways rarely run straight, so the high end
     allows up to 30% more.
-  - **Otherwise:** a range based on road frontage and the tract's size, at
-    Low confidence.
+  - **When no public road is mapped touching the tract:** a typical range
+    (50 to 1,000 feet), at Low confidence. TxDOT's map doesn't include
+    private, ranch and subdivision roads or recorded easements, so the gap
+    to the nearest mapped road says nothing about the real access. A new
+    road, a longer driveway or an easement purchase is listed as "not
+    priced", and the report says to confirm legal access first.
+  - **Otherwise** (no building spot found): a range based on the tract's
+    size, capped at the typical range, at Low confidence. We don't price a
+    driveway to the far side of a large tract.
 - **Price:** gravel, per foot, at a typical 12-foot width.
 
 ## Flood {#flood}

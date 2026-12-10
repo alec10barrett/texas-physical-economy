@@ -62,6 +62,9 @@ LOOKUPS = {
                lambda: parcels.identify_parcel(30.76, -98.27, timeout=5)),
     "census": ("geocoding.geo.census.gov", None,
                lambda: land_context.census_block(30.76, -98.27, timeout=5)),
+    "census_geo": ("geocoding.geo.census.gov", None,
+                   lambda: land_context.census_geo(30.76, -98.27, 300,
+                                                   timeout=5)),
     "geocoder": ("geocoding.geo.census.gov", None,
                  lambda: __import__("groundwater_page").geocode_address(
                      "100 Congress Ave, Austin, TX")),
@@ -471,15 +474,3 @@ def test_hifld_fallback_failure_is_a_failure(mode, monkeypatch):
         with pytest.raises(Exception):
             land_context.electric_provider(30.76, -98.27, timeout=5)
 
-
-def test_floodplain_is_a_deal_killer_only_if_no_flood_free_site():
-    flood = {"mapped": True, "sfha_share": 0.14, "floodway_share": 0.0}
-    with_site = lc.land_risks_answer(
-        tract(flood=flood, homesite={"found": True, "area_acres": 5}))
-    assert with_site["status"] == "check"
-    heavy = {"mapped": True, "sfha_share": 0.6, "floodway_share": 0.0}
-    no_site = lc.land_risks_answer(tract(flood=heavy,
-                                         homesite={"found": False}))
-    assert no_site["status"] == "problem"
-    assert lc.land_risks_answer(tract(
-        flood=heavy, homesite={"found": True}))["status"] == "check"

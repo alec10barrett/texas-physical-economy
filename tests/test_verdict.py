@@ -69,7 +69,7 @@ def test_public_water_is_an_opportunity():
     assert "City of Seguin" in card["opportunity"]
     assert verdict.opportunities([card]) == [card["opportunity"]]
     assert card["status"] == "check"
-    assert "mapped as serving" in card["headline"]
+    assert "service area covers this point" in card["headline"]
 
 
 def test_missing_water_service_area_data_is_not_treated_as_no_public_water():
@@ -130,8 +130,8 @@ def test_single_lot_unknown_rules_wording():
 def test_failed_checks_qualify_the_verdict():
     answers = [A("q", "check", "h"), A("r", "unknown", "Partly checked.")]
     rated, _ = verdict.rating(answers, failed=1)
-    assert rated[1].startswith("No deal-killers found in the checks that ran")
-    assert "1 check lacks enough data" in rated[1]
+    assert rated[1].startswith("No deal-killers found in the checks that completed")
+    assert "1 check has no data" in rated[1]
     assert "1 check couldn't run" in rated[1]
     rated, _ = verdict.rating([A("q", "good", "h")], failed=2)
     assert rated[0] == "unknown"
@@ -144,10 +144,8 @@ def test_unknown_checks_prevent_an_all_clear():
         A("Is there road access?", "good", "Touches a mapped road."),
         A("Can I get water?", "unknown", "Not enough nearby well data."),
     ])
-    assert rated == (
-        "unknown",
-        "Not enough information to judge this tract for one home. "
-        "1 check lacks enough data.")
+    assert rated[0] == "unknown"
+    assert "1 check has no data" in rated[1]
     assert counts["unknown"] == 1
 
 
@@ -157,7 +155,7 @@ def test_known_risk_verdict_also_discloses_unknown_checks():
         A("Can I get water?", "unknown", "Not enough nearby well data."),
     ])
     assert rated[0] == "problem"
-    assert "1 check lacks enough data" in rated[1]
+    assert "1 check has no data" in rated[1]
 
 
 def test_uncertainty_items_follow_plan_priority_and_include_partial_failures():

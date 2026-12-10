@@ -17,10 +17,12 @@ import streamlit as st
 
 from broadband import describe
 from common import run_in_threads
+from costs.config import load_config
 from matching import land_context as lc
 from wording import and_list
 
 TODAY = f"checked live {date.today().isoformat()}"
+CHECKS_CFG = Path(__file__).resolve().parents[2] / "config/checks.yaml"
 TIMEOUT = 15
 
 
@@ -37,6 +39,12 @@ def _road(lat, lon, rings_key):
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
 def _city(lat, lon):
     return lc.city_status(lat, lon, timeout=TIMEOUT)
+
+
+@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
+def _geo(lat, lon):
+    near = load_config(CHECKS_CFG)["county"]["near_line_m"]["value"]
+    return lc.census_geo(lat, lon, near, timeout=TIMEOUT)
 
 
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
@@ -92,6 +100,7 @@ def broadband_tables():
 LOOKUPS = {
     "road": ("TxDOT road map", _road, True),
     "city": ("TxDOT city limits", _city, False),
+    "geo": ("Census county and city lookup", _geo, False),
     "electric": ("electric territory map", _electric, False),
     "habitat": ("USFWS critical habitat map", _habitat, True),
     "wildfire": ("USDA Forest Service wildfire map", _wildfire, False),
@@ -103,6 +112,8 @@ LOOKUPS = {
 # service that answers).
 WHAT = {"road": ("road access", "TxDOT's road map"),
         "city": ("city limits", "TxDOT's city-limits map"),
+        "geo": ("the county and city cross-check",
+                "the Census geocoder"),
         "electric": ("the electric provider", "the electric service-area "
                                               "map"),
         "habitat": ("protected habitat", "the USFWS critical habitat map"),
@@ -173,6 +184,7 @@ SOURCES = {
     "road": ("TxDOT Roadways (updated monthly)", TODAY),
     "city": ("TxDOT City Boundaries; ETJ estimated from population, "
              "Tex. Loc. Gov't Code §42.021", TODAY),
+    "geo": ("Census geocoder (county and incorporated place)", TODAY),
     "electric": ("PUC of Texas electric service areas (unofficial GIS)",
                  TODAY),
     "electric_fallback": ("HIFLD Electric Retail Service Territories "
@@ -249,39 +261,61 @@ def access_answer(checks, has_outline, answer):
     caveat = ("A road on the map isn't the same as legal access: confirm a "
               "recorded right to use it (dedicated public road or "
               "easement) in the title commitment and survey.")
+    if not has_outline:
+        # A point isn't a tract: touching a road line says nothing about
+        # whether a parcel here has frontage or a legal right to the road.
+        near = (f" The nearest mapped road is "
+                + (road["roads"][0] if road["roads"][0] != lc.GENERIC_ROAD
+                   else "one with no name on the map")
+                + (f", about {road['nearest_m'] * 3.281:,.0f} ft away"
+                   if road.get("nearest_m") else "") + "."
+                if road.get("roads") else "")
+        return answer(q, "unknown",
+                      "Road frontage can't be judged without a tract "
+                      "outline.",
+                      ["No tract outline was found at this point, so "
+                       "there's no boundary to measure against the road "
+                       "map." + near, caveat], sources=src)
     if road["fronts_road"]:
-        where = ("The tract" if has_outline else "This point")
+        where = "The tract"
+        named = [r for r in road["roads"] if r != lc.GENERIC_ROAD]
         return answer(q, "good",
-                      f"Fronts a public road: {', '.join(road['roads'])}.",
+                      (f"Fronts a public road: {', '.join(named)}."
+                       if named else "Fronts a road on TxDOT's map (it "
+                       "has no name there)."),
                       [f"{where} touches a road in TxDOT's statewide road "
                        "map (state, county and city roads).", caveat],
                       sources=src)
-    if road["nearest_m"] is None:
-        # The TxDOT map omits private, ranch and subdivision roads, so a
-        # missing road is something to check, not proof of no access.
-        return answer(q, "check",
-                      "No mapped road within about a mile — confirm how "
-                      "you'd get in.",
-                      ["The statewide road map leaves out private, ranch "
-                       "and subdivision roads, so this may still have "
-                       "access. If it truly has none, a landlocked tract "
-                       "needs a recorded access easement, which can be hard "
-                       "or costly to get.", caveat],
-                      sources=src)
-    feet = road["nearest_m"] * 3.281
+    # No public road on TxDOT's map touches the tract. That is a reason to
+    # confirm access, not proof there is none: private, ranch and
+    # subdivision roads and recorded easements aren't in that map.
+    gap = (("The nearest mapped road is "
+            + (road["roads"][0] if road["roads"][0] != lc.GENERIC_ROAD
+               else "one with no name on the map")
+            + f", about {road['nearest_m'] * 3.281:,.0f} ft away.")
+           if road["nearest_m"] is not None and road.get("roads") else
+           "No public road is mapped within about a mile.")
     return answer(
         q, "check",
-        f"No mapped road touches it; nearest is {road['roads'][0]} about "
-        f"{feet:,.0f} ft away.",
-        ["Private, ranch and subdivision roads aren't on this map, so the "
-         "tract may have access we can't see. Without frontage you need a "
-         "recorded access easement across a neighbor's land.", caveat],
+        "No public road mapped at this tract: confirm legal access.",
+        ["No public road mapped here; confirm legal access (a recorded "
+         "easement) before anything else. Private, ranch and subdivision "
+         "roads and easements aren't on TxDOT's map, so this may be a gap "
+         "in the map, not a missing road. " + gap, caveat],
         sources=src)
 
 
 ETJ_NOTE = ("Since Sept. 1, 2023, landowners in most ETJs can petition to "
             "be released (Tex. Loc. Gov't Code §§42.101–42.105, SB 2038); "
             "the law has been challenged in court, so ask the city.")
+
+
+def _place_key(name):
+    """'Galveston city' / 'GALVESTON' / 'Galveston County' -> 'galveston'."""
+    name = (name or "").lower()
+    name = re.sub(r"\b(county|city|town of|village of|town|village)\b", "",
+                  name)
+    return re.sub(r"[^a-z]", "", name)
 
 
 def city_tax_answer(checks, parcel, answer, parcel_failed=False):
@@ -299,9 +333,12 @@ def city_tax_answer(checks, parcel, answer, parcel_failed=False):
              "which platting and building rules apply."], sources=src)
     elif city.get("inside_city"):
         headline = f"Inside the city limits of {city['inside_city']}."
-        lines.append("City zoning, building permits and subdivision rules "
-                     "apply, and city sewer may be required instead of "
-                     "septic. Ask the city's planning office.")
+        lines.append("The city's development rules, building permits and "
+                     "subdivision rules apply, and city sewer may be "
+                     "required instead of septic. Texas cities regulate "
+                     "land use in different ways (Houston, for one, has no "
+                     "zoning ordinance), so ask the city's planning office "
+                     "what applies.")
         status = "check"
     elif city.get("etj_city"):
         headline = (f"Probably in {city['etj_city']}'s extraterritorial "
@@ -310,12 +347,64 @@ def city_tax_answer(checks, parcel, answer, parcel_failed=False):
             f"About {city['city_distance_mi']:,.1f} mi outside the city "
             f"limits; a city this size can regulate subdivision up to "
             f"{city['etj_reach_mi']:g} mi out. In an ETJ the city's platting "
-            "rules usually apply along with the county's. " + ETJ_NOTE)
+            "rules usually apply along with the county's. This is an "
+            "estimate from the city's population: it ignores overlapping "
+            "ETJs of nearby cities, annexation agreements and ETJ "
+            "releases. " + ETJ_NOTE)
         status = "check"
     else:
         headline = "Outside city limits and probably outside any ETJ."
         lines.append("County rules apply to platting, septic and floodplain; "
                       "Texas counties generally don't zone.")
+    geo = checks.get("geo")
+    geo_failed = _err(geo)
+    first = []   # lines that lead the card
+    if geo_failed:
+        src.append(SOURCES["geo"])
+    elif geo:
+        src.append(SOURCES["geo"])
+        census_place, tx_city = geo.get("place"), city.get("inside_city")
+        if _place_key(census_place) != _place_key(tx_city) and (
+                census_place or tx_city):
+            headline = ("Sources disagree on whether this is inside city "
+                        "limits: ask the city.")
+            status = "check"
+            first.append(
+                "The Census says this point is "
+                + (f"inside {census_place}" if census_place else
+                   "not inside any incorporated city")
+                + ", but TxDOT's city map says "
+                + (f"inside {tx_city}" if tx_city else
+                   "it's outside every city's limits")
+                + ". TxDOT's city polygons can lag annexations. Ask the "
+                  "city which applies; nothing below about the city or its "
+                  "extraterritorial jurisdiction (ETJ) should be relied "
+                  "on until you do.")
+            lines = []
+        if geo.get("other_county"):
+            status = "check"
+            first.append(
+                f"Near the {geo['county']}/{geo['other_county']} County line "
+                f"(another county is within about {geo['near_m']:g} m): the "
+                f"land may continue into {geo['other_county']} County. Each "
+                "county has its own appraisal district, rules and septic "
+                "authority, so confirm which county each part of the tract "
+                "is in.")
+        pcounty = (parcel or {}).get("county")
+        if pcounty and _place_key(pcounty) != _place_key(geo.get("county")):
+            status = "check"
+            first.append(
+                f"The parcel record says {pcounty} County but the Census "
+                f"puts this point in {geo['county']} County: ask the "
+                "appraisal district which county's records apply.")
+    if (parcel or {}).get("match") == "nearest":
+        status = "check"
+        first.append(
+            "No parcel contains the exact point; the appraisal record "
+            "below is for the nearest parcel, "
+            f"{parcel.get('match_distance_m', 0)} m away. Confirm it's the "
+            "tract you mean (check the map and the parcel ID).")
+    lines = first + lines
     if parcel:
         src.append(SOURCES["parcel"])
         code = (parcel.get("land_use_code") or "").upper()
@@ -364,7 +453,24 @@ def city_tax_answer(checks, parcel, answer, parcel_failed=False):
         a["failed"] = True
         a["shown"] = 2
         return a
-    return answer(q, status, headline, lines, sources=src)
+    a = answer(q, status, headline, lines, sources=src)
+    if (geo or {}).get("other_county") and not _err(geo):
+        a["risk_text"] = (f"Near the {geo['county']}/{geo['other_county']} "
+                          "County line: the land may continue into "
+                          f"{geo['other_county']} County.")
+    elif (parcel or {}).get("match") == "nearest":
+        a["risk_text"] = ("No parcel contains the exact point; the record "
+                          "is for the nearest parcel.")
+    if geo_failed:
+        what, service = WHAT["geo"]
+        text = ("the Census geocoder didn't respond, so the city limits, the "
+                "county and any nearby county line weren't cross-checked. "
+                "Try again in a minute.")
+        if a["status"] == "good":
+            return failed_answer(answer, q, what, service, geo.get("kind"),
+                                 [headline] + lines, sources=src)
+        note_failed(a, text)
+    return a
 
 
 def internet_line(block):

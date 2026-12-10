@@ -40,7 +40,8 @@ from pathlib import Path
 import requests
 
 from matching.parcels import distance_to_rings_m
-from matching.service_guard import checked_json, require_layer_nonempty
+from matching.service_guard import (BadServiceReply, checked_json,
+                                    require_layer_nonempty)
 
 USER_AGENT = "Mozilla/5.0"
 ROADS = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"
@@ -143,6 +144,37 @@ def _distance_to_paths_m(paths, lat, lon, rings=None):
 
 MAX_ROADS = 40
 
+# What the road layer's route prefix (RTE_PRFX) means, used only to name a
+# road whose map label is a bare number ("27"). Anything not listed is not
+# guessed.
+ROUTE_WORDS = {"IH": "Interstate", "US": "US Highway", "SH": "State Highway",
+               "FM": "Farm-to-Market Road", "RM": "Ranch Road",
+               "SL": "State Loop", "CR": "County Road"}
+GENERIC_ROAD = "a mapped road"
+NO_NAME = {"", "UNKNOWN", "UNNAMED", "NONE", "NULL", "N/A"}
+
+
+def road_label(attrs):
+    """A buyer-readable name for one road segment, or GENERIC_ROAD when the
+    map doesn't support a name. A bare number is named only when the
+    route prefix says what kind of road it is ("Highway 27" would be a
+    guess; "State Highway 27" is what the prefix says). Codes such as "SE
+    1000" are shown as written, never title-cased into something else."""
+    label = str(attrs.get("MAP_LBL") or "").strip()
+    if not label or label.upper() in NO_NAME:
+        label = str(attrs.get("RTE_NM") or "").strip()
+        # A bare route code like "CR02000265-KG" isn't a name.
+        if not label or re.fullmatch(r"[A-Z]{1,3}\d{5,}[-\w]*", label):
+            return GENERIC_ROAD
+    if label.upper() in NO_NAME:
+        return GENERIC_ROAD
+    if label.isdigit():
+        word = ROUTE_WORDS.get(str(attrs.get("RTE_PRFX") or "").upper())
+        return f"{word} {label}" if word else GENERIC_ROAD
+    if re.fullmatch(r"[A-Za-z]{1,3}\s?\d+[A-Za-z]?", label):
+        return f"{GENERIC_ROAD} ({label.upper()})"
+    return label.title()
+
 
 def _path_to_tract_m(paths, lat, lon, rings):
     """Meters between a road and the tract: road vertices to the outline,
@@ -203,13 +235,12 @@ def road_access(lat, lon, rings=None, timeout=20):
     the driveway to the best building spot can be measured."""
     base = {**_geometry(lat, lon, rings),
             "spatialRel": "esriSpatialRelIntersects",
-            "outFields": "MAP_LBL,RTE_NM", "outSR": 4326,
+            "outFields": "MAP_LBL,RTE_NM,RTE_PRFX", "outSR": 4326,
             "units": "esriSRUnit_Meter"}
     near = _query(ROADS, {**base, "distance": FRONTAGE_M,
                           "returnGeometry": "false"}, timeout)
-    fronting = sorted({(f["attributes"].get("MAP_LBL")
-                        or f["attributes"].get("RTE_NM") or "unnamed road")
-                       .title() for f in near.get("features", [])})
+    fronting = sorted({road_label(f["attributes"])
+                       for f in near.get("features", [])})
     wider = _query(ROADS, {**base, "distance": ROAD_SEARCH_M,
                            "returnGeometry": "true"}, timeout)
     roads = []
@@ -217,9 +248,7 @@ def road_access(lat, lon, rings=None, timeout=20):
         paths = (feature.get("geometry") or {}).get("paths") or []
         if not paths:
             continue
-        name = (feature["attributes"].get("MAP_LBL")
-                or feature["attributes"].get("RTE_NM")
-                or "unnamed road").title()
+        name = road_label(feature["attributes"])
         roads.append((_path_to_tract_m(paths, lat, lon, rings), name, paths))
     roads.sort(key=lambda r: r[0])
     roads = roads[:MAX_ROADS]
@@ -453,3 +482,61 @@ def census_block(lat, lon, timeout=20):
     blocks = ((data.get("result") or {}).get("geographies", {})
               .get("Census Blocks") or [])
     return blocks[0]["GEOID"] if blocks else None
+
+
+def _census_geographies(lat, lon, timeout, retries=2):
+    """The Census geocoder's geographies for a point (counties, incorporated
+    places), or raises. A reply with no geographies is a failure, never "no
+    county here"."""
+    last = None
+    for attempt in range(retries + 1):
+        try:
+            response = requests.get(CENSUS_GEOGRAPHIES, params={
+                "x": lon, "y": lat, "benchmark": "Public_AR_Current",
+                "vintage": "Current_Current", "format": "json"},
+                timeout=timeout, headers={"User-Agent": USER_AGENT})
+            response.raise_for_status()
+            data = checked_json(response, ("result",))
+            geos = (data.get("result") or {}).get("geographies") or {}
+            if not geos.get("Counties"):
+                raise BadServiceReply("the Census geocoder returned no "
+                                      "county for this point")
+            return geos
+        except (requests.RequestException, ValueError) as exc:
+            last = exc
+            if attempt < retries:
+                time.sleep(1.0 * (attempt + 1))
+    raise last
+
+
+def _offset(lat, lon, north_m, east_m):
+    return (lat + north_m / 110_540,
+            lon + east_m / (111_320 * math.cos(math.radians(lat))))
+
+
+def census_geo(lat, lon, near_m=300, timeout=15):
+    """County and incorporated place at a point from the Census geocoder
+    (the host the app already uses for address search and census blocks),
+    plus the county on the far side of any county line within near_m
+    meters: the county at points near_m north, south, east and west. Any
+    call that fails raises, so a missing answer is never read as "same
+    county" or "no city".
+
+    {"county", "county_fips", "place" (None if unincorporated),
+     "other_county" (None when all four probes agree), "near_m"}"""
+    from concurrent.futures import ThreadPoolExecutor
+    base = _census_geographies(lat, lon, timeout)
+    county = base["Counties"][0]
+    places = base.get("Incorporated Places") or []
+    probes = [_offset(lat, lon, dn, de) for dn, de in
+              ((near_m, 0), (-near_m, 0), (0, near_m), (0, -near_m))]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        probed = list(pool.map(
+            lambda pt: _census_geographies(pt[0], pt[1], timeout), probes))
+    other = next((g["Counties"][0].get("BASENAME") for g in probed
+                  if g["Counties"][0].get("GEOID") != county.get("GEOID")),
+                 None)
+    return {"county": county.get("BASENAME"),
+            "county_fips": county.get("GEOID"),
+            "place": places[0].get("BASENAME") if places else None,
+            "other_county": other, "near_m": near_m}

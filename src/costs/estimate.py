@@ -115,7 +115,8 @@ def water_item(inputs, cfg, rates=None):
         low, high = _rng(w["utility_connection"])
         return CostItem(
             "water", "Water: utility connection", low, high, "Low",
-            f"{nice_name(inputs.water_utility)} serves this area. "
+            f"{nice_name(inputs.water_utility)}'s service area covers this "
+            "point. "
             + w["utility_connection"]["based_on"]
             + ". Ask the utility for its tariff.",
             [w["utility_connection"]["source_url"]])
@@ -179,6 +180,10 @@ def septic_kind(inputs, cfg):
 
 
 def septic_item(inputs, cfg):
+    """None inside city limits: the lot may be on city sewer, so a septic
+    system isn't priced as if sewer weren't available (see not_priced)."""
+    if inputs.inside_city:
+        return None
     s = cfg["septic"]
     kind = septic_kind(inputs, cfg)
     city = (f" Inside {inputs.inside_city}'s city limits city sewer may be "
@@ -218,6 +223,16 @@ def access_length_ft(inputs, cfg):
     frontage and tract size; otherwise a generic range."""
     d = cfg["driveway"]
     minimum = _val(d["min_length_ft"])
+    if inputs.fronts_road is False:
+        # No public road touches the tract on TxDOT's map. Private, ranch
+        # and subdivision roads and easements aren't on it, so the gap to
+        # the nearest mapped road says nothing about the real access: use a
+        # typical range, Low confidence, and list the rest as not priced.
+        low, high = _rng(d["unknown_length_ft"])
+        return (low, high, "Low",
+                "no public road is mapped at the tract, so how far the "
+                "house is from a usable road isn't known; a typical "
+                "length is used")
     if inputs.homesite_found and inputs.homesite_road_ft is not None:
         route = _rng(d["route_factor"])
         straight = inputs.homesite_road_ft
@@ -247,9 +262,19 @@ def access_length_ft(inputs, cfg):
            if inputs.homesite_found is False else
            "slope data unavailable to find a building spot")
     if inputs.fronts_road:
-        # No measured building spot: use the generic range, not the far
-        # side of the tract, which can price a driveway at many times its
-        # real length.
+        # Without a building spot the house could be anywhere, but pricing
+        # to the far side of a big tract isn't a typical driveway: cap at
+        # the typical range's upper end.
+        typical_high = _rng(d["unknown_length_ft"])[1]
+        low = min(minimum, side)
+        high = max(low, min(side, typical_high))
+        capped = (f"; the tract is {side:,.0f} ft across, so a longer "
+                  "drive is possible" if side > typical_high else "")
+        return (low, high, "Low",
+                f"{why}; tract fronts a road, so a typical drive is "
+                f"priced{capped}")
+    nearest = inputs.nearest_road_ft
+    if nearest is None:
         low, high = _rng(d["unknown_length_ft"])
         return (low, high, "Low",
                 f"{why}; tract fronts a road, so a generic length is used")
@@ -322,18 +347,38 @@ def existing_buildings(inputs, cfg):
             "those instead.")
 
 
-def not_priced(inputs):
+def not_priced(inputs, cfg=None):
     """Costs that may apply but can't be priced from public records, as
     sentences for the cost box."""
-    notes = ["Power line extension: " + LINE_EXTENSION_NOTE]
-    if access_length_ft(inputs, load_config()) is None:
-        notes.insert(0, (
-            "Driveway and electric line: no mapped road touches the tract "
-            "and no building spot was measured. Private, ranch and "
-            "subdivision roads aren't on the state road map, so the "
-            "distance can't be priced. Ask the seller how you'd get in, "
-            "then get a driveway and power quote."))
-    return notes
+    out = ["Power line extension: " + LINE_EXTENSION_NOTE]
+    if inputs.water_utility and inputs.fronts_road is False:
+        out.insert(0, (
+            f"Water line extension: {nice_name(inputs.water_utility)}'s "
+            "service area covers this point, but no public road is mapped at "
+            "the tract, so the utility may have to extend a line to reach "
+            "it. The cost box prices only the tap and connection; an "
+            "extension is extra and not priced. Ask the utility."))
+    if inputs.inside_city:
+        cfg = cfg or load_config()
+        low, high = _rng(cfg["septic"]["engineered"])
+        out.insert(0, (
+            f"Sewer or septic: inside {inputs.inside_city}'s city limits the "
+            "lot may be on city sewer. Ask the city whether sewer serves it "
+            "and what the tap and impact fees are. If it doesn't, an "
+            f"engineered septic system typically costs ${low:,.0f}–${high:,.0f} "
+            "installed. Neither is in the total, and a septic maintenance "
+            "contract isn't in the yearly costs."))
+    if inputs.fronts_road is False:
+        gap = (f" (the nearest mapped road is about "
+               f"{inputs.nearest_road_ft:,.0f} ft away)"
+               if inputs.nearest_road_ft is not None else "")
+        out.insert(0, (
+            "Road to the tract and legal access: no public road is mapped "
+            f"touching the tract{gap}. A new road, a longer driveway or "
+            "an easement across a neighbor's land isn't priced; the "
+            "driveway and electric lines assume a typical 50–1,000 ft. "
+            "Confirm legal access first."))
+    return out
 
 
 # ---------------------------------------------------------
@@ -462,8 +507,11 @@ def survey_item(inputs, cfg):
     return CostItem(
         "survey", "Boundary survey", low, high, "Medium",
         f"{s[band]['based_on']} ({inputs.acres:,.1f} acres"
-        + (", from the appraisal roll" if inputs.acres_source == "parcel"
-           else ", as entered") + ").", [s[band]["source_url"]])
+        + {"parcel": ", from the appraisal roll",
+           "map": ", from the parcel map's own area",
+           "outline": ", the area of the mapped outline",
+           }.get(inputs.acres_source, ", as entered") + ").",
+        [s[band]["source_url"]])
 
 
 # ---------------------------------------------------------
@@ -478,7 +526,11 @@ def annual_items(inputs, cfg):
     pumping = (pump[0] / years[1], pump[1] / years[0])
     contract = _rng(a["aerobic_contract"])
     kind = septic_kind(inputs, cfg)
-    if kind == "engineered":
+    if inputs.inside_city:
+        kind = "sewer"  # no septic upkeep priced; see not_priced
+    if kind == "sewer":
+        pass
+    elif kind == "engineered":
         items.append(CostItem(
             "septic_maintenance", "Septic maintenance contract", *contract,
             "Medium", a["aerobic_contract"]["based_on"] + ".",
@@ -582,7 +634,7 @@ def estimate_homesite_costs(inputs, cfg=None, rates=None):
         "bounds": (sum(i.low for i in items), sum(i.high for i in items)),
         "confidence": confidence,
         "annual": annual,
-        "not_priced": not_priced(inputs),
+        "not_priced": not_priced(inputs, cfg),
         "existing_buildings": existing_buildings(inputs, cfg),
         "annual_total": ((sum(i.low for i in annual),
                           sum(i.high for i in annual)) if annual else None),

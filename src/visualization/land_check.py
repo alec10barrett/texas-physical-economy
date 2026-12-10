@@ -39,6 +39,7 @@ from verdict import (TOPIC, display_status, opportunities, rating,
                      risk_text, top_risks, uncertainty_items)
 from costs import estimate_homesite_costs, inputs_from_results
 from costs.estimate import format_money, slope_class
+from matching.land_context import GENERIC_ROAD
 from matching.soils import plain_reason
 from matching.homesite import best_homesite
 from matching.frontage import (frontage_ft, lots_by_frontage,
@@ -127,13 +128,28 @@ def _septic_agent(R):
 # ANSWERS: one card per buyer question
 # ---------------------------------------------------------
 
+def dry_more_common(k, n, state_rate):
+    """Dry holes are 'more common than usual' only when the local rate is at
+    least dry_hole_ratio times the statewide rate and the sample's interval
+    lies wholly above the statewide rate (config/checks.yaml): a rate that
+    is high only because the sample is small isn't flagged."""
+    if not n or not state_rate:
+        return False
+    ratio = load_config(ROOT / "config/checks.yaml")["wells"][
+        "dry_hole_ratio"]["value"]
+    low, _ = water_rules.wilson_interval(k, n)
+    return k / n >= ratio * state_rate and low > state_rate
+
+
 def water_source_answer(facts, R):
     q = "Can I get water?"
     regulation = facts.get("regulation") or {}
     systems = (regulation.get("systems")
                or (R["utility"] or {}).get("inside") or [])
     service_layers = regulation.get("service_area_layers") or {}
-    service_areas_loaded = any(service_layers.values())
+    # Callers that don't say which layers loaded are assumed to have them.
+    service_areas_loaded = (any(service_layers.values())
+                            if service_layers else True)
     enough = facts["reports"] >= 10 and facts["level_ft"] is not None
     well_text = None
     if enough:
@@ -162,7 +178,8 @@ def water_source_answer(facts, R):
     if facts["dry_rate"] is not None and facts["state_dry_rate"] \
             and dry_k is not None:
         counted = water_rules.dry_hole_text(dry_k, supply_n)
-        if facts["dry_rate"] / facts["state_dry_rate"] >= 1.5:
+        if dry_more_common(dry_k, supply_n, facts["state_dry_rate"]):
+            dry_high = True
             dry_text = (f"Dry holes are more common than usual: {counted} "
                         f"nearby wells were abandoned right after drilling "
                         f"(Texas: {facts['state_dry_rate']:.0%}).")
@@ -173,11 +190,29 @@ def water_source_answer(facts, R):
                 dry_text += (f" {n} of {total} {word(n, 'was', 'were')} by "
                              "one driller, so this "
                              "may reflect one company's practice.")
+        elif facts["dry_rate"] / facts["state_dry_rate"] >= load_config(
+                ROOT / "config/checks.yaml")["wells"]["dry_hole_ratio"][
+                "value"]:
+            # A high-looking rate whose range reaches the statewide rate:
+            # shown, not flagged.
+            dry_text = (f"Dry holes nearby: {counted} (Texas: "
+                        f"{facts['state_dry_rate']:.0%}). Not clearly "
+                        "different from the state: the sample is "
+                        + ("small" if water_rules.is_small(supply_n)
+                           else "too small to tell") + ".")
         elif water_rules.is_small(supply_n):
             dry_text = (f"Dry holes nearby: {counted} (Texas: "
                         f"{facts['state_dry_rate']:.0%}). Too few wells to "
                         "compare with confidence.")
 
+    institutional = ((facts.get("regulation") or {}).get(
+        "institutional_systems")
+        or (R.get("utility") or {}).get("institutional") or [])
+    inst_text = (
+        f"A water system is mapped here ({utility_name(institutional[0])}) "
+        "but it looks like an institution's own system (a prison, school or "
+        "base), not a utility that sells connections, so it isn't counted "
+        "as public water." if institutional and not systems else None)
     if systems:
         pws_matches = [area for area in regulation.get(
             "pws_service_areas", []) if area.get("name") == systems[0]]
@@ -185,10 +220,16 @@ def water_source_answer(facts, R):
             "TWDB public-water service boundaries are system-reported and "
             "may not show every current water line."
         ] if pws_matches else [])
+        road = (R.get("checks") or {}).get("road") or {}
+        no_road = road.get("fronts_road") is False
         a = _answer(
             q, "check",
-            f"{utility_name(systems[0])} is mapped as serving this area.",
-            ["Being inside a utility's service area doesn't guarantee a "
+            f"{utility_name(systems[0])}'s service area covers this point; "
+            "ask whether a line reaches the tract.",
+            [("No public road is mapped at the tract, so a water line would "
+              "probably have to be extended to reach it, at the buyer's "
+              "cost. That isn't priced here.") if no_road else None,
+             "Being inside a utility's service area doesn't guarantee a "
              "connection: ask the utility whether there's a line nearby, "
              "what the tap and impact fees are, and how long it takes.",
              *boundary_notes,
@@ -221,7 +262,8 @@ def water_source_answer(facts, R):
             q, "unknown",
             "No public water service area is mapped here, and too few "
             "nearby wells to judge a private well.",
-            ["A missing mapped service area does not prove that no utility "
+            [inst_text,
+             "A missing mapped service area does not prove that no utility "
              "can serve the tract. Confirm with nearby providers. Ask two "
              "local well drillers what they find in this area before "
              "you buy. Widening the well search in the sidebar may help.",
@@ -234,7 +276,7 @@ def water_source_answer(facts, R):
                 "A private well may work; no public water service area is "
                 "mapped here.")
     a = _answer(q, status, headline,
-                ["A missing mapped service area does not prove that no "
+                [inst_text, "A missing mapped service area does not prove that no "
                  "utility can serve the tract; confirm locally.",
                  well_text, low_yield, small, dry_text, cost_text],
                 tab="Water")
@@ -244,10 +286,26 @@ def water_source_answer(facts, R):
     return a
 
 
-def water_quality_answer(facts):
+def water_quality_answer(facts, R=None):
     q = "Is the water safe to drink?"
     f = site_report.quality_finding(facts)
-    return _answer(q, f["status"], f["headline"], f["details"], tab="Water")
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or ((R or {}).get("utility") or {}).get("inside") or [])
+    status, headline, details = f["status"], f["headline"], f["details"]
+    if systems:
+        # These are results from private wells nearby, not from the
+        # treated water a utility delivers: on public water they say
+        # nothing is wrong, so they never rate as a problem.
+        name = utility_name(systems[0])
+        if status == "problem":
+            status = "check"
+        headline = ("Nearby private wells: " + headline[0].lower()
+                    + headline[1:])
+        details = [f"These lab results are from private wells nearby. If "
+                   f"you connect to {name}, ask the utility for its annual "
+                   "water quality report; the well results don't describe "
+                   "treated public water."] + list(details)
+    return _answer(q, status, headline, details, tab="Water")
 
 
 def water_future_answer(facts):
@@ -324,30 +382,55 @@ def septic_answer(R):
                                               agent_text],
                        tab="Septic & soils")
     summary = soils["summary"]
-    if summary.get("Not rated", 0) >= 0.5:
+    cfg = load_config(ROOT / "config/checks.yaml")["septic"]
+    unrated = summary.get("Not rated", 0)
+    city = ((R.get("checks") or {}).get("city") or {}).get("inside_city")
+    # Inside a city, sewer may serve the lot: ask before assuming septic.
+    sewer = (f"Inside the city limits of {city}: ask the city whether "
+             "city sewer serves this lot. If it does, you may not need "
+             "septic at all." if city else None)
+    if 1 - unrated < cfg["min_rated_share"]["value"]:
         # Most of the tract has no septic rating: that's not "workable".
         return _answer(
             q, "unknown",
             "The soil survey has no septic rating for most of this tract.",
-            [f"{summary.get('Not rated', 0):.0%} of the tract is unrated. A "
-             "licensed site evaluator's soil test decides what system you "
-             "can use.", lot_text, agent_text], tab="Septic & soils")
+            [sewer, f"{unrated:.0%} of the tract has no septic rating. Ask "
+             "the county's authorized agent for septic what is allowed "
+             "here; a licensed site evaluator's soil test decides what "
+             "system you can use.", lot_text, agent_text],
+            tab="Septic & soils")
     very = summary.get("Very limited", 0)
     ok = summary.get("Not limited", 0) + summary.get("Somewhat limited", 0)
     reasons = [plain_reason(r) for r, s in soils["reasons"] if s >= 0.1][:3]
     why = f" ({', '.join(reasons)})" if reasons else ""
+    unrated_line = (f"{unrated:.0%} of the tract has no septic rating, so "
+                    "that part is unknown." if unrated >= 0.1 else None)
     if very >= 0.5:
         return _answer(
             q, "check",
-            "Yes, but probably an engineered system, not a basic one.",
-            [f"{very:.0%} of the soil is rated poor for a standard drain "
+            ("Ask the city whether sewer serves this lot; if not, "
+             "probably an engineered septic system." if city else
+             "Yes, but probably an engineered system, not a basic one."),
+            [sewer,
+             f"{very:.0%} of the soil is rated poor for a standard drain "
              f"field{why}. Engineered systems (aerobic, drip, low-pressure) "
              "typically cost more to install and need a maintenance "
-             "contract.", lot_text, agent_text], tab="Septic & soils")
+             "contract.", unrated_line, lot_text, agent_text],
+            tab="Septic & soils")
+    if ok < cfg["min_ok_share"]["value"]:
+        return _answer(
+            q, "check", "The septic outlook is unclear: little of the soil "
+            "is rated fair or good.",
+            [sewer, f"Only {ok:.0%} of the tract is rated fair or good for "
+             f"a drain field; {very:.0%} is rated poor{why}. "
+             + (unrated_line or "") + " A licensed site evaluator's soil "
+             "test decides what system you can use.", lot_text,
+             agent_text], tab="Septic & soils")
     return _answer(
         q, "good", "The soils look workable for septic.",
-        [f"{ok:.0%} of the soil is rated fair or good for a drain field"
-         f"{why}.", lot_text, agent_text], tab="Septic & soils")
+        [sewer, f"{ok:.0%} of the soil is rated fair or good for a drain "
+                f"field{why}.", unrated_line, lot_text, agent_text],
+        tab="Septic & soils")
 
 
 def steep_side(terrain, pct=15, cfg=None):
@@ -410,6 +493,38 @@ def slope_line(terrain, homesite=None):
     return f"{word_} ({share[pct]:.0%} over {pct}% slope)", text + "."
 
 
+def pct_text(share):
+    """A share as a percent that never rounds a real share down to 0%."""
+    return "less than 1%" if 0 < share < 0.005 else f"{share:.0%}"
+
+
+def flood_free_site(R):
+    """Acres of the best flood-free, gentle-slope building area, when it is
+    big enough for a house, well and septic (config/checks.yaml); else 0.
+    Small tracts only need half their area."""
+    site = R.get("homesite") or {}
+    if not site.get("found"):
+        return 0.0
+    cfg = load_config(ROOT / "config/checks.yaml")["flood"]
+    need = cfg["building_site_min_acres"]["value"]
+    acres = R.get("parcel_acres") or R.get("mapped_acres")
+    if acres:
+        need = min(need, acres / 2)
+    area = site.get("area_acres") or 0.0
+    return area if area >= need else 0.0
+
+
+def flood_level(sfha, site_acres, site_known=True):
+    """"problem" only for hard evidence: at least half the tract in the
+    floodplain AND no flood-free building area of house size. Any other
+    floodplain share is something to look into."""
+    cfg = load_config(ROOT / "config/checks.yaml")["flood"]
+    if (sfha >= cfg["deal_killer_share"]["value"] and not site_acres
+            and site_known):
+        return "problem"
+    return "check"
+
+
 def land_risks_answer(R):
     q = "Flood, slopes, pipelines?"
     flood, constraints, terrain = R["flood"], R["constraints"], R["terrain"]
@@ -431,6 +546,7 @@ def land_risks_answer(R):
     lead = []  # sentences about what the headline names: shown first
     issues = []  # short names of what was found, for the headline
     lost = []  # [(what, service)] for lookups that couldn't run
+    site_phrase = ""  # flood-free building area, for a floodplain-only card
 
     def bump(level, issue=None):
         nonlocal worst
@@ -450,23 +566,27 @@ def land_risks_answer(R):
     else:
         sfha, way = flood.get("sfha_share", 0), flood.get("floodway_share", 0)
         if sfha > 0:
-            # Judge floodplain by whether a building site is affected: a
-            # flood-free pad exists (homesite found) -> something to check,
-            # not a deal-killer. Floodway alone on a small share isn't one.
-            site_ok = (R.get("homesite") or {}).get("found") is True
-            serious = (sfha >= 0.25 or (way >= 0.05)) and not site_ok
-            bump("problem" if serious else "check",
-                 f"{sfha:.0%} of the tract in the 100-year floodplain"
-                 + (" (some floodway)" if way > 0 else ""))
+            site = flood_free_site(R)
+            level = flood_level(sfha, site,
+                                bool(R.get("terrain")))
+            named = (f"{pct_text(sfha)} of the tract in the 100-year "
+                     "floodplain" + (" (some floodway)" if way > 0 else ""))
+            site_phrase = (", with a flood-free building area of about "
+                           f"{site:,.1f} acres outside it" if site else "")
+            bump(level, named)
             lead.append(
-                f"{sfha:.0%} of the tract is in the 100-year floodplain"
-                + (f", including {way:.0%} in the floodway, where building "
-                   "is generally off-limits" if way > 0 else "")
+                f"{pct_text(sfha)} of the tract is in the 100-year "
+                "floodplain"
+                + (f", including {pct_text(way)} in the floodway, where "
+                   "building is generally off-limits" if way > 0 else "")
                 + ". Building there needs a floodplain permit and raised "
                   "floors, and lenders require flood insurance."
-                + (" A flat, flood-free area big enough for a house pad "
-                   "exists on the tract, so this mainly limits where you "
-                   "can build." if site_ok else ""))
+                + (f" The best flood-free, gentle-slope building area we "
+                   f"found is about {site:,.1f} acres, so flood doesn't "
+                   "rule out building on this tract." if site else
+                   " We found no flood-free building area of the size "
+                   "needed for a house, well and septic."
+                   if level == "problem" else ""))
         else:
             lines.append("None of the tract is in FEMA's 100-year "
                          "floodplain.")
@@ -526,7 +646,8 @@ def land_risks_answer(R):
                 "unknown": "Partly checked."}[worst]
     if issues and worst in ("check", "problem"):
         named = and_list(issues)
-        headline = named[0].upper() + named[1:] + "."
+        headline = named[0].upper() + named[1:] + (
+            site_phrase if len(issues) == 1 else "") + "."
     # What the headline names comes first, so the card never hides it
     # under "More".
     card = _answer(q, worst, headline, lead + lines,
@@ -660,20 +781,133 @@ def lot_assumptions_text(private, low):
             "and the county's plat rules decide the real number.")
 
 
+def site_blocked(R):
+    """Why this isn't a tract check yet, or None: the point isn't inside a
+    parcel (it may be open water or a road), or the parcel record contradicts
+    itself. Entering the acreage by hand clears it: the buyer then names the
+    tract. Returns {"kind", "headline", "text"}."""
+    if R.get("lots_ready"):
+        return None
+    if R.get("parcel_suspect"):
+        return {"kind": "record",
+                "headline": "This parcel record looks wrong, so nothing is "
+                            "counted from it.",
+                "text": f"This parcel record looks wrong: "
+                        f"{R['parcel_suspect']}. We haven't counted "
+                        "homesites or priced the site from it. Enter the "
+                        "acreage from the listing, plat or survey, and "
+                        "confirm the boundary with the appraisal district."}
+    if R.get("no_parcel"):
+        return {"kind": "none",
+                "headline": "This point isn't inside a parcel, so this "
+                            "isn't a tract check.",
+                "text": "This point isn't inside a parcel on the state "
+                        "parcel map. It may be open water, a road or "
+                        "right-of-way, or land the map doesn't cover. "
+                        "Checks that need a tract outline (flood, soils, "
+                        "slopes, pipelines, road frontage) were not run, "
+                        "and no cost is shown. Search an address on the "
+                        "tract, click inside it on the map, or enter its "
+                        "acreage."}
+    return None
+
+
+def _building_on_record(R):
+    """The appraisal record shows buildings (improvement value at or above
+    the cost estimate's threshold): a house is probably already there."""
+    value = (R.get("parcel") or {}).get("improvement_value")
+    floor = load_config()["existing_buildings"]["improvement_value_min"][
+        "value"]
+    return bool(value and value >= floor)
+
+
+def _exclusions_text(R, acres):
+    """What took buildable ground away, in words (flood, pipelines, slopes)."""
+    parts = []
+    if (R.get("sfha_used") or 0) > 0.005:
+        parts.append(f"{pct_text(R['sfha_used'])} is in the 100-year "
+                     "floodplain")
+    if (R.get("easement_acres") or 0) >= 0.05:
+        parts.append(f"{R['easement_acres']:,.1f} acres are pipeline "
+                     "easements")
+    if (R.get("steep_used") or 0) > 0.005:
+        parts.append(f"{pct_text(R['steep_used'])} is too steep")
+    return and_list(parts)
+
+
+def no_lots_reason(R, private, has_water):
+    """(headline, status, explanation) when no lot fits on a well and
+    septic. Three different situations, kept apart: no buildable ground
+    left after flood, pipelines or slopes; a tract smaller than the lot
+    minimum (a single existing lot, which matters mainly if you divide it);
+    and a tract right at the minimum that our road allowance rounds down.
+    Never "problem" when public water serves it or buildings are on
+    record."""
+    acres = R["inputs"]["acres"] or R["parcel_acres"]
+    need = private["lot_acres"]
+    buildable = R["buildable"]
+    built = _building_on_record(R)
+    softener = has_water or built
+    note = (" Buildings are already on record, so a house probably "
+            "exists." if built else "")
+    if acres >= need and buildable < min(need, acres * 0.5):
+        left = (f"about {buildable:,.1f} acres" if buildable >= 0.05
+                else "no ground")
+        gone = _exclusions_text(R, acres)
+        return ("No buildable ground is left after "
+                + ("flood, pipelines and slopes" if not gone else gone)
+                + ".",
+                "check" if softener else "problem",
+                f"The tract is {acres:,.1f} acres, but "
+                + (f"{gone}, " if gone else "")
+                + f"leaving {left}. A homesite with its own well and "
+                f"septic needs about {need:,.1f} acres of buildable "
+                "ground." + note
+                + (" Public water serves the area, which changes the "
+                   "septic and lot-size picture; ask the utility."
+                   if has_water else ""))
+    if acres >= need:
+        return ("About one homesite: the tract is right at the minimum "
+                "lot size.", "check",
+                f"The tract is {acres:,.1f} acres and a homesite with its "
+                f"own well and septic needs {need:,.1f} acres. Our count "
+                "keeps part of the land for roads, which rounds it down to "
+                "none; a single house on the whole tract is a question "
+                "for the county's septic office." + note)
+    return (f"A single lot under the {need:,.1f}-acre minimum for its own "
+            "well and septic.", "check",
+            f"This tract is {acres:,.2f} acres. Lots of this size need "
+            f"{need:,.1f} acres with a well and septic. That matters mainly "
+            "if you want to divide it; whether one house can be permitted "
+            "on an existing lot is for the septic permitting office"
+            + (" and the water utility" if has_water else "")
+            + " to say." + note)
+
+
 def lots_answer(R, checks=None):
     q = "How many homesites could it hold?"
+    blocked = site_blocked(R)
+    if blocked and blocked["kind"] == "record":
+        a = _answer(q, "unknown", blocked["headline"], [blocked["text"]],
+                    tab="Lots & water systems")
+        a["acres_input"] = True
+        return a
     city = ((checks or {}).get("city") or {}).get("inside_city")
     if city:
-        lines = [f"Inside {city}'s city limits, city zoning and utility "
-                 "rules decide lot sizes and how many homes are allowed, "
-                 "not the rural well and septic minimums. Ask the city's "
-                 "planning office."]
+        lines = [f"Inside {city}'s city limits, the city's land-use, "
+                 "subdivision and utility rules decide lot sizes and how "
+                 "many homes are allowed, not the rural well and septic "
+                 "minimums. Texas cities regulate land use in different "
+                 "ways (some, like Houston, have no zoning ordinance), so "
+                 "ask the city's planning office what applies."]
         if R["lots_ready"]:
             lines.append(f"For reference, under rural rules: "
                          f"{plural(R['private']['max_lots'], 'lot')} on wells and "
                          f"septic, {R['public']['max_lots']:,} on public "
                          "water.")
-        a = _answer(q, "check", f"Set by {city}'s zoning.", lines,
+        a = _answer(q, "check",
+                    "City land-use and development rules decide this.",
+                    lines,
                     tab="Lots & water systems")
         a["acres_input"] = not R["parcel_acres"]
         return a
@@ -741,14 +975,38 @@ def lots_answer(R, checks=None):
         headline = (f"{count[0].upper() + count[1:]} homesites on wells and "
                     "septic." if n > 1 else
                     "One homesite on a well and septic.")
+        unknown_water = R.get("water_unknown")
+        rules_missing = bool(R["district_name"] and not R["district"])
         # Lot potential is upside; it's a risk only when a real limit
-        # applies to it.
-        if R["district_name"] and not R["district"]:
+        # applies to it, or when what the count rests on is unconfirmed.
+        if rules_missing or unknown_water:
             status = "check"
-            risk = (f"{R['district_name']}'s well rules aren't in our "
-                    "dataset, so "
-                    + ("the lot count may be high." if n > 1 else
-                       "confirm a new home well is allowed here."))
+            caveats = []
+            if unknown_water:
+                caveats.append("there are too few nearby wells to know "
+                               "water is available")
+            if rules_missing:
+                caveats.append(f"{R['district_name']}'s well rules aren't "
+                               "in our data")
+            if n > 1:
+                headline = (headline[:-1] + ", but that's a ceiling: "
+                            + and_list(caveats) + ".")
+            else:
+                headline = (headline[:-1] + ", if " + (
+                    "water can be found and " if unknown_water else "")
+                    + "a well is allowed here.")
+            if rules_missing:
+                risk = (f"{R['district_name']}'s well rules aren't in our "
+                        "dataset, so "
+                        + ("the lot count may be high." if n > 1 else
+                           "confirm a new home well is allowed here.")
+                        + (" Water is also unconfirmed: too few nearby "
+                           "wells." if unknown_water else ""))
+            else:
+                risk = ("water is unconfirmed here (too few nearby wells), "
+                        "so the count is a ceiling." if n > 1 else
+                        "confirm water is available and a new home well is "
+                        "allowed here.")
         else:
             # A count is an estimate, not a pass: nothing to flag here.
             status = "info"
@@ -757,18 +1015,8 @@ def lots_answer(R, checks=None):
                     "work on public water.")
         status = "check"
     else:
-        # "Problem" needs hard evidence that nothing can be built: no
-        # buildable ground left after flood, slopes and pipelines. A small
-        # existing lot of record only matters if you plan to divide it.
-        if R["parcel_acres"] and R["buildable"] >= 0.05 or \
-                (R["utility"] or {}).get("inside"):
-            headline = ("Too small to divide with its own well and septic; "
-                        "fine if you're keeping it as one lot.")
-            status = "check"
-        else:
-            headline = ("Too small for a homesite with its own well and "
-                        "septic.")
-            status = "problem" if R["buildable"] < 0.05 else "check"
+        headline, status, why = no_lots_reason(R, private, has_water)
+        lines.insert(0, why)
     a = _answer(q, status, headline, lines, tab="Lots & water systems")
     a["acres_input"] = not R["parcel_acres"]
     skipped = [name for name, key in (("flood zones", "flood"),
@@ -794,9 +1042,11 @@ def lots_answer(R, checks=None):
                       if f and 0 < f["lots_most"] < n else "")
         # Same caveat as the card: without the district's rules the count
         # may be high.
-        caveat = (f"{R['district_name']}'s well rules aren't in our data, "
-                  "so it may be high" if R["district_name"]
-                  and not R["district"] else "see Lots & water systems")
+        caveat = ((f"{R['district_name']}'s well rules aren't in our "
+                   "data, so it may be high")
+                  if R["district_name"] and not R["district"] else
+                  "water is unconfirmed here, so it may be high"
+                  if R.get("water_unknown") else "see Lots & water systems")
         a["opportunity"] = (f"Room for {count} homesites on wells and "
                             f"septic{along_road} (rough count; {caveat})")
     elif has_water and public["max_lots"] >= 2:
@@ -822,14 +1072,24 @@ def edwards_answer(R):
                    finding["headline"], lines, tab="Rules & contacts")
 
 
+def water_unknown(facts, R):
+    """No public water here and too few nearby wells to judge a private
+    well: whether a homesite can get water at all is unconfirmed."""
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or (R.get("utility") or {}).get("inside") or [])
+    enough = facts["reports"] >= 10 and facts["level_ft"] is not None
+    return not systems and not enough
+
+
 def all_answers(facts, R, checks=None):
     checks = checks or {}
+    R["water_unknown"] = water_unknown(facts, R)
     has_outline = bool(R["parcel"] and R["parcel"].get("rings"))
     answers = [
         water_source_answer(facts, R),
         buyer_checks.access_answer(checks, has_outline, _answer),
         lots_answer(R, checks), septic_answer(R), land_risks_answer(R),
-        edwards_answer(R), water_quality_answer(facts),
+        edwards_answer(R), water_quality_answer(facts, R),
         water_future_answer(facts),
         buyer_checks.city_tax_answer(
             checks, R["parcel"], _answer,
@@ -839,7 +1099,7 @@ def all_answers(facts, R, checks=None):
                                    _answer),
         minerals_answer(facts, R),
     ] if checks else [
-        water_source_answer(facts, R), water_quality_answer(facts),
+        water_source_answer(facts, R), water_quality_answer(facts, R),
         water_future_answer(facts), septic_answer(R),
         land_risks_answer(R), minerals_answer(facts, R),
         lots_answer(R), edwards_answer(R)]
@@ -889,6 +1149,12 @@ FAILED_TODOS = {
         "Commission's public map viewer and ask the title company about "
         "recorded pipeline easements.",
         "Railroad Commission of Texas; title company"),
+    "geo": lambda R: (
+        "Confirm the county and city with the appraisal district",
+        "The Census cross-check of the county, the city limits and any "
+        "nearby county line couldn't run, so don't assume the land is all in "
+        "one county or outside a city.",
+        "The county appraisal district; the city if it's near one"),
     "road": lambda R: (
         "Confirm legal access before anything else",
         "Road access couldn't be checked. Ask for the recorded access "
@@ -936,6 +1202,10 @@ FAILED_TODOS = {
         "The Census block lookup couldn't run.",
         "FCC National Broadband Map"),
 }
+
+
+def parcel_of(R):
+    return R.get("parcel") or {}
 
 
 def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
@@ -1023,16 +1293,32 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
     if road.get("fronts_road") is False:
         items.insert(0, (
             "Confirm legal access before anything else",
-            "The tract doesn't touch a mapped public road. Ask for a recorded "
+            "No public road is mapped touching the tract (private, ranch and "
+            "subdivision roads aren't on TxDOT's map). Ask for a recorded "
             "access easement in the title commitment.",
             "Title company; a real estate attorney"))
+    geo = checks.get("geo") or {}
+    if geo.get("other_county"):
+        items.insert(1 if road.get("fronts_road") is False else 0, (
+            f"Confirm which county the land is in ({geo['county']} or "
+            f"{geo['other_county']})",
+            "The point is near a county line, so the tract may continue "
+            "into the next county. Each county has its own appraisal "
+            "district, rules and septic authority.",
+            "The appraisal district; a land surveyor"))
+    if (parcel_of(R) or {}).get("match") == "nearest":
+        items.insert(0, (
+            "Confirm the parcel is the tract you mean",
+            "No parcel contains the exact point, so the record shown is the "
+            "nearest one. Check the parcel ID on the appraisal district's "
+            "map.", "The appraisal district"))
     city = checks.get("city") or {}
     if city.get("inside_city") or city.get("etj_city"):
         name = city.get("inside_city") or city.get("etj_city")
         items.append((
             f"Ask the City of {name} what applies",
-            ("Zoning, building permits, sewer and subdivision rules inside "
-             "the city." if city.get("inside_city") else
+            ("Land-use and development rules, building permits, sewer and "
+             "subdivision rules inside the city." if city.get("inside_city") else
              "Whether the tract is in its ETJ and which platting rules "
              "apply (or whether you can petition for release)."),
             f"City of {name} planning department"))
@@ -1202,6 +1488,7 @@ LOOKUP_WORDS = {
     "soils": "septic soils", "slopes": "slopes",
     "oil_gas": "nearby oil and gas wells", "road": "road access",
     "city": "city limits", "electric": "the electric provider",
+    "geo": "the county and city cross-check",
     "habitat": "protected habitat", "wildfire": "wildfire hazard",
     "block": "internet service"}
 
@@ -1234,6 +1521,12 @@ def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
     failed = failed_lookups(R, facts)
     rated, counts = rating(answers, len(failed))
     cost = homesite_costs(facts, R, checks)
+    blocked = site_blocked(R)
+    if blocked:
+        # Priced from a bare point or a contradictory record, the numbers
+        # would read as a tract estimate. Keep them out of every surface.
+        cost["hidden"] = blocked["text"]
+        rated = ("unknown", blocked["headline"])
     cost["not_priced"] = list(cost.get("not_priced") or []) + [
         f"Couldn't check {LOOKUP_WORDS[name]}, so anything it would add "
         "isn't priced here."
@@ -1466,6 +1759,10 @@ def cost_rows_html(items, per_year=False):
 
 
 def _tile_lots(facts, R, v):
+    blocked = site_blocked(R)
+    if blocked and blocked["kind"] == "record":
+        return ("Homesites", "Not counted",
+                "this parcel record looks wrong; enter acreage below")
     if not R["lots_ready"]:
         if R.get("parcel_error"):
             return ("Homesites", "Not checked",
@@ -1479,6 +1776,8 @@ def _tile_lots(facts, R, v):
             if n else "too small for well & septic")
     if n and R["district_name"] and not R["district"]:
         note += "; may be high (district's well rules not in our data)"
+    if n and R.get("water_unknown"):
+        note += "; a ceiling: too few nearby wells to know water is there"
     return ("Homesites", value, note)
 
 
@@ -1486,6 +1785,10 @@ def _tile_cost(facts, R, v):
     cost = v["cost"]
     split = v.get("plan") == "split"
     existing = cost.get("existing_buildings")
+    if cost.get("hidden"):
+        return ("Cost per lot (buyer's)" if split
+                else "Cost to make buildable", "Not shown",
+                "needs a tract: this point isn't a usable parcel record")
     return ("Cost per lot (buyer's)" if split else "Cost to make buildable",
             f"~{_money(cost['typical'])}",
             f"likely {_range(cost['p10'], cost['p90'])}, "
@@ -1498,7 +1801,9 @@ def _tile_water(facts, R, v):
     systems = ((facts.get("regulation") or {}).get("systems")
                or (R["utility"] or {}).get("inside") or [])
     if systems:
-        return ("Water", "Public system", utility_name(systems[0]))
+        return ("Water", "Public system",
+                f"{utility_name(systems[0])}: confirm a line reaches the "
+                "tract")
     if facts.get("yield_gpm") and facts["reports"] >= 10:
         return ("Well yield", f"{facts['yield_gpm']:,.0f} gpm",
                 f"typical of {plural(facts['reports'], 'nearby well')}"
@@ -1518,7 +1823,7 @@ def _tile_flood(facts, R, v):
     if not flood.get("mapped"):
         return ("Flood", "Unmapped", "no FEMA map; ask the county")
     share = flood.get("sfha_share", 0)
-    return ("Flood", f"{share:.0%}" if share else "Outside",
+    return ("Flood", pct_text(share) if share else "Outside",
             "in the 100-year floodplain" if share else
             "FEMA's 100-year floodplain")
 
@@ -1533,14 +1838,21 @@ def _tile_septic(facts, R, v):
                 if R.get("parcel_error") else
                 "no soil ratings for this tract")
     summary = soils["summary"]
-    if summary.get("Not rated", 0) >= 0.5:
+    cfg = load_config(ROOT / "config/checks.yaml")["septic"]
+    if 1 - summary.get("Not rated", 0) < cfg["min_rated_share"]["value"]:
         return ("Septic", "Not checked", "no septic rating for most of "
                                          "the soil here")
     very = summary.get("Very limited", 0)
+    city = ((R.get("checks") or {}).get("city") or {}).get("inside_city")
     if very >= 0.5:
-        return ("Septic", "Engineered likely",
-                f"{very:.0%} of the soil is poor for a basic drain field")
+        return ("Septic", "Ask the city" if city else "Engineered likely",
+                (f"inside {city}: ask whether sewer serves it; soils are "
+                 f"{very:.0%} poor for a basic drain field" if city else
+                 f"{very:.0%} of the soil is poor for a basic drain field"))
     ok = summary.get("Not limited", 0) + summary.get("Somewhat limited", 0)
+    if ok < cfg["min_ok_share"]["value"]:
+        return ("Septic", "Unclear",
+                f"only {ok:.0%} of the soil is rated fair or good")
     return ("Septic", "Workable",
             f"{ok:.0%} of the soil is fair or good for a drain field")
 
@@ -1550,13 +1862,17 @@ def _tile_access(facts, R, v):
     if not road or road.get("error"):
         return ("Road access", "Not checked", "TxDOT road map unavailable")
     if road.get("fronts_road"):
+        named = [r for r in road.get("roads") or []
+                 if r != GENERIC_ROAD]
         return ("Road access", "Fronts a road",
-                ", ".join(road.get("roads") or [])[:60])
+                ", ".join(named)[:60] or "a road with no name on the map")
     if road.get("nearest_m") is None:
-        return ("Road access", "None nearby",
-                "no public road within about a mile")
-    return ("Road access", "No frontage",
-            f"nearest road {road['nearest_m'] * 3.281:,.0f} ft away")
+        return ("Road access", "No mapped road",
+                "no public road mapped within about a mile; confirm legal "
+                "access")
+    return ("Road access", "No mapped road",
+            f"nearest mapped road {road['nearest_m'] * 3.281:,.0f} ft away; "
+            "confirm legal access")
 
 
 def _tile_frontage(facts, R, v):
@@ -1996,6 +2312,9 @@ def price_tiles(fig, R, plan):
         if R["district_name"] and not R["district"]:
             note += " (the district's well rules aren't in our data, so the "\
                     "count may be high)"
+        if R.get("water_unknown"):
+            note += (" (water is unconfirmed here, so the count may be "
+                     "high)")
         if unchecked:
             note += (f" (the count doesn't subtract {and_list(unchecked)}, "
                      "which couldn't be checked, so it may be high)")
@@ -2055,6 +2374,13 @@ def render_price(R, v, plan):
 def render_costs(v):
     cost = v["cost"]
     plan = plans.get(v.get("plan"))
+    if cost.get("hidden"):
+        st.markdown(
+            CARD_CSS + "<div class='lc-costbox'><div class='lc-q'>"
+            f"{html.escape(plan['cost_title'])}</div><div class='lc-d'>"
+            "<b>Not shown.</b> " + html.escape(cost["hidden"]) + "</div>"
+            "</div>", unsafe_allow_html=True)
+        return
     annual = cost["annual_total"]
     acres_note = ("" if v["acres_known"] else
                   "<div class='lc-d'>Tract size unknown: enter acreage below "
@@ -2095,10 +2421,15 @@ def tract_summary(R, facts, in_title=False):
     parts = []
     if parcel and R["parcel_acres"] and not in_title:
         parts.append(f"**{R['parcel_acres']:,.1f}-acre tract**")
+    if parcel and parcel.get("match") == "nearest":
+        parts.append(f"nearest parcel, {parcel.get('match_distance_m', 0)} m "
+                     "from the point")
     if parcel and parcel.get("parcel_id"):
         parts.append(f"parcel {parcel['parcel_id']}")
     if R["county"] and not in_title:
-        parts.append(f"{R['county']} County")
+        parts.append(f"{R['county']} County"
+                     + (" (unconfirmed: a guess from nearby wells)"
+                        if R.get("county_source") == "wells" else ""))
     regulation = facts.get("regulation") or {}
     aquifers = regulation.get("majors") or regulation.get("minors") or []
     if aquifers:
@@ -2120,8 +2451,10 @@ def render_hero(wells):
 
 def render_acreage_prompt(R):
     with st.container(border=True):
-        st.markdown("**No parcel record here — enter the tract's acreage** "
-                    "to estimate homesites.")
+        st.markdown("**" + ("This parcel record looks wrong" if
+                            R.get("parcel_suspect") else
+                            "No parcel record here") + " — enter the "
+                    "tract's acreage** to estimate homesites.")
         st.number_input(
             "Tract acreage", min_value=0.01, max_value=50_000.0,
             value=None, step=1.0, placeholder="e.g. 12.5",
@@ -2150,13 +2483,27 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
         st.warning("The parcel service didn't respond, so tract checks "
                    "(flood, soils, pipelines, road frontage) are missing. "
                    "Try again shortly.")
+    elif site_blocked(R):
+        st.warning(site_blocked(R)["text"])
     elif not parcel:
         st.caption("No parcel record at this point; answers use the point "
-                   "itself.")
+                   "itself and the acreage you entered.")
     elif parcel.get("match") == "nearest":
         st.warning(f"No parcel contains this exact point; showing the "
                    f"nearest one, {parcel['match_distance_m']} m away. "
                    "Confirm it's the right tract on the map.")
+    if R.get("county_source") == "wells":
+        st.warning("We couldn't confirm the county: with no parcel record "
+                   "and no answer from the Census lookup, the county is a "
+                   "guess from nearby wells. Septic, platting and floodplain "
+                   "rules depend on it, so confirm it with the county "
+                   "appraisal district.")
+    geo = (checks or {}).get("geo") or {}
+    if geo.get("other_county"):
+        st.info(f"Near the {geo['county']}/{geo['other_county']} County "
+                f"line: the land may continue into {geo['other_county']} "
+                "County. Each county has its own appraisal district, rules "
+                "and septic authority.")
     if st.session_state.get("_lc_asof_note"):
         st.info(st.session_state["_lc_asof_note"])
     gw.render_candidate_prompt("land")
@@ -2256,7 +2603,9 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
         "overall": STATUS["failed" if v["rating"][0] == "unknown"
                           and v["failed"] else v["rating"][0]][1],
         "overall_detail": v["rating"][1],
-        "county": R["county"],
+        "county": (f"{R['county']} (unconfirmed)"
+                   if R["county"] and R.get("county_source") == "wells"
+                   else R["county"]),
         "parcel_id": parcel.get("parcel_id"),
         "acres": R["parcel_acres"] or R["inputs"]["acres"],
         "water_source": (f"Utility: {utility_name(systems[0])}" if systems
@@ -2290,9 +2639,12 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
         "edwards_zone": ", ".join(sorted(edwards.SHORT.get(k, k) for k in
                                          (R.get("edwards_shares") or {}))),
         **price_columns(price_figures(R, v, asking_price_usd)),
-        "buildable_cost_typical": round(v["cost"]["typical"], -2),
-        "buildable_cost_p10": round(v["cost"]["p10"], -2),
-        "buildable_cost_p90": round(v["cost"]["p90"], -2),
+        "buildable_cost_typical": (None if v["cost"].get("hidden")
+                               else round(v["cost"]["typical"], -2)),
+        "buildable_cost_p10": (None if v["cost"].get("hidden")
+                               else round(v["cost"]["p10"], -2)),
+        "buildable_cost_p90": (None if v["cost"].get("hidden")
+                               else round(v["cost"]["p90"], -2)),
         "buildable_cost_confidence": v["cost"]["confidence"],
         "land_value": parcel.get("land_value"),
         "improvement_value": parcel.get("improvement_value"),
@@ -2314,6 +2666,17 @@ def key_fields(facts, R, answers, plan=plans.DEFAULT_PLAN,
     return row
 
 
+def acreage_origin(R):
+    """Where the tract's acreage comes from, in words: the appraisal roll's
+    legal acreage, the parcel map's own area, or the mapped outline (when
+    the record has no acreage)."""
+    parcel = R.get("parcel") or {}
+    if parcel.get("acres"):
+        return ("appraisal roll" if parcel.get("acres_source") == "legal"
+                else "parcel map area")
+    return "area of the mapped outline"
+
+
 def summary_rows(R, facts, checks):
     parcel = R["parcel"] or {}
     regulation = facts.get("regulation") or {}
@@ -2323,7 +2686,8 @@ def summary_rows(R, facts, checks):
         ("Location", f"{R['lat']:.5f}, {R['lon']:.5f}"),
         ("County", f"{R['county']} County" if R["county"] else "—"),
         ("Parcel ID", parcel.get("parcel_id") or "—"),
-        ("Acreage", f"{R['parcel_acres']:,.2f} acres (appraisal roll)"
+        ("Acreage", f"{R['parcel_acres']:,.2f} acres "
+         f"({acreage_origin(R)})"
          if R["parcel_acres"] else
          (f"{R['inputs']['acres']:,.2f} acres (entered)"
           if R["inputs"]["acres"] else "unknown")),
