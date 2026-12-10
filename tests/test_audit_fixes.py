@@ -502,3 +502,25 @@ def test_empty_retries_can_be_raised_for_batch_work(monkeypatch):
     finally:
         monkeypatch.delenv("TPEO_PARCEL_EMPTY_RETRIES")
         importlib.reload(parcels)
+
+
+def test_open_water_lookup_runs_only_for_a_point_with_no_outline(monkeypatch):
+    """USGS's water map is slow and its failure is irrelevant for a real
+    parcel, so it is only asked when there is no tract outline."""
+    import buyer_checks
+    asked = []
+
+    def stub(name):
+        def fn(*args):
+            asked.append(name)
+            return {}
+        return fn
+    stubs = {n: (n, stub(n), uses) for n, (_, _, uses) in
+             buyer_checks.LOOKUPS.items()}
+    monkeypatch.setattr(buyer_checks, "LOOKUPS", stubs)
+    monkeypatch.setattr(buyer_checks, "broadband_tables", lambda: None)
+    buyer_checks.run_all(30.76, -98.27, "some-rings-key")
+    assert "water" not in asked and "road" in asked
+    asked.clear()
+    buyer_checks.run_all(30.5, -95.0, None)
+    assert "water" in asked

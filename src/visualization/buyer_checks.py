@@ -168,6 +168,11 @@ def run_all(lat, lon, rings_key):
         return lambda: fn(*args)
 
     names = [n for n in LOOKUPS if n != "block" or broadband_tables()]
+    if rings_key is not None:
+        # The open-water map only matters for a point with no tract outline
+        # (is it a lake?). A parcel with an outline is land, so don't wait
+        # on a slow service (10-25 s) or report its failure.
+        names.remove("water")
     results = run_in_threads({name: job(name) for name in names})
     out = {}
     for name, result in results.items():
