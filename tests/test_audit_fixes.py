@@ -524,3 +524,17 @@ def test_open_water_lookup_runs_only_for_a_point_with_no_outline(monkeypatch):
     asked.clear()
     buyer_checks.run_all(30.5, -95.0, None)
     assert "water" in asked
+
+
+def test_a_failed_parcel_lookup_hides_the_cost_like_a_missing_parcel():
+    """With the parcel service down the tract's size and outline are
+    unknown; a cost priced from a bare point would read as a tract
+    estimate. Entering the acreage by hand clears it."""
+    import land_check
+    blocked = land_check.site_blocked({"parcel_error": True,
+                                       "lots_ready": False})
+    assert blocked["kind"] == "service"
+    assert blocked["headline"].startswith("Couldn't check the parcel")
+    assert "no cost is shown" in blocked["text"]
+    assert land_check.site_blocked({"parcel_error": True,
+                                    "lots_ready": True}) is None

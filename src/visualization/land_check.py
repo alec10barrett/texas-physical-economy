@@ -788,6 +788,20 @@ def site_blocked(R):
     tract. Returns {"kind", "headline", "text"}."""
     if R.get("lots_ready"):
         return None
+    if R.get("parcel_error"):
+        # The parcel service failed, so the tract's size and outline are
+        # unknown: priced from a bare point the numbers would read as a
+        # tract estimate.
+        return {"kind": "service",
+                "headline": "Couldn't check the parcel: the statewide "
+                            "parcel service didn't respond. Try again in a "
+                            "minute.",
+                "text": "The statewide parcel service didn't respond, so "
+                        "the tract's size and outline are unknown. Checks "
+                        "that need them (flood, soils, slopes, pipelines, "
+                        "road frontage) were not run, and no cost is "
+                        "shown. Reload in a minute, or enter the acreage "
+                        "from the listing, plat or survey."}
     if R.get("parcel_suspect"):
         return {"kind": "record",
                 "headline": "This parcel record looks wrong, so nothing is "
@@ -1538,7 +1552,11 @@ def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
         # Priced from a bare point or a contradictory record, the numbers
         # would read as a tract estimate. Keep them out of every surface.
         cost["hidden"] = blocked["text"]
-        rated = ("unknown", blocked["headline"])
+        headline = blocked["headline"]
+        if blocked["kind"] == "service" and failed:
+            headline += (f" ({plural(len(failed), 'check')} couldn't run "
+                         "— reload to retry)")
+        rated = ("unknown", headline)
     cost["not_priced"] = list(cost.get("not_priced") or []) + [
         f"Couldn't check {LOOKUP_WORDS[name]}, so anything it would add "
         "isn't priced here."

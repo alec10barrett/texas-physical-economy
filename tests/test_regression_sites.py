@@ -62,7 +62,7 @@ def test_snapshot_has_the_three_review_fixtures(snapshot):
     assert snapshot["anderson_review"]["parcel_id"] == "849736.000"
     assert snapshot["burnet_rural"]["parcel_id"] == "49628"
     assert snapshot["midland_permian"]["cards"]["Can I get water?"][
-        "headline"].startswith("With a private well")
+        "headline"].startswith("A private well may work")
 
 
 def test_snapshot_covers_required_cases(snapshot):
