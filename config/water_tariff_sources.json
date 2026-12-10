@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "source_id": "puct_water_supply_faq",
+      "source_type": "regulator_faq",
+      "source_url": "https://ftp.puc.texas.gov/public/puct-info/consumer/facts/factsheets/waterfacts/WaterSupplyFAQ.pdf",
+      "source_note": "PUCT consumer FAQ gives general WSC membership-fee guidance. Secondary evidence, not a utility tariff or a current tap-fee quote."
+    }
+  ]
+}

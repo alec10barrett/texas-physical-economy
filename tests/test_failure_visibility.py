@@ -272,6 +272,19 @@ def test_internet_lookup_failure_is_not_reassuring(monkeypatch):
     assert card["status"] != "good" and card["failed"]
 
 
+def test_missing_broadband_data_is_visible_as_uncertainty(monkeypatch):
+    monkeypatch.setattr(buyer_checks, "broadband_tables", lambda: None)
+    status, text = buyer_checks.internet_line(None)
+    assert status == "unknown" and "isn't loaded" in text
+    card = buyer_checks.utilities_answer(
+        {"electric": [{"name": "Test Co-op", "type": "cooperative",
+                       "source": "puc"}]},
+        lc._answer)
+    assert card["status"] == "unknown"
+    assert any("FCC broadband data isn't loaded" in detail
+               for detail in card["details"])
+
+
 def test_city_card_when_only_the_parcel_failed():
     card = buyer_checks.city_tax_answer(
         {"city": {"inside_city": None, "etj_city": None}}, None, lc._answer,
@@ -457,3 +470,16 @@ def test_hifld_fallback_failure_is_a_failure(mode, monkeypatch):
     with faults.cut("eedgis.pnnl.gov", mode):
         with pytest.raises(Exception):
             land_context.electric_provider(30.76, -98.27, timeout=5)
+
+
+def test_floodplain_is_a_deal_killer_only_if_no_flood_free_site():
+    flood = {"mapped": True, "sfha_share": 0.14, "floodway_share": 0.0}
+    with_site = lc.land_risks_answer(
+        tract(flood=flood, homesite={"found": True, "area_acres": 5}))
+    assert with_site["status"] == "check"
+    heavy = {"mapped": True, "sfha_share": 0.6, "floodway_share": 0.0}
+    no_site = lc.land_risks_answer(tract(flood=heavy,
+                                         homesite={"found": False}))
+    assert no_site["status"] == "problem"
+    assert lc.land_risks_answer(tract(
+        flood=heavy, homesite={"found": True}))["status"] == "check"

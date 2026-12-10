@@ -20,3 +20,4 @@
   - Link to a token-protected "what did it really cost?" form that saves
     actual costs per line item.
   - Revisit alongside Phase 4 analytics.
+- Streamlit (newer versions): replace st.components.v1.html in common.scroll_to_top_on_page_change with st.iframe; it's deprecated.

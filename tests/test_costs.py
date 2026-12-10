@@ -215,11 +215,16 @@ def test_slopes_not_analyzed_spans_grading_to_steep_work():
     assert item.high == CFG["slopes"]["steep_site_work"]["high"]
 
 
-def test_no_road_frontage_lengthens_driveway():
-    near = items(est.estimate_homesite_costs(site(), CFG))["driveway"]
-    far = items(est.estimate_homesite_costs(
-        site(fronts_road=False, nearest_road_ft=800.0), CFG))["driveway"]
-    assert far.low > near.low
+def test_no_mapped_road_is_not_priced_from_the_gap():
+    # The TxDOT map omits private roads, so a gap to the nearest mapped road
+    # must not become a driveway or power-line price.
+    result = est.estimate_homesite_costs(
+        site(fronts_road=False, nearest_road_ft=800.0,
+             homesite_found=False), CFG)
+    by = items(result)
+    assert "driveway" not in by and "electric" not in by
+    assert any("Driveway and electric line" in n
+               for n in result["not_priced"])
 
 
 def test_contingency_and_total():

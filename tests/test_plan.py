@@ -72,6 +72,23 @@ def test_checklist_reorders_by_plan_and_keeps_the_rest():
     assert sorted(build) == sorted(i[0] for i in items)
 
 
+def test_subdivision_task_is_only_added_for_split_plan(monkeypatch):
+    import land_check as lc
+    monkeypatch.setattr(lc.site_report, "quality_finding",
+                        lambda facts: {"todo": None})
+    monkeypatch.setattr(lc, "edwards_finding", lambda R: None)
+    monkeypatch.setattr(lc, "failed_lookups", lambda R, facts: [])
+    monkeypatch.setattr(lc, "_septic_agent", lambda R: "Septic authority")
+    facts = {"regulation": {"systems": ["Test water utility"]}}
+    R = {"constraints": {}, "utility": None, "district_name": None,
+         "flood": None, "lots_ready": True, "private": {"max_lots": 3},
+         "county": "Burnet", "parcel": {}, "septic_rules": {}}
+    build = lc.checklist(facts, R, {}, plan="build")
+    split = lc.checklist(facts, R, {}, plan="split")
+    assert not any("platting" in item[0].lower() for item in build)
+    assert any("platting" in item[0].lower() for item in split)
+
+
 def test_unknown_plan_falls_back_to_build():
     assert plans.get("nope")["label"] == "Build a home"
     assert not plans.valid("nope") and plans.valid("hold")

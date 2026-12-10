@@ -35,11 +35,12 @@ def test_access_card_states():
     far = buyer_checks.access_answer(
         {"road": {"fronts_road": False, "roads": ["Fm 1431"],
                   "nearest_m": 400}}, True, A)
-    assert far["status"] == "problem"
+    # A road missing from the TxDOT map is a "check", never a deal-killer.
+    assert far["status"] == "check"
     none = buyer_checks.access_answer(
         {"road": {"fronts_road": False, "roads": [], "nearest_m": None}},
         True, A)
-    assert "landlocked" in none["headline"]
+    assert none["status"] == "check" and "No mapped road" in none["headline"]
     err = buyer_checks.access_answer({"road": {"error": "timed out"}},
                                      True, A)
     assert err["status"] == "unknown" and "timed out" in err["details"][0]
@@ -63,7 +64,9 @@ def test_several_electric_providers_is_not_a_warning():
     card = buyer_checks.utilities_answer({"electric": [
         {"name": "A COOP", "type": "COOPERATIVE", "phone": "1"},
         {"name": "B ELECTRIC", "type": "INVESTOR OWNED", "phone": "2"}]}, A)
-    assert card["status"] == "good"
+    assert card["status"] == "unknown"  # broadband data is not loaded
+    assert any("FCC broadband data isn't loaded" in d
+               for d in card["details"])
     assert not card["headline"].endswith("..")
 
 

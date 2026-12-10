@@ -353,7 +353,8 @@ def utility_facts(lat, lon):
     return {"inside": inside, "nearest": nearest}
 
 
-def _outline_map(parcel, lat, lon, flood=None, constraints=None, height=360):
+def _outline_map(parcel, lat, lon, flood=None, constraints=None, height=360,
+                 homesite=None):
     fig = go.Figure()
     for pipe in (constraints or {}).get("pipelines", []):
         for path in pipe.get("paths", []):
@@ -386,6 +387,18 @@ def _outline_map(parcel, lat, lon, flood=None, constraints=None, height=360):
     fig.add_trace(go.Scattermap(lat=[lat], lon=[lon], mode="markers",
                                 marker=dict(size=12, color="#ec4647"),
                                 hovertemplate="Site point<extra></extra>"))
+    if homesite and homesite.get("found"):
+        flood_screened = (flood and not flood.get("error")
+                          and flood.get("mapped") is True)
+        hover = ("Approximate house-site screen point"
+                 if flood_screened else
+                 "Slope-screen point; flood not confirmed")
+        fig.add_trace(go.Scattermap(
+            lat=[homesite["lat"]], lon=[homesite["lon"]], mode="markers",
+            marker=dict(size=14, color="#f2a600"),
+            hovertemplate=(hover + "<br>Not a build approval; verify "
+                           "easements, septic area and access<extra></extra>"),
+            name="Approximate house-site screen point"))
     span = 0.01
     if parcel and parcel.get("rings"):
         pts = np.asarray(parcel["rings"][0])
@@ -569,12 +582,15 @@ def low_end_lots(R, buildable, target, state, assumptions):
 
 def render_map(R, height=360):
     _outline_map(R["parcel"], R["lat"], R["lon"], R["flood"],
-                 R["constraints"], height=height)
+                 R["constraints"], homesite=R.get("homesite"),
+                 height=height)
     legend = []
     if R["flood"] and R["flood"].get("flood_rings"):
         legend.append("red: FEMA 1% annual chance flood zone")
     if R["constraints"] and R["constraints"].get("pipelines"):
         legend.append("purple: pipelines")
+    if (R.get("homesite") or {}).get("found"):
+        legend.append("amber: approximate house-site screening point")
     if legend:
         st.caption("Map: blue outline = the tract; " + "; ".join(legend)
                    + ".")

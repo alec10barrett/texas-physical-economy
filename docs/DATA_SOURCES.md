@@ -14,7 +14,8 @@
 | PUC water CCN service areas | ArcGIS REST (Water_CCN_Service_Areas/FeatureServer/210) | Whether a point is in a certificated water utility service area | City-owned utilities need no CCN inside city limits, so "outside a CCN" is not "unserved" |
 | Texas Comptroller Active Franchise Taxpayers (`9cir-efmm`) | Socrata API, full download | Legal-entity evidence for company resolution (taxpayer and Secretary of State numbers) | Active taxpayers only; sole proprietors and inactive businesses are absent |
 | TxGIO StratMap Land Parcels (most recent) | ArcGIS MapServer `identify`, one point per request | Tract size, owner *type*, value at a site; random sample of 3,000 recent domestic wells | Owner names and addresses are reduced to a type and never stored; land use is blank for many counties; some rolls record area in square feet (sanity-checked) |
-| TWDB Water Service Boundary Viewer (public water system service areas) | ArcGIS REST (PWS/Public_Water_Service_Areas_Grid/FeatureServer/0) | Whether a point is inside any public water system, city utilities included | Boundaries as reported by the systems; can lag new development |
+| TWDB Water Service Boundary Viewer (public water system service areas) | ArcGIS REST (PWS/Public_Water_Service_Areas_Grid/FeatureServer/0) | Whether a point is inside any public water system, city utilities included | Boundaries as reported by the systems; can lag new development; records without usable polygons are omitted |
+| FCC National Broadband Map, Broadband Data Collection (fixed availability) | Texas technology ZIP files or FCC API download; summarized by 2020 census block and tract | Advertised wired/fixed-wireless providers and speeds near a tract | Location-level coordinates are not public; availability is aggregated and advertised, not a guarantee of service at an exact address |
 | U.S. Drought Monitor county statistics | USDM Data Services API | Annual drought index (DSCI) per county | Weekly categorical maps; annual mean is a summary |
 | FracFocus Chemical Disclosure Registry | Bulk ZIP, job-level files via HTTP range reads | Frac water volume per job; water sources (from 2024, when reporting became common) | Self-reported by operators |
 | Groundwater district rules (12 largest by domestic-well activity) | District rule PDFs | Registration, exemptions, spacing, fees for a new home well, each with a verbatim quote | Paraphrased; every quote re-verified against the PDF; rules change |
@@ -143,4 +144,3 @@ Johnson, Kendall, Kerr, Lubbock, Montague, Montgomery, Parker, Randall,
 Waller, Williamson, Wise. Kerr's 10-acre private-well figure is Headwaters
 GCD Rule 5 as cited in the county's order. Scanned orders were re-checked
 with a page-image OCR pass; no lot-size rule was missed by the original OCR.
-

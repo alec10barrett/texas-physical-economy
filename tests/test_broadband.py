@@ -33,6 +33,7 @@ def test_summarize_blocks_and_tracts():
     assert b["underserved_share"] == 1.0 and b["fiber_share"] == 0.5
     assert (b["best_wired_down"], b["best_fw_down"]) == (1000, 50)
     assert b["providers"] == 2
+    assert b["provider_names"] == ["Co-op Fiber", "WISP"]
     t = tracts[B1[:11]]
     assert t["locations"] == 3 and t["providers"] == 3
 
@@ -42,10 +43,11 @@ def test_describe():
                                 row("2", "71", 50, 10, brand="WISP")])
     status, text = describe(blocks[B1], None, "2026-06-30")
     assert status == "good" and "fiber" in text and "50%" in text
+    assert "providers: Co-op Fiber, WISP" in text
     status, text = describe(None, tracts[B1[:11]], "2026-06-30")
     assert "census tract" in text
     status, text = describe(None, None, "2026-06-30")
-    assert status == "check" and "satellite" in text
+    assert status == "unknown" and "no mapped broadband locations" in text
 
 
 def test_import_from_dir(tmp_path, monkeypatch):
@@ -62,7 +64,9 @@ def test_import_from_dir(tmp_path, monkeypatch):
     manifest = json.loads((tmp_path / "out/manifest.json").read_text())
     assert manifest["as_of_date"] == "2026-06-30" and manifest["blocks"] == 1
     with gzip.open(tmp_path / "out/blocks.csv.gz", "rt") as handle:
-        assert next(csv.DictReader(handle))["geoid"] == B1
+        summary = next(csv.DictReader(handle))
+        assert summary["geoid"] == B1
+        assert json.loads(summary["provider_names"]) == ["Co-op Fiber"]
 
 
 def test_card_uses_built_summary(tmp_path, monkeypatch):

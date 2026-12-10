@@ -71,10 +71,20 @@ def broadband_tables():
     tables = {}
     for name in ("blocks", "tracts"):
         with gzip.open(BROADBAND_DIR / f"{name}.csv.gz", "rt") as handle:
-            tables[name] = {
-                row["geoid"]: {k: float(v) for k, v in row.items()
-                               if k != "geoid"}
-                for row in csv.DictReader(handle)}
+            summaries = {}
+            for row in csv.DictReader(handle):
+                summary = {}
+                for key, value in row.items():
+                    if key == "geoid":
+                        continue
+                    if key == "provider_names":
+                        summary[key] = json.loads(value or "[]")
+                    elif key in ("locations", "providers"):
+                        summary[key] = int(float(value))
+                    else:
+                        summary[key] = float(value)
+                summaries[row["geoid"]] = summary
+            tables[name] = summaries
     return (tables["blocks"], tables["tracts"],
             json.loads(manifest.read_text()).get("as_of_date"))
 
@@ -247,19 +257,25 @@ def access_answer(checks, has_outline, answer):
                        "map (state, county and city roads).", caveat],
                       sources=src)
     if road["nearest_m"] is None:
-        return answer(q, "problem",
-                      "No public road within about a mile — possibly "
-                      "landlocked.",
-                      ["Landlocked tracts need a recorded access easement, "
-                       "which can be hard or costly to get.", caveat],
+        # The TxDOT map omits private, ranch and subdivision roads, so a
+        # missing road is something to check, not proof of no access.
+        return answer(q, "check",
+                      "No mapped road within about a mile — confirm how "
+                      "you'd get in.",
+                      ["The statewide road map leaves out private, ranch "
+                       "and subdivision roads, so this may still have "
+                       "access. If it truly has none, a landlocked tract "
+                       "needs a recorded access easement, which can be hard "
+                       "or costly to get.", caveat],
                       sources=src)
     feet = road["nearest_m"] * 3.281
     return answer(
-        q, "problem" if feet > 300 else "check",
-        f"Doesn't touch a public road; nearest is {road['roads'][0]} about "
+        q, "check",
+        f"No mapped road touches it; nearest is {road['roads'][0]} about "
         f"{feet:,.0f} ft away.",
-        ["Without frontage you need a recorded access easement across a "
-         "neighbor's land. Private roads aren't on this map.", caveat],
+        ["Private, ranch and subdivision roads aren't on this map, so the "
+         "tract may have access we can't see. Without frontage you need a "
+         "recorded access easement across a neighbor's land.", caveat],
         sources=src)
 
 
@@ -355,9 +371,9 @@ def internet_line(block):
     """(status, text) for internet service at the tract's census block."""
     tables = broadband_tables()
     if not tables:
-        return ("good", "Internet: check the address on the FCC National "
-                        "Broadband Map (broadbandmap.fcc.gov). We don't pull "
-                        "this yet.")
+        return ("unknown", "FCC broadband data isn't loaded in this app. "
+                            "Check the exact address on the National "
+                            "Broadband Map (broadbandmap.fcc.gov).")
     if _err(block):
         return ("failed", "Couldn't check internet service: the Census "
                           "block lookup didn't respond. Try again in a "
@@ -438,8 +454,8 @@ def utilities_answer(checks, answer):
     lines.append(internet[1])
     if internet[0] == "failed":
         lost.append(internet[1])
-    if internet[0] == "check" and status == "good":
-        status = "check"
+    if internet[0] in ("check", "unknown") and status == "good":
+        status = internet[0]
     if broadband_tables():
         src.append(("FCC National Broadband Map", broadband_tables()[2]))
     a = answer(q, "check" if lost and status == "good" else status,

@@ -63,6 +63,20 @@ download in `SDRDownload/SDRDownload/` plus the report links built by
 python src/visualization/build_groundwater_profile.py
 ```
 
+Collect water-connection fee candidates from explicitly curated public
+tariff sources:
+
+```bash
+python -m src.ingestion.scrape_water_tariffs
+```
+
+The source registry is `config/water_tariff_sources.json`. The collector
+keeps source documents and a retrieval manifest under `data/raw/`, and writes
+candidate fee mentions to `data/processed/water_tariffs/candidates.csv`.
+Candidates are unverified, require manual review, and do not change the live
+cost assumptions. Add a utility's public tariff URL to the registry before
+including it; see `docs/METHODOLOGY_COSTS.md`.
+
 Download the external context data (TWDB districts, aquifers, Groundwater
 Database; PUC water service areas) into `data/raw/external/`. Each folder's
 `manifest.json` records the exact source URL and retrieval time. Then attach
@@ -103,38 +117,42 @@ Raw snapshots are saved under `data/raw/` and excluded from Git.
 ## Land check (the product)
 
 The app opens on **Land check** (`src/visualization/land_check.py`), built
-for people and firms buying land in Texas. Search an address, county or
-coordinates. You get an overall verdict with the biggest risks and a rough
-extra-cost range, then one card per buyer question, a "before you buy"
-checklist with contacts, and a PDF report.
-
-A picker asks what the buyer plans: **Build a home**, **Split into lots**
-or **Hold or invest** (`src/plan.py`). The plan changes which four numbers
-lead, how the risks, cards and checklist are ordered, and how the cost box
-is worded. It never changes the facts, a card's rating or the overall
-verdict. It travels in the share link (`plan=`), the PDF ("Planned use")
-and Batch & compare.
+for a rural buyer asking whether one tract is worth pursuing for one home.
+Search an address or coordinates for a tract-specific screen. The result
+leads with known risks, checks with missing data, a rough cost range and
+specific people to contact before spending money. It is not a feasibility
+approval. Its due-diligence checklist tracks completion separately for each
+tract and can be downloaded to save or share. County-wide views provide
+context only, not a property-specific answer.
 
 An optional **asking price** (typed in, or an `asking_price` column in Batch
 & compare) adds price per acre, price per buildable acre and the effective
 cost per homesite (`src/asking_price.py`).
 
-The cards cover water, road access, homesites, septic, flood/slopes/pipelines,
-Edwards Aquifer, water quality, water levels, city/ETJ and taxes, power,
-wildfire and habitat, and minerals. **Batch & compare** runs up to 25 tracts
-from a CSV and compares 2-5 side by side.
+The one-home screen covers water, legal access, septic, flood/slopes and
+pipelines, Edwards Aquifer, water quality, water levels, city/ETJ and taxes,
+power, wildfire and habitat, and minerals. **Batch & compare** remains an
+advanced workflow: it runs up to 25 tracts from a CSV, supports planned uses
+including subdivision and investment, and compares 2-5 side by side.
 
 - **New data:**
   - TCEQ Edwards Aquifer zones: `python src/ingestion/fetch_edwards_zones.py`.
     Rule quotes live in `data/curated/edwards_rules.json` and are checked
     with `python src/profiling/check_edwards_rules.py`.
+  - Public water service areas are system-reported by TWDB. Refresh the
+    boundary data without rebuilding the groundwater database:
+    `python src/ingestion/fetch_water_service_areas.py`, then
+    `python src/visualization/build_water_context.py --service-areas-only`.
+    A mapped service area does not confirm a line, connection or fee quote.
   - Live lookups in `src/matching/land_context.py`: TxDOT roads and city
     limits, PUC electric service areas (HIFLD territories as a fallback),
     USFWS critical habitat, and USFS wildfire hazard.
   - Broadband isn't loaded until you run the FCC import (see
     `src/ingestion/fetch_fcc_broadband.py`; download the Texas files from
     broadbandmap.fcc.gov/data-download; the page may ask for a free FCC
-    account).
+    account). After import, the Land check shows mapped provider names and
+    advertised speeds by census block, with a tract fallback; verify the
+    exact address with the provider.
 - **Feature flags and plans** live in `src/visualization/features.py`. They
   are set with env vars `TPEO_<FLAG>` or a `[features]` table in
   `.streamlit/secrets.toml`. `PAYWALL` is off by default, so everything is

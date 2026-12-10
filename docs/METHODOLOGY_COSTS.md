@@ -56,6 +56,13 @@ find the best building spot:
 If no such area exists, we say so, and price steep-site work or fill
 instead.
 
+This is a coarse screen, not a surveyed building envelope. It does not
+subtract recorded pipeline easements, map the exact septic field or well
+setbacks, or establish legal access. USDA septic ratings are tract-level
+indications; a licensed site evaluator must test the actual proposed house
+and drain-field area. Confirm the selected area, boundaries and easements
+with a surveyor, and confirm flood requirements with the county.
+
 ## Water
 
 - **Utility area:** if a public water system's service area covers the
@@ -71,6 +78,38 @@ instead.
     electrical hookup and the line to the house.
   - **Thin data:** with too few nearby reports, we use statewide well depths
     and mark it Low.
+
+  The Land check compares the private-well water component with the public
+  connection path when a system-reported service area is mapped. A service
+  area does not prove a nearby main, capacity or approval. The displayed
+  utility connection range is a low-confidence statewide placeholder, not a
+  current utility quote; ask the provider about fees, capacity and any line
+  extension. Nearby well reports and the well cost range likewise do not
+  guarantee yield or water quality at the proposed site.
+
+### Utility connection fee research
+
+The statewide utility-connection range is a temporary planning range, not a
+quote. To build better evidence, a local fee collector fetches only the HTTPS
+sources listed in the curated registry. It preserves each downloaded
+document and its SHA-256 hash, then extracts fee-like amounts with their page
+and text context into a candidate table.
+
+These are **candidates for human review**, not confirmed fees. The initial
+source is a PUCT FAQ with general water-supply-corporation membership-fee
+guidance, not a current tap-fee quote. Its published Last-Modified date is
+2014, so it is only a parser/reference check. Add utilities' publicly
+accessible tariff documents or PUCT filings to the registry as they are
+identified. Check the effective date, meter size, whether the charge is
+refundable or recurring, and whether it covers only a tap or also a main
+extension. Exclude monthly usage charges from the one-time connection
+estimate.
+
+The collector never edits the live cost assumptions or changes app
+estimates. Review verified observations against the current range and update
+the assumptions manually, with the source and scope recorded. A tariff's
+listed fees alone do not price a line extension; that requires site-specific
+utility information and remains unpriced unless a source supports it.
 
 ## Septic {#septic}
 

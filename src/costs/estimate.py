@@ -247,20 +247,24 @@ def access_length_ft(inputs, cfg):
            if inputs.homesite_found is False else
            "slope data unavailable to find a building spot")
     if inputs.fronts_road:
-        return (min(minimum, side), max(min(minimum, side), side), "Low",
-                f"{why}; tract fronts a road, up to {side:,.0f} ft to the "
-                "far side")
-    nearest = inputs.nearest_road_ft
-    if nearest is None:
+        # No measured building spot: use the generic range, not the far
+        # side of the tract, which can price a driveway at many times its
+        # real length.
         low, high = _rng(d["unknown_length_ft"])
-        return low, high, "Low", "no road found within the search distance"
-    return (nearest + minimum, nearest + side, "Low",
-            f"{why}; no frontage, nearest road about {nearest:,.0f} ft away")
+        return (low, high, "Low",
+                f"{why}; tract fronts a road, so a generic length is used")
+    # No mapped frontage. The TxDOT map leaves out private, ranch and
+    # subdivision roads, so the gap to the nearest mapped road says nothing
+    # reliable about the real driveway: don't price it.
+    return None
 
 
 def driveway_item(inputs, cfg):
     d = cfg["driveway"]
-    low_ft, high_ft, confidence, note = access_length_ft(inputs, cfg)
+    length = access_length_ft(inputs, cfg)
+    if length is None:
+        return None
+    low_ft, high_ft, confidence, note = length
     per = _rng(d["per_ft"])
     return CostItem(
         "driveway", "Driveway", low_ft * per[0], high_ft * per[1],
@@ -272,7 +276,10 @@ def driveway_item(inputs, cfg):
 
 def electric_item(inputs, cfg):
     e = cfg["electric"]
-    low_ft, high_ft, _, note = access_length_ft(inputs, cfg)
+    length = access_length_ft(inputs, cfg)
+    if length is None:
+        return None
+    low_ft, high_ft, _, note = length
     per = _rng(e["line_per_ft"])
     fees = _rng(e["coop_fees"])
     provider = (f"Provider: {nice_name(inputs.electric_providers[0])}. "
@@ -318,7 +325,15 @@ def existing_buildings(inputs, cfg):
 def not_priced(inputs):
     """Costs that may apply but can't be priced from public records, as
     sentences for the cost box."""
-    return ["Power line extension: " + LINE_EXTENSION_NOTE]
+    notes = ["Power line extension: " + LINE_EXTENSION_NOTE]
+    if access_length_ft(inputs, load_config()) is None:
+        notes.insert(0, (
+            "Driveway and electric line: no mapped road touches the tract "
+            "and no building spot was measured. Private, ranch and "
+            "subdivision roads aren't on the state road map, so the "
+            "distance can't be priced. Ask the seller how you'd get in, "
+            "then get a driveway and power quote."))
+    return notes
 
 
 # ---------------------------------------------------------

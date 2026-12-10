@@ -60,7 +60,7 @@ water:
     unit: usd
     kind: price
     source_url: "https://ftp.puc.texas.gov/public/puct-info/consumer/facts/factsheets/waterfacts/WaterSupplyFAQ.pdf"
-    based_on: "Tap fee when a main is at the lot (e.g. Men WSC 3/4-inch tap $900) up to line-extension and impact fees set in each utility's tariff"
+    based_on: "Temporary statewide planning range pending a utility-by-utility tariff sample; fees vary by utility, meter size and site-specific main extension"
 
 septic:
   conventional:

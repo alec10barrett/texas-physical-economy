@@ -24,6 +24,7 @@ Run:
   python src/visualization/build_water_context.py
   python src/visualization/build_water_context.py --growth-only   # fast rerun
   python src/visualization/build_water_context.py --wells-only    # GWDB well list
+  python src/visualization/build_water_context.py --service-areas-only
 """
 
 import json
@@ -55,7 +56,8 @@ KEEP_FIELDS = {
     "major_aquifers": ["AquiferName"],
     "minor_aquifers": ["AquiferName"],
     "water_ccn": ["CCN_NO", "UTILITY", "STATUS"],
-    "pws_service_areas": ["pwsName", "PWSId"],
+    "pws_service_areas": ["pwsName", "PWSId", "STATUS", "surveyYear",
+                          "Source"],
 }
 
 # Constituents: parameter codes -> (name, unit, multiplier to that unit).
@@ -116,7 +118,7 @@ def simplify_geojson(path, out_path, keep_fields, decimals=3):
         {"type": "FeatureCollection", "features": features},
         separators=(",", ":"),
     ))
-    return len(features)
+    return len(features), len(data.get("features", []))
 
 
 def read_gwdb(prefix, usecols):
@@ -191,8 +193,31 @@ def build_gwdb_wells():
     return main_wells
 
 
+def build_service_areas():
+    """Build just the public-water boundaries without the GWDB pipeline."""
+    source = LAYERS["pws_service_areas"]
+    if not source.exists():
+        raise FileNotFoundError(
+            f"Public water service areas not found: {source}. "
+            "Run src/ingestion/fetch_water_service_areas.py first."
+        )
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "boundaries").mkdir(exist_ok=True)
+    count, source_count = simplify_geojson(
+        source, OUT / "boundaries/pws_service_areas.geojson",
+        KEEP_FIELDS["pws_service_areas"], decimals=4)
+    omitted = source_count - count
+    print(f"Built {count:,} of {source_count:,} public water service areas.")
+    if omitted:
+        print(f"Omitted {omitted:,} source records without a usable "
+              "polygon boundary.")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
+    if "--service-areas-only" in sys.argv:
+        build_service_areas()
+        return
     if "--wells-only" in sys.argv:
         build_gwdb_wells()
         print(json.dumps(stats, indent=2))

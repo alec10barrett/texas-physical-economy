@@ -6,10 +6,13 @@ Every answer is built from the same facts the detail tabs show
 the summary and the details can't disagree.
 """
 
+import csv
 import html
 import json
 import re
+from dataclasses import replace
 from datetime import date
+from io import StringIO
 from pathlib import Path
 
 import streamlit as st
@@ -33,7 +36,7 @@ import site_report
 import water_context
 from common import sync_url
 from verdict import (TOPIC, display_status, opportunities, rating,
-                     risk_text, top_risks)
+                     risk_text, top_risks, uncertainty_items)
 from costs import estimate_homesite_costs, inputs_from_results
 from costs.estimate import format_money, slope_class
 from matching.soils import plain_reason
@@ -126,8 +129,11 @@ def _septic_agent(R):
 
 def water_source_answer(facts, R):
     q = "Can I get water?"
-    systems = ((facts.get("regulation") or {}).get("systems")
+    regulation = facts.get("regulation") or {}
+    systems = (regulation.get("systems")
                or (R["utility"] or {}).get("inside") or [])
+    service_layers = regulation.get("service_area_layers") or {}
+    service_areas_loaded = any(service_layers.values())
     enough = facts["reports"] >= 10 and facts["level_ft"] is not None
     well_text = None
     if enough:
@@ -150,14 +156,13 @@ def water_source_answer(facts, R):
     cost_text = (f"A new home well typically costs {_money(cost[0])}–"
                  f"{_money(cost[1])} here, including the pump."
                  if cost else None)
-    dry_text, dry_high = None, False
+    dry_text = None
     supply_n = facts.get("supply_reports") or 0
     dry_k = facts.get("dry_holes")
     if facts["dry_rate"] is not None and facts["state_dry_rate"] \
             and dry_k is not None:
         counted = water_rules.dry_hole_text(dry_k, supply_n)
         if facts["dry_rate"] / facts["state_dry_rate"] >= 1.5:
-            dry_high = True
             dry_text = (f"Dry holes are more common than usual: {counted} "
                         f"nearby wells were abandoned right after drilling "
                         f"(Texas: {facts['state_dry_rate']:.0%}).")
@@ -174,34 +179,64 @@ def water_source_answer(facts, R):
                         "compare with confidence.")
 
     if systems:
+        pws_matches = [area for area in regulation.get(
+            "pws_service_areas", []) if area.get("name") == systems[0]]
+        boundary_notes = ([
+            "TWDB public-water service boundaries are system-reported and "
+            "may not show every current water line."
+        ] if pws_matches else [])
         a = _answer(
-            q, "good",
-            f"Probably — {utility_name(systems[0])} serves this area.",
+            q, "check",
+            f"{utility_name(systems[0])} is mapped as serving this area.",
             ["Being inside a utility's service area doesn't guarantee a "
              "connection: ask the utility whether there's a line nearby, "
              "what the tap and impact fees are, and how long it takes.",
+             *boundary_notes,
+             *[
+                 (f"TWDB boundary status: {area['status']}."
+                  if area.get("status") else "")
+                 + (f" Last reported survey: {area['survey_year']}."
+                    if area.get("survey_year") else "")
+                 + (f" Boundary source: {area['source']}."
+                    if area.get("source") else "")
+                 for area in pws_matches
+             ],
              ("If you'd rather drill: " + well_text[0].lower() + well_text[1:])
              if well_text else None, cost_text], tab="Water")
-        a["opportunity"] = (f"Public water: {utility_name(systems[0])} "
-                            "serves this area, so you may not need a well")
+        a["opportunity"] = (
+            f"Public water: {utility_name(systems[0])} is mapped as serving "
+            "this area, so you may not need a well")
         return a
+    if not service_areas_loaded:
+        return _answer(
+            q, "unknown",
+            "Public water service coverage wasn't available to check.",
+            ["No public water boundary data is loaded for this location. "
+             "Ask the county or nearby utilities whether a connection is "
+             "possible before assuming a private well is required.",
+             ("Nearby wells: " + well_text) if well_text else None,
+             cost_text], tab="Water")
     if not enough:
         return _answer(
             q, "unknown",
-            "No public water here, and too few nearby wells to judge a "
-            "private well.",
-            ["Ask two local well drillers what they find in this area before "
+            "No public water service area is mapped here, and too few "
+            "nearby wells to judge a private well.",
+            ["A missing mapped service area does not prove that no utility "
+             "can serve the tract. Confirm with nearby providers. Ask two "
+             "local well drillers what they find in this area before "
              "you buy. Widening the well search in the sidebar may help.",
              cost_text], tab="Water")
-    status = "check" if (low_yield or small or dry_high) else "good"
+    status = "check"
     headline = ("With a private well, but nearby wells produce little water."
                 if low_yield else
                 "Probably with a private well, but nearby data is limited."
                 if small else
-                "With a private well — no public water system serves this "
-                "spot.")
+                "A private well may work; no public water service area is "
+                "mapped here.")
     a = _answer(q, status, headline,
-                [well_text, low_yield, small, dry_text, cost_text],
+                ["A missing mapped service area does not prove that no "
+                 "utility can serve the tract; confirm locally.",
+                 well_text, low_yield, small, dry_text, cost_text],
                 tab="Water")
     if low_yield:
         a["risk_text"] = ("Low well yield: nearby wells typically produce "
@@ -415,7 +450,12 @@ def land_risks_answer(R):
     else:
         sfha, way = flood.get("sfha_share", 0), flood.get("floodway_share", 0)
         if sfha > 0:
-            bump("problem" if sfha >= 0.25 or way > 0 else "check",
+            # Judge floodplain by whether a building site is affected: a
+            # flood-free pad exists (homesite found) -> something to check,
+            # not a deal-killer. Floodway alone on a small share isn't one.
+            site_ok = (R.get("homesite") or {}).get("found") is True
+            serious = (sfha >= 0.25 or (way >= 0.05)) and not site_ok
+            bump("problem" if serious else "check",
                  f"{sfha:.0%} of the tract in the 100-year floodplain"
                  + (" (some floodway)" if way > 0 else ""))
             lead.append(
@@ -423,7 +463,10 @@ def land_risks_answer(R):
                 + (f", including {way:.0%} in the floodway, where building "
                    "is generally off-limits" if way > 0 else "")
                 + ". Building there needs a floodplain permit and raised "
-                  "floors, and lenders require flood insurance.")
+                  "floors, and lenders require flood insurance."
+                + (" A flat, flood-free area big enough for a house pad "
+                   "exists on the tract, so this mainly limits where you "
+                   "can build." if site_ok else ""))
         else:
             lines.append("None of the tract is in FEMA's 100-year "
                          "floodplain.")
@@ -714,8 +757,18 @@ def lots_answer(R, checks=None):
                     "work on public water.")
         status = "check"
     else:
-        headline = "Too small for a homesite with its own well and septic."
-        status = "problem"
+        # "Problem" needs hard evidence that nothing can be built: no
+        # buildable ground left after flood, slopes and pipelines. A small
+        # existing lot of record only matters if you plan to divide it.
+        if R["parcel_acres"] and R["buildable"] >= 0.05 or \
+                (R["utility"] or {}).get("inside"):
+            headline = ("Too small to divide with its own well and septic; "
+                        "fine if you're keeping it as one lot.")
+            status = "check"
+        else:
+            headline = ("Too small for a homesite with its own well and "
+                        "septic.")
+            status = "problem" if R["buildable"] < 0.05 else "check"
     a = _answer(q, status, headline, lines, tab="Lots & water systems")
     a["acres_input"] = not R["parcel_acres"]
     skipped = [name for name, key in (("flood zones", "flood"),
@@ -885,7 +938,7 @@ FAILED_TODOS = {
 }
 
 
-def checklist(facts, R, N, checks=None):
+def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
     """(task, why, who) items, most important first."""
     items = []
     regulation = facts.get("regulation") or {}
@@ -958,7 +1011,7 @@ def checklist(facts, R, N, checks=None):
             "flood insurance will be needed.",
             f"{R['county'] + ' County' if R['county'] else 'County'} "
             "floodplain administrator"))
-    if R["lots_ready"] and R["private"]["max_lots"] >= 2:
+    if plan == "split" and R["lots_ready"] and R["private"]["max_lots"] >= 2:
         items.append((
             "If you plan to split it, ask the county about platting",
             "Subdivisions usually need a plat, and Texas counties can require "
@@ -1643,6 +1696,231 @@ def render_verdict(v, facts, R, answers):
         + "</div>", unsafe_allow_html=True)
 
 
+def render_uncertainty(answers, plan):
+    items = uncertainty_items(answers, plans.risk_order(plan))
+    if not items:
+        return
+    with st.container(border=True):
+        st.markdown("#### What is still uncertain")
+        st.caption("A missing map, sparse records, or a failed lookup is not "
+                   "evidence that the tract is clear.")
+        for answer in items[:4]:
+            topic = TOPIC.get(answer["question"], answer["question"])
+            st.markdown(f"- **{topic}:** {answer['headline']}")
+            if answer.get("details"):
+                st.caption(answer["details"][0])
+        if len(items) > 4:
+            st.caption(f"{len(items) - 4} more checks need follow-up below.")
+
+
+def render_next_steps(items):
+    if not items:
+        return
+    with st.container(border=True):
+        st.markdown("#### First steps before you commit")
+        st.caption("Resolve the biggest practical unknowns before paying for "
+                   "more detailed studies or making an offer.")
+        for index, (task, why, who) in enumerate(items[:3], start=1):
+            st.markdown(f"**{index}. {task}**")
+            st.caption(f"{why} Contact: {who}.")
+
+
+def homesite_screen(R, checks):
+    """Describe the GIS building-spot screen without implying site approval."""
+    homesite_config = load_config()["homesite"]
+    max_slope = homesite_config["max_slope_pct"]["value"]
+    pad_acres = homesite_config["pad_acres"]["value"]
+    parcel = R.get("parcel") or {}
+    homesite = R.get("homesite")
+    if R.get("parcel_error") or not parcel.get("rings"):
+        return {
+            "status": "unknown",
+            "headline": "A house-site area could not be screened.",
+            "details": ["A mapped tract outline and elevation data are needed "
+                        "to locate a candidate area."],
+        }
+    if R.get("terrain_error") or not R.get("terrain") or homesite is None:
+        return {
+            "status": "unknown",
+            "headline": "A house-site area could not be screened.",
+            "details": ["Slope data is missing, so no candidate area can be "
+                        "identified."],
+        }
+
+    flood = R.get("flood") or {}
+    flood_screened = not flood.get("error") and flood.get("mapped") is True
+    constraints = R.get("constraints") or {}
+    soils = R.get("soils") or {}
+    road = checks.get("road") or {}
+    details = []
+    if homesite.get("found"):
+        details.append(
+            f"The largest connected area under {max_slope:g}% slope is about "
+            f"{homesite['area_acres']:,.1f} acres"
+            + (", outside the mapped FEMA floodplain."
+               if flood_screened else
+               "; flood exposure is not fully screened."))
+        if homesite.get("road_distance_ft") is not None:
+            details.append(
+                f"The selected point is about "
+                f"{homesite['road_distance_ft']:,.0f} ft from "
+                f"{homesite.get('road_name') or 'a mapped road'} in a "
+                "straight line; this does not establish legal access.")
+        if flood_screened:
+            headline = "A mapped candidate area was identified—not a build approval."
+            status = "candidate"
+        else:
+            headline = "A slope-suitable area was found, but flood screening is incomplete."
+            status = "partial"
+    else:
+        details.append(
+            f"No connected area of at least {pad_acres:g} acre under "
+            f"{max_slope:g}% slope "
+            "and outside mapped floodplain was identified."
+            if flood_screened else
+            f"No connected {pad_acres:g}-acre area under {max_slope:g}% "
+            "slope was identified; flood exposure is also not fully screened.")
+        headline = ("No candidate met this screening rule; this does not "
+                    "prove the tract is unbuildable.")
+        status = "not_found" if flood_screened else "partial"
+
+    if constraints.get("error") or not constraints:
+        details.append("Pipeline data could not be checked; recorded "
+                       "easements are not subtracted from this area.")
+    elif constraints.get("crossing"):
+        details.append("Mapped pipelines cross the tract. Their recorded "
+                       "easements are not subtracted from this area.")
+    else:
+        details.append("Pipeline easement widths and other recorded "
+                       "encumbrances still need title/survey confirmation.")
+    if soils:
+        details.append("USDA septic ratings describe tract-level soil map "
+                       "units, not this exact spot; a licensed site evaluator "
+                       "must test the proposed house and drain-field area.")
+    elif R.get("soils_error"):
+        details.append("Septic soils could not be checked; arrange an "
+                       "on-site evaluation.")
+    else:
+        details.append("No mapped septic soil rating is available; arrange "
+                       "an on-site evaluation.")
+    if road.get("error") or not road:
+        details.append("Road access could not be checked; confirm recorded "
+                       "legal access in the title work.")
+    elif not road.get("fronts_road"):
+        details.append("The tract does not touch a mapped public road; verify "
+                       "a recorded access easement.")
+    return {"status": status, "headline": headline, "details": details}
+
+
+def water_path_options(facts, R, checks, base_cost):
+    """Water-specific planning estimates and service-area evidence."""
+    inputs = inputs_from_results(facts, R, checks)
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or (R.get("utility") or {}).get("inside") or [])
+    system = systems[0] if systems else None
+    regulation = facts.get("regulation") or {}
+    layers = regulation.get("service_area_layers") or {}
+    service_area_checked = bool(layers) and all(
+        layers.get(name) is True
+        for name in ("twdb_public_water", "puc_water_ccn"))
+    base_items = {item.key: item for item in base_cost.get("items", [])}
+
+    if system:
+        public_item = base_items.get("water")
+        well_result = estimate_homesite_costs(
+            replace(inputs, water_utility=None),
+            rates=site_report.current_rates())
+        well_item = next((item for item in well_result["items"]
+                          if item.key == "water"), None)
+        public_status = "mapped"
+    else:
+        public_item = None
+        well_item = base_items.get("water")
+        public_status = ("not_mapped" if service_area_checked else
+                         "not_checked")
+
+    return {
+        "system": system, "service_area_checked": service_area_checked,
+        "public_status": public_status, "public_cost": public_item,
+        "well_cost": well_item,
+        "well_reports": inputs.well_reports,
+    }
+
+
+def render_homesite_screen(R, checks):
+    screen = homesite_screen(R, checks)
+    with st.container(border=True):
+        st.markdown("#### One-home house-site screen")
+        if screen["status"] in ("unknown", "partial", "not_found"):
+            st.warning(screen["headline"])
+        else:
+            st.info(screen["headline"])
+        for detail in screen["details"]:
+            st.markdown(f"- {detail}")
+        st.caption(
+            "This is a coarse GIS screen (slope and FEMA mapping), not a "
+            "survey, septic approval, well/septic setback check, flood "
+            "permit, or determination that a home can be built.")
+
+
+def render_water_path_comparison(facts, R, checks, base_cost):
+    paths = water_path_options(facts, R, checks, base_cost)
+    with st.container(border=True):
+        st.markdown("#### Water paths for one home")
+        st.caption("Compare what is currently evidenced, then verify both "
+                   "options with the provider or a licensed well contractor.")
+        public, well = st.columns(2)
+        with public.container(border=True):
+            st.markdown("**Public water**")
+            if paths["system"]:
+                st.markdown(
+                    f"Mapped service area: **{utility_name(paths['system'])}**")
+                st.caption(
+                    "Coverage does not confirm a nearby main, capacity, "
+                    "connection approval, or a service quote.")
+                item = paths["public_cost"]
+                if item:
+                    st.metric("Connection planning range",
+                              f"{_money(item.low)}–{_money(item.high)}")
+                    st.caption(
+                        "Low-confidence statewide placeholder, not a current "
+                        "utility quote. Ask about tap fees, capacity, wait "
+                        "time, and any line extension.")
+            elif paths["service_area_checked"]:
+                st.markdown("No public-water service area is mapped here.")
+                st.caption(
+                    "A utility may still serve by extension or boundary "
+                    "change. Ask nearby systems; no tract-specific fee is "
+                    "estimated.")
+            else:
+                st.markdown("Service-area coverage is not fully checked.")
+                st.caption(
+                    "Ask the county or nearby water systems whether a "
+                    "connection is available; no fee is estimated.")
+        with well.container(border=True):
+            st.markdown("**Private well**")
+            item = paths["well_cost"]
+            if item:
+                st.metric("Water-system planning range",
+                          f"{_money(item.low)}–{_money(item.high)}",
+                          help="Water component only; excludes septic, "
+                               "electric extension and other site costs.")
+                st.caption(
+                    f"{item.confidence}-confidence estimate. {item.based_on}")
+            else:
+                st.markdown("Well cost could not be estimated from available "
+                            "depth data.")
+            if paths["well_reports"]:
+                st.caption(
+                    f"Based on {paths['well_reports']:,} nearby driller "
+                    "reports; they do not prove this site will yield "
+                    "drinkable water.")
+            else:
+                st.caption(
+                    "Planning estimate only; confirm likely yield, depth, "
+                    "water quality, permits, and total installed cost.")
+
+
 def price_key(lat, lon):
     """Session key for the asking price typed for this site."""
     return f"lc_price_{lat:.4f}_{lon:.4f}"
@@ -1831,10 +2109,12 @@ def tract_summary(R, facts, in_title=False):
 
 def render_hero(wells):
     st.markdown(
-        "<div class='lc-hero'><h2>Check a Texas tract before you buy</h2>"
+        "<div class='lc-hero'><h2>Is this rural tract worth pursuing "
+        "for one home?</h2>"
         "</div>", unsafe_allow_html=True)
-    st.markdown("Check water, septic, flood, minerals and homesite "
-                "potential for any Texas tract in 30 seconds.")
+    st.markdown("Screen water, septic, legal access, flood and other "
+                "site constraints before you spend money. This is an early "
+                "check from public records, not a feasibility approval.")
     gw.render_search_box(wells)
 
 
@@ -1883,23 +2163,63 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
 
     v = verdict(answers, facts, R, checks, plan)
     render_verdict(v, facts, R, answers)
+    render_uncertainty(answers, plan)
+    render_next_steps(items)
     render_price(R, v, plan)
     map_col, cost_col = st.columns([1, 1], gap="medium")
     with map_col:
         fzp.render_map(R, height=360)
     with cost_col:
         render_costs(v)
+    render_homesite_screen(R, checks)
+    render_water_path_comparison(facts, R, checks, v["cost"])
     if not R["parcel_acres"]:
         render_acreage_prompt(R)
     render_cards(answers, plan)
 
     st.markdown("#### Before you buy")
-    st.caption("Built from the findings above. Tick them off as you go.")
+    render_checklist(items, lat, lon)
+
+
+def render_checklist(items, lat, lon):
+    """Track and export tract-specific due-diligence progress."""
+    completed = sum(
+        bool(st.session_state.get(todo_key(lat, lon, n, task)))
+        for n, (task, _, _) in enumerate(items, 1))
+    st.caption(f"Built from the findings above · {completed} of "
+               f"{len(items)} steps complete. Progress is kept for this "
+               "tract during this session; download the list to save or "
+               "share it.")
     with st.container(border=True):
         for n, (task, why, who) in enumerate(items, 1):
             st.checkbox(f"**{n}. {task}** — {why}",
-                        key=f"lc_todo_{n}_{task[:20]}")
+                        key=todo_key(lat, lon, n, task))
             st.caption(f"Who: {who}")
+        progress = [
+            bool(st.session_state.get(todo_key(lat, lon, n, task)))
+            for n, (task, _, _) in enumerate(items, 1)]
+        st.download_button(
+            "Download due-diligence checklist",
+            data=checklist_csv(items, progress),
+            file_name=f"land_checklist_{lat:.4f}_{lon:.4f}.csv",
+            mime="text/csv",
+            help="Includes each action, why it matters, who to contact, "
+                 "and its current completion status.")
+
+
+def todo_key(lat, lon, number, task):
+    """Keep checklist completion separate for each tract and action."""
+    return f"lc_todo_{lat:.4f}_{lon:.4f}_{number}_{task[:20]}"
+
+
+def checklist_csv(items, completed):
+    """A portable checklist with current completion status."""
+    output = StringIO(newline="")
+    writer = csv.writer(output)
+    writer.writerow(["Status", "Action", "Why", "Contact"])
+    for (task, why, who), done in zip(items, completed):
+        writer.writerow(["Done" if done else "To do", task, why, who])
+    return output.getvalue()
 
 
 def price_columns(fig):
@@ -2221,7 +2541,7 @@ def evaluate_site(wells, lat, lon, radius=5, year_range=(2001, 2100),
     R["homesite"] = find_homesite(R, checks)
     R["frontage"] = measure_frontage(R, checks)
     return (facts, R, N, all_answers(facts, R, checks),
-            plans.order_checklist(checklist(facts, R, N, checks), plan))
+            plans.order_checklist(checklist(facts, R, N, checks, plan), plan))
 
 
 SKELETON = (CARD_CSS + "<div class='lc-grid'>" + "".join(
@@ -2312,9 +2632,9 @@ def render_start():
     """Fresh visit: nothing is checked until the user picks a place."""
     with st.container(border=True):
         st.markdown(
-            "**Search an address above** (or paste coordinates) to check a "
-            "specific tract. Picking a county gives county-wide figures "
-            "first.")
+            "**Search an address above** (or paste coordinates) to screen a "
+            "specific rural tract for one home. A county search gives "
+            "area-wide context, not a property-specific answer.")
         st.button("Try an example: a 5-acre tract in Burnet County",
                   on_click=_use_example, key="lc_example")
 
@@ -2422,7 +2742,7 @@ def plan_control():
     id."""
     gw._pin_setting("lc_plan", plans.DEFAULT_PLAN, plans.valid)
     st.segmented_control(
-        "What are you planning for this land?", list(plans.PLANS),
+        "What are you planning for these tracts?", list(plans.PLANS),
         format_func=plans.label, key="lc_plan", on_change=_save_plan,
         selection_mode="single",
         help="The facts stay the same. The plan changes which four numbers "
@@ -2452,7 +2772,7 @@ def render(advanced=None):
         sync_url(page=PAGE_NAME, area=county)
         return
 
-    plan = plan_control()
+    plan = plans.DEFAULT_PLAN
     placeholder = st.empty()
     placeholder.markdown(SKELETON, unsafe_allow_html=True)
     try:

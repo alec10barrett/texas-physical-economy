@@ -37,6 +37,61 @@ def test_no_lone_card_in_a_row():
     assert lc.grid_class(4) == "c2" and lc.grid_class(3) == "c3"
 
 
+def test_checklist_progress_is_tract_specific():
+    first = lc.todo_key(30.8, -98.3, 1, "Call about water")
+    other_tract = lc.todo_key(30.9, -98.3, 1, "Call about water")
+    other_action = lc.todo_key(30.8, -98.3, 2, "Call about water")
+    assert first != other_tract
+    assert first != other_action
+
+
+def test_checklist_csv_includes_contacts_and_completion_status():
+    import csv
+    from io import StringIO
+
+    content = lc.checklist_csv([
+        ("Call the water utility", "Confirm fees, wait and line access.",
+         "Utility office"),
+        ("Order a title search", "Check easements, including minerals.",
+         "Title company"),
+    ], [True, False])
+    rows = list(csv.reader(StringIO(content)))
+    assert rows == [
+        ["Status", "Action", "Why", "Contact"],
+        ["Done", "Call the water utility",
+         "Confirm fees, wait and line access.", "Utility office"],
+        ["To do", "Order a title search",
+         "Check easements, including minerals.", "Title company"],
+    ]
+
+
+def _checklist_app():
+    import sys
+    sys.path[:0] = ["src", "src/visualization"]
+    import streamlit as st
+    import land_check as land
+    items = [
+        ("Call the water utility", "Confirm fees and wait.", "Utility office"),
+        ("Order a title search", "Check easements.", "Title company"),
+    ]
+    land.render_checklist(items, 30.8, -98.3)
+
+
+def test_checklist_progress_updates_and_download_is_rendered():
+    from streamlit.testing.v1 import AppTest
+
+    at = AppTest.from_function(_checklist_app, default_timeout=30).run()
+    assert not at.exception, [e.value for e in at.exception]
+    assert any("0 of 2 steps complete" in caption.value
+               for caption in at.caption)
+    at.checkbox(key=lc.todo_key(
+        30.8, -98.3, 1, "Call the water utility")).check().run()
+    assert any("1 of 2 steps complete" in caption.value
+               for caption in at.caption)
+    assert [button.label for button in at.get("download_button")] == [
+        "Download due-diligence checklist"]
+
+
 def _tract_R():
     return {"parcel": {"parcel_id": "49628", "owner_type": "Individual",
                        "appraisal_district": "BURNET APPRAISAL DISTRICT"},

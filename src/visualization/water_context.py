@@ -711,19 +711,33 @@ def new_well_note(shift, trend=None):
 
 def regulation_facts(lat, lon):
     layers = load_boundaries()
-    systems = geo.locate(layers.get("pws_service_areas", []), lon, lat)
-    utilities = geo.locate(layers["water_ccn"], lon, lat)
+    pws_available = "pws_service_areas" in layers
+    ccn_available = "water_ccn" in layers
+    pws_areas = geo.locate(layers.get("pws_service_areas", []), lon, lat)
+    utilities = geo.locate(layers.get("water_ccn", []), lon, lat)
     return {
         "gcds": [p.get("DistrictName")
-                 for p in geo.locate(layers["gcd"], lon, lat)],
+                 for p in geo.locate(layers.get("gcd", []), lon, lat)],
         "majors": sorted({p["AquiferName"] for p in
-                          geo.locate(layers["major_aquifers"], lon, lat)}),
+                          geo.locate(layers.get("major_aquifers", []),
+                                     lon, lat)}),
         "minors": sorted({p["AquiferName"] for p in
-                          geo.locate(layers["minor_aquifers"], lon, lat)}),
-        "systems": sorted({s.get("pwsName") for s in systems
+                          geo.locate(layers.get("minor_aquifers", []),
+                                     lon, lat)}),
+        "systems": sorted({s.get("pwsName") for s in pws_areas
                            if s.get("pwsName")}
                           | {u.get("UTILITY") for u in utilities
                              if u.get("UTILITY")}),
+        "pws_service_areas": [
+            {"name": p.get("pwsName"), "id": p.get("PWSId"),
+             "status": p.get("STATUS"), "survey_year": p.get("surveyYear"),
+             "source": p.get("Source")}
+            for p in pws_areas if p.get("pwsName")
+        ],
+        "service_area_layers": {
+            "twdb_public_water": pws_available,
+            "puc_water_ccn": ccn_available,
+        },
     }
 
 
@@ -1323,4 +1337,3 @@ def render_frac_water(grid, latest_year, first_year=2014):
         "self-reported by operators. Supply wells: TWDB driller reports. "
         "Complete years only."
     )
-

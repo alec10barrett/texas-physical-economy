@@ -2,6 +2,7 @@
 real limit applies."""
 
 import land_check
+import plan as plans
 import verdict
 
 A = land_check._answer
@@ -67,6 +68,51 @@ def test_public_water_is_an_opportunity():
     card = land_check.water_source_answer(facts, {"utility": {}})
     assert "City of Seguin" in card["opportunity"]
     assert verdict.opportunities([card]) == [card["opportunity"]]
+    assert card["status"] == "check"
+    assert "mapped as serving" in card["headline"]
+
+
+def test_missing_water_service_area_data_is_not_treated_as_no_public_water():
+    facts = {"regulation": {"service_area_layers": {
+        "twdb_public_water": False, "puc_water_ccn": False}},
+        "reports": 50, "level_ft": 40.0, "depth_ft": 120.0,
+        "yield_gpm": 20.0, "depth_range": None, "dry_rate": None,
+        "state_dry_rate": 0.02}
+    card = land_check.water_source_answer(facts, {"utility": {}})
+    assert card["status"] == "unknown"
+    assert "wasn't available to check" in card["headline"]
+    assert "No public water here" not in card["headline"]
+
+
+def test_absent_water_boundary_is_a_follow_up_not_a_clear():
+    facts = {"regulation": {"systems": [], "service_area_layers": {
+        "twdb_public_water": True, "puc_water_ccn": True}},
+        "reports": 50, "level_ft": 40.0, "depth_ft": 120.0,
+        "yield_gpm": 20.0, "depth_range": None, "dry_rate": None,
+        "state_dry_rate": 0.02}
+    card = land_check.water_source_answer(facts, {"utility": {}})
+    assert card["status"] == "check"
+    assert "service area is mapped here" in card["headline"]
+    assert "does not prove that no utility can serve" in card["details"][0]
+
+
+def test_water_boundary_status_and_vintage_are_exposed():
+    facts = {"regulation": {
+        "systems": ["CITY OF SEGUIN"],
+        "service_area_layers": {"twdb_public_water": True,
+                                "puc_water_ccn": True},
+        "pws_service_areas": [{"name": "CITY OF SEGUIN",
+                               "status": "Not Started",
+                               "survey_year": 2026,
+                               "source": "System"}]},
+        "reports": 50, "level_ft": 40.0, "depth_ft": 120.0,
+        "yield_gpm": 20.0, "depth_range": None, "dry_rate": None,
+        "state_dry_rate": 0.02}
+    card = land_check.water_source_answer(facts, {"utility": {}})
+    details = " ".join(card["details"])
+    assert "system-reported" in details
+    assert "TWDB boundary status: Not Started" in " ".join(card["details"])
+    assert "Last reported survey: 2026" in " ".join(card["details"])
 
 
 def test_rating_pluralizes():
@@ -84,13 +130,46 @@ def test_single_lot_unknown_rules_wording():
 def test_failed_checks_qualify_the_verdict():
     answers = [A("q", "check", "h"), A("r", "unknown", "Partly checked.")]
     rated, _ = verdict.rating(answers, failed=1)
-    assert rated[1].startswith("No deal-killers found in the checks that "
-                               "completed")
+    assert rated[1].startswith("No deal-killers found in the checks that ran")
+    assert "1 check lacks enough data" in rated[1]
     assert "1 check couldn't run" in rated[1]
     rated, _ = verdict.rating([A("q", "good", "h")], failed=2)
     assert rated[0] == "unknown"
     rated, _ = verdict.rating([A("q", "good", "h")])
     assert rated == ("good", "No red flags found in public records.")
+
+
+def test_unknown_checks_prevent_an_all_clear():
+    rated, counts = verdict.rating([
+        A("Is there road access?", "good", "Touches a mapped road."),
+        A("Can I get water?", "unknown", "Not enough nearby well data."),
+    ])
+    assert rated == (
+        "unknown",
+        "Not enough information to judge this tract for one home. "
+        "1 check lacks enough data.")
+    assert counts["unknown"] == 1
+
+
+def test_known_risk_verdict_also_discloses_unknown_checks():
+    rated, _ = verdict.rating([
+        A("Is there road access?", "problem", "No mapped access."),
+        A("Can I get water?", "unknown", "Not enough nearby well data."),
+    ])
+    assert rated[0] == "problem"
+    assert "1 check lacks enough data" in rated[1]
+
+
+def test_uncertainty_items_follow_plan_priority_and_include_partial_failures():
+    answers = [
+        A("Can I get water?", "unknown", "Sparse data."),
+        {**A("Power and internet?", "check", "Provider found."),
+         "failed": True},
+        A("Is there road access?", "unknown", "Road lookup absent."),
+    ]
+    ordered = verdict.uncertainty_items(answers, plans.risk_order("build"))
+    assert [a["question"] for a in ordered] == [
+        "Is there road access?", "Can I get water?", "Power and internet?"]
 
 
 def test_estimate_status_is_neutral_everywhere():

@@ -4,7 +4,7 @@ Pure functions over answer cards (dicts with question, status, headline,
 and optional "risk_text" / "opportunity"). No Streamlit.
 """
 
-from wording import plural
+from wording import plural, word
 
 # Most important first, for ordering risks of the same severity.
 RISK_ORDER = ["Is there road access?", "Can I get water?",
@@ -62,6 +62,14 @@ def top_risks(answers, n=3, order=None):
     return flagged[:n]
 
 
+def uncertainty_items(answers, order=None):
+    """Checks that are missing data or failed, ranked for the chosen plan."""
+    rank = {q: i for i, q in enumerate(order or RISK_ORDER)}
+    items = [a for a in answers
+             if a["status"] == "unknown" or a.get("failed")]
+    return sorted(items, key=lambda a: rank.get(a["question"], 99))
+
+
 def opportunities(answers, wanted=None):
     """Upside worth knowing (lot potential, public water), as text. wanted:
     a function that says whether a card's upside belongs (the plan's)."""
@@ -71,25 +79,33 @@ def opportunities(answers, wanted=None):
 
 def rating(answers, failed=0):
     """Overall verdict. failed = number of lookups that didn't complete
-    (service errors); the verdict then says it covers only what ran, so a
-    failed flood or road check can't read as "no deal-killers"."""
+    (service errors). Unknown cards are missing evidence, not an all-clear."""
     counts = {k: sum(a["status"] == k for a in answers)
               for k in ("good", "check", "problem", "unknown", "info")}
-    # A card that says its lookup failed counts even if the caller's count
-    # missed it: "good" is impossible while any dependency failed.
     failed = max(failed, sum(bool(a.get("failed")) for a in answers))
-    caveat = (f" ({plural(failed, 'check')} couldn't run — reload to retry)"
-              if failed else "")
+    unknown = sum(a["status"] == "unknown" and not a.get("failed")
+                  for a in answers)
+    caveats = []
+    if unknown:
+        caveats.append(f"{plural(unknown, 'check')} "
+                       f"{word(unknown, 'lacks', 'lack')} enough data")
+    if failed:
+        caveats.append(f"{plural(failed, 'check')} couldn't run — reload to retry")
+    caveat = (" " + "; ".join(caveats) + ".") if caveats else ""
     if counts["problem"]:
         return ("problem", f"{plural(counts['problem'], 'possible deal-killer')}"
                 " — look closely before you buy." + caveat), counts
     if counts["check"]:
         n = counts["check"]
         items = (f"{n} item{'s' * (n != 1)} to look into")
-        text = (f"No deal-killers found in the checks that completed, but "
-                f"{items}." if failed else
-                f"No deal-killers found, but {items}.")
-        return ("check", text + caveat), counts
+        if unknown or failed:
+            text = (f"No deal-killers found in the checks that ran, but "
+                    f"{items}.")
+            return ("check", text + caveat), counts
+        return ("check", f"No deal-killers found, but {items}."), counts
+    if unknown:
+        return ("unknown", "Not enough information to judge this tract for "
+                "one home." + caveat), counts
     if failed:
         return ("unknown", "Not a clear all-clear: no red flags in the "
                 "checks that completed." + caveat), counts

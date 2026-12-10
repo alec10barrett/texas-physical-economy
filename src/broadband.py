@@ -51,7 +51,8 @@ def summarize(rows):
         for key in (block, block[:11]):            # block, tract
             a = acc.setdefault(key, _empty())
             a["locations"].add(loc)
-            a["providers"].add(row.get("brand_name"))
+            if row.get("brand_name"):
+                a["providers"].add(row["brand_name"])
             if down >= SERVED[0] and up >= SERVED[1]:
                 a["served"].add(loc)
             if down >= UNDERSERVED[0] and up >= UNDERSERVED[1]:
@@ -70,6 +71,7 @@ def summarize(rows):
                "underserved_share": len(a["underserved"]) / n,
                "fiber_share": len(a["fiber"]) / n,
                "providers": len(a["providers"]),
+               "provider_names": sorted(a["providers"]),
                "best_wired_down": a["best_wired"][0],
                "best_wired_up": a["best_wired"][1],
                "best_fw_down": a["best_fw"][0],
@@ -85,9 +87,11 @@ def describe(block_summary, tract_summary, as_of):
                       "mapped in the block itself)") if tract_summary
                 else (None, None))
     if not s:
-        return ("check", "Internet: no wired or fixed-wireless service is "
-                         "mapped near here (FCC map, as of "
-                         f"{as_of}); satellite is likely the only option.")
+        return ("unknown", "The FCC summary has no wired or fixed-wireless "
+                           "provider for this block or tract. This may mean "
+                           "there are no mapped broadband locations here; "
+                           "check the exact address before assuming no "
+                           f"service (FCC map, as of {as_of}).")
     parts = []
     if s["best_wired_down"]:
         parts.append(f"wired up to {s['best_wired_down']:,.0f}/"
@@ -98,8 +102,14 @@ def describe(block_summary, tract_summary, as_of):
                      f"{s['best_fw_up']:,.0f} Mbps")
     served = s["served_share"]
     status = "good" if served >= 0.5 else "check"
+    names = s.get("provider_names") or []
+    provider_list = ", ".join(names[:3])
+    if len(names) > 3:
+        provider_list += f" and {len(names) - 3} more"
+    provider_detail = f"; providers: {provider_list}" if provider_list else ""
     return (status,
             f"Internet in {where}: {' and '.join(parts) or 'limited'}; "
             f"{served:.0%} of mapped homes can get 100/20 Mbps "
-            f"({s['providers']} providers; FCC map, as of {as_of}). "
+            f"({s['providers']} providers{provider_detail}; FCC map, "
+            f"as of {as_of}). "
             "Check the exact address at broadbandmap.fcc.gov.")

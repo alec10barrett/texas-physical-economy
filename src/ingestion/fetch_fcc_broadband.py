@@ -64,8 +64,9 @@ RAW = ROOT / "data/raw/external/fcc_bdc"
 OUT = ROOT / "data/processed/broadband"
 TEXAS_FIPS = "48"
 SUMMARY_FIELDS = ["geoid", "locations", "served_share", "underserved_share",
-                  "fiber_share", "providers", "best_wired_down",
-                  "best_wired_up", "best_fw_down", "best_fw_up"]
+                  "fiber_share", "providers", "provider_names",
+                  "best_wired_down", "best_wired_up", "best_fw_down",
+                  "best_fw_up"]
 
 
 def _headers():
@@ -132,7 +133,9 @@ def write_outputs(blocks, tracts, as_of, sources):
             writer.writeheader()
             for geoid, s in table.items():
                 writer.writerow({"geoid": geoid, **{
-                    k: (round(v, 4) if isinstance(v, float) else v)
+                    k: (json.dumps(v, ensure_ascii=False)
+                        if k == "provider_names" else
+                        round(v, 4) if isinstance(v, float) else v)
                     for k, v in s.items()}})
     (OUT / "manifest.json").write_text(json.dumps({
         "source": "FCC National Broadband Map, Broadband Data Collection "
