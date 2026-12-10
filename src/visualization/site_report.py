@@ -282,8 +282,11 @@ def quality_finding(facts):
         flagged = often + some
         names = and_list([r["name"] for r in flagged])
         if often:
-            status, headline = "problem" if often[0]["above"] / often[0]["n"] \
-                >= 0.5 else "check", f"Plan on treatment for {names}."
+            # Treatable water (the card says a home system costs a few
+            # thousand dollars): a cost to plan for, never a "possible
+            # deal-killer".
+            status = "check"
+            headline = f"Plan on treatment for {names}."
             detail_end = ("Treatment systems for a home typically cost a "
                           "few thousand dollars plus upkeep.")
             todo_detail = "Nearby wells often exceed the limit. "
