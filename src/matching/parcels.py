@@ -6,6 +6,7 @@ project rule against republishing personal details.
 """
 
 import math
+import os
 import time
 import re
 
@@ -183,7 +184,9 @@ def _contains(rings, lon, lat):
 # answers in a row from a service that passes the check means there really
 # is no parcel (a lake, a road); a degraded service passing 3 checks by luck
 # is rare enough (about 3% at a 68% empty rate) to accept.
-EMPTY_RETRIES = 2
+# More patience for batch work against a degraded service (the accuracy
+# audit sets TPEO_PARCEL_EMPTY_RETRIES=8); the default suits a live request.
+EMPTY_RETRIES = int(os.environ.get("TPEO_PARCEL_EMPTY_RETRIES", "2"))
 EMPTY_RETRY_PAUSE_S = 1.0
 CANARY_POINT = (30.76, -98.27)      # 53 acres of raw land near Burnet
 CANARY_OK_TTL_S = 300               # a healthy verdict is remembered

@@ -480,3 +480,25 @@ def test_a_check_point_that_misses_once_means_the_service_is_failing(
     with pytest.raises(BadServiceReply):
         parcels._identify(30.5, -95.0, 40, None, 5)
     assert len(calls) == 3        # only the target's own 3 asks
+
+
+def test_empty_retries_can_be_raised_for_batch_work(monkeypatch):
+    """The audit raises the retry count so a flaky service can't hide a
+    real parcel: 8 empty answers then a parcel is still found."""
+    import importlib
+    from matching import parcels
+    monkeypatch.setenv("TPEO_PARCEL_EMPTY_RETRIES", "8")
+    importlib.reload(parcels)
+    try:
+        assert parcels.EMPTY_RETRIES == 8
+        ok = [{"attributes": {"x": 1}}]
+        calls = []
+        monkeypatch.setattr(parcels.time, "sleep", lambda s: None)
+        answers = [[]] * 8 + [ok]
+        monkeypatch.setattr(parcels, "_ask", lambda *a, **k: (
+            calls.append(1) or (answers.pop(0) if answers else [])))
+        assert parcels._identify(30.1, -98.0, 40, None, 5) == ok
+        assert len(calls) == 9
+    finally:
+        monkeypatch.delenv("TPEO_PARCEL_EMPTY_RETRIES")
+        importlib.reload(parcels)
