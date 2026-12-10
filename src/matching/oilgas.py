@@ -20,8 +20,7 @@ from matching.service_guard import (checked_json, layer_has_features,
 
 LAYER = ("https://gis.rrc.texas.gov/server/rest/services/rrc_public/"
          "RRC_Public_Viewer_Srvs/MapServer/1")
-USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-              "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36")
+from http_identity import USER_AGENT  # noqa: E402
 
 INJECTION_DISPOSAL = {11, 21, 22, 23, 104, 105, 106, 107, 124, 125, 126,
                       127, 144, 145, 146, 147}

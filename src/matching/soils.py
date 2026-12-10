@@ -12,6 +12,8 @@ they don't replace the on-site soil evaluation Texas requires, and a
 
 import requests
 
+from http_identity import USER_AGENT  # noqa: E402
+
 from matching.service_guard import BadServiceReply
 
 SDA_URL = "https://SDMDataAccess.sc.egov.usda.gov/Tabular/post.rest"
@@ -24,7 +26,7 @@ def _query(sql, timeout):
     response = requests.post(SDA_URL, json={"query": sql,
                                             "format": "JSON+COLUMNNAME"},
                              timeout=timeout,
-                             headers={"User-Agent": "Mozilla/5.0"})
+                             headers={"User-Agent": USER_AGENT})
     response.raise_for_status()
     if not response.text.strip():
         return []

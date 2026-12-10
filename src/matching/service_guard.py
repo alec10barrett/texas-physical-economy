@@ -21,7 +21,7 @@ import time
 
 import requests
 
-USER_AGENT = "Mozilla/5.0"
+from http_identity import USER_AGENT  # noqa: E402
 LAYER_OK_S = 3600
 _layer_ok = {}
 

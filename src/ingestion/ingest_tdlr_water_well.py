@@ -32,7 +32,7 @@ OUTPUT_DIR = Path("data/raw")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 session = requests.Session()
-session.headers.update({"User-Agent": "TexasPhysicalEconomyObservatory/0.1"})
+session.headers.update({"User-Agent": "TexasLandCheck/1.0"})
 
 where = "license_type in (" + ", ".join(
     "'" + value.replace("'", "''") + "'" for value in LICENSE_TYPES

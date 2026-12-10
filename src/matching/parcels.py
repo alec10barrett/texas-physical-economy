@@ -11,6 +11,8 @@ import re
 
 import requests
 
+from http_identity import USER_AGENT  # noqa: E402
+
 from matching.service_guard import BadServiceReply, checked_json
 
 IDENTIFY_URL = (
@@ -243,7 +245,7 @@ def _ask(lat, lon, tolerance_px, session, timeout, geometry=True):
     }
     response = (session or requests).get(
         IDENTIFY_URL, params=params, timeout=timeout,
-        headers={"User-Agent": "Mozilla/5.0"})
+        headers={"User-Agent": USER_AGENT})
     response.raise_for_status()
     # An error body or a reply with no "results" list is a failure, never
     # "no parcel here".

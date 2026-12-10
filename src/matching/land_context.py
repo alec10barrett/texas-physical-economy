@@ -43,7 +43,7 @@ from matching.parcels import distance_to_rings_m
 from matching.service_guard import (BadServiceReply, checked_json,
                                     require_layer_nonempty)
 
-USER_AGENT = "Mozilla/5.0"
+from http_identity import USER_AGENT  # noqa: E402
 ROADS = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"
          "TxDOT_Roadways/FeatureServer/0")
 CITIES = ("https://services.arcgis.com/KTcxiTD9dsQw4r7Z/arcgis/rest/services/"

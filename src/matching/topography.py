@@ -19,8 +19,7 @@ from PIL import Image
 
 EXPORT_URL = ("https://elevation.nationalmap.gov/arcgis/rest/services/"
               "3DEPElevation/ImageServer/exportImage")
-USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-              "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36")
+from http_identity import USER_AGENT  # noqa: E402
 TARGET_CELL_M = 4.0
 MAX_SIDE_PX = 900
 M_TO_FT = 3.28084

@@ -26,8 +26,7 @@ LAYER = ("https://hazards.fema.gov/arcgis/rest/services/public/NFHL/"
          "MapServer/28")
 AVAILABILITY = ("https://hazards.fema.gov/arcgis/rest/services/public/NFHL/"
                 "MapServer/0")
-USER_AGENT = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
-              "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36")
+from http_identity import USER_AGENT  # noqa: E402
 SAMPLES = 4000
 
 

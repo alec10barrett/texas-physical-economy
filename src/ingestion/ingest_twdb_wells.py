@@ -50,7 +50,7 @@ def main():
     partial = output.with_suffix(".jsonl.partial")
 
     session = requests.Session()
-    session.headers.update({"User-Agent": "TexasPhysicalEconomyObservatory/0.1"})
+    session.headers.update({"User-Agent": "TexasLandCheck/1.0"})
 
     print("Retrieving source object IDs...")
     id_data = get_json(session, {
