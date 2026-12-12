@@ -205,25 +205,63 @@ def strip_running_lines(pages):
     return out
 
 
+def is_title_line(line, running):
+    """An unnumbered heading ('Exemptions:', 'Groundwater Reduction
+    Requirements'): short, no sentence end, mostly capitalised words. Used
+    only for documents whose headings carry no rule numbers."""
+    t = clean(line).strip()
+    if not 3 <= len(t) <= 70 or t in running or ENUM.match(t) or t[0] in "•-–":
+        return False
+    if re.search(r"[.;,]$|\d{3,}|\bpage\b", t, re.I):
+        return False
+    words = [w for w in re.findall(r"[A-Za-z][A-Za-z'’-]*", t)]
+    if not words or len(words) > 9:
+        return False
+    small = {"of", "and", "or", "the", "for", "to", "in", "on", "a", "an",
+             "with", "by", "as", "at"}
+    caps = [w for w in words if w[0].isupper() or w.lower() in small]
+    return len(caps) == len(words) and any(w[0].isupper() for w in words[:1])
+
+
+def running_lines(pages):
+    """Lines that repeat on many pages (running headers/footers)."""
+    from collections import Counter
+    c = Counter(clean(l).strip() for t in pages for l in set(t.splitlines())
+                if l.strip())
+    return {l for l, n in c.items() if n >= max(3, len(pages) // 4)}
+
+
 def units(pages):
     """(page, section_label, text) passages. A passage never crosses a page
-    break, so every quote is contiguous in the extracted text."""
-    out, section = [], ""
+    break, so every quote is contiguous in the extracted text. Where no
+    numbered heading has been seen, the latest unnumbered title line is the
+    section label (the label is always text from the document)."""
+    out, section, title = [], "", ""
+    running = running_lines(pages)
     for pno, text in enumerate(pages, 1):
-        buf, bsec = [], section
+        buf, bsec = [], section or title
         def flush():
             if buf:
                 out.append((pno, bsec, "\n".join(buf)))
         lines = [l for l in text.splitlines() if l.strip()]
         for i, line in enumerate(lines):
+            if not buf and re.fullmatch(r"\s*\d{1,3}\s*", line):
+                continue                  # page number opening a passage
             is_head = is_heading(line)
+            is_title = not is_head and not section \
+                and is_title_line(line, running)
+            if is_title:
+                flush()
+                buf = []
+                title = section_label(line)
+                bsec = title
             if is_head or (ENUM.match(line) and sum(map(len, buf)) >= MIN_UNIT):
                 flush()
                 buf = []
                 if is_head:
                     section = section_label(
                         line, lines[i + 1] if i + 1 < len(lines) else "")
-                bsec = section
+                bsec = section or title
             buf.append(line)
         flush()
     return out
