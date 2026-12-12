@@ -25,7 +25,8 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gcd_candidates import FIELDS, LEADERS, is_fragment  # noqa: E402
+from gcd_candidates import (FIELDS, LEADERS, STUB, is_fragment,  # noqa: E402
+                            label_number, references)
 from gcd_text import normalize, pdf_pages, sha256  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -42,11 +43,6 @@ DATE = re.compile(
 REFERS = re.compile(r"\b(?:subject to|except as|unless|pursuant to|"
                     r"in accordance with|as provided in|as set forth in|"
                     r"see|described in|under)\b", re.I)
-REF = re.compile(r"(?:\b(Rule|Section|Sec\.|Subchapter|Chapter|Appendix|"
-                 r"Table)\s+|(§)\s*)([\dA-Z][\w.\-]*(?:\([a-z0-9]+\))*)")
-EXTERNAL = re.compile(r"(?:TWC|Water Code|TAC|ADMIN\.? CODE|Admin\. Code|"
-                      r"Tex\.|Texas|Government Code|Health (?:and|&) Safety|"
-                      r"Local Government Code|U\.S\.C\.|C\.F\.R\.)\s*$", re.I)
 NUMBER = re.compile(r"\$\s?\d[\d,.]*|\b\d[\d,.]*\s*(?:feet|foot|ft\.?|acres?|"
                     r"acre-feet|gallons?|gpm|gpd|inches|inch|days?|years?|"
                     r"percent|%)", re.I)
@@ -195,13 +191,7 @@ def heading_page(num, pages):
     return None
 
 
-def label_number(section):
-    m = re.search(r"(?:§\s*)?(\d+(?:\.\d+)*(?:\([a-z0-9]+\))*|[IVX]+\b)",
-                  section or "")
-    return m.group(1) if m else None
-
-
-def row_checks(rep, rows, pages):
+def row_checks(rep, rows, pages, all_rows=()):
     norm = [normalize(t) for t in pages]
     accepted_nums = {}
     for r in rows:
@@ -225,36 +215,62 @@ def row_checks(rep, rows, pages):
                 rep.add("WARN", "section label",
                         f"rule number {n} doesn't appear on p.1–{page} "
                         f"({tag})")
-        if r.get("truncated") == "yes":
-            rep.add("WARN", "truncated", f"cut at the length limit: {tag}")
+        kind = r.get("truncated")
+        if kind == "mid-sentence":
+            rep.add("WARN", "truncated",
+                    f"cut mid-sentence at the length limit: {tag}")
+        elif kind == "sentence":
+            rep.add("INFO", "shortened",
+                    f"ends at a sentence boundary; more text follows on "
+                    f"p.{page}: {tag}")
+        if STUB.search(r["quote"]):
+            rep.add("ERROR", "repealed/reserved",
+                    f"the quote mentions a repealed, rescinded or reserved "
+                    f"rule; don't publish it as current: {tag}")
         if is_fragment(r["quote"]):
+            lead = (r.get("lead_in") or "").strip()
+            accepted_page = any(x["page"] == r["page"] and x is not r
+                                for x in rows)
             rep.add("INFO", "fragment",
-                    f"starts at a sub-item or ends without punctuation; "
-                    f"check the lead-in on p.{page}: {tag}")
+                    ("starts at a sub-item; its lead-in is "
+                     + ("on the same page" if lead and not
+                        lead.startswith("(lead-in is on") else
+                        "on an earlier page")
+                     + (" (other accepted rows are on this page)"
+                        if accepted_page else "")
+                     if lead else
+                     "ends without punctuation or starts mid-sentence")
+                    + f": {tag}")
         if LEADERS.search(r["quote"]):
             rep.add("ERROR", "contents line", f"dot leaders in quote: {tag}")
-        # cross-references
-        for m in REF.finditer(r["quote"]):
-            before = r["quote"][max(m.start() - 28, 0):m.start()]
-            num = m.group(3).rstrip(".,;:)")
-            ctx = r["quote"][max(m.start() - 40, 0):m.start()]
-            if EXTERNAL.search(before) or m.group(1) in ("Chapter",
-                                                        "Subchapter") and \
-                    re.search(r"\d{2}", num) and EXTERNAL.search(ctx):
+        # cross-references: only a reference that limits the rule matters
+        for text, num, internal, conditional in references(
+                r["quote"], r["section"]):
+            if not internal:
                 rep.add("INFO", "reference (outside this document)",
-                        f"“{m.group(0)}” in {tag}")
+                        f"“{text}” in {tag}")
                 continue
-            if label_number(r["section"]) and num.split("(")[0] == \
-                    label_number(r["section"]).split("(")[0]:
-                continue                      # points at its own section
-            hp = heading_page(num.split("(")[0], pages)
-            covered = num.split("(")[0] in accepted_nums
+            hp = heading_page(num, pages)
+            covered = num in accepted_nums
             where = (f"heading at p.{hp}" if hp else
-                     "no matching heading found (external or an appendix?)")
-            lead = bool(REFERS.search(before + m.group(0))) or True
-            rep.add("INFO" if covered else "WARN", "cross-reference",
-                    f"“{m.group(0)}” in {tag}: {where}; "
-                    f"{'also accepted' if covered else 'NOT accepted'}")
+                     "no matching heading found (an appendix or table?)")
+            if covered:
+                rep.add("INFO", "cross-reference",
+                        f"“{text}” in {tag}: {where}; also accepted")
+            elif conditional:
+                cand = [x for x in all_rows if x["page"] == str(hp)
+                        and (label_number(x["section"]) or "").split("(")[0]
+                        == num]
+                rep.add("WARN", "cross-reference (limits this rule)",
+                        f"“{text}” in {tag}: {where}; not accepted"
+                        + ("; a suggested row for it is in the sheet"
+                           if any(x.get("suggested") == "yes" for x in cand)
+                           else "; a candidate row for it is in the sheet"
+                           if cand else ""))
+            else:
+                rep.add("INFO", "cross-reference",
+                        f"“{text}” in {tag}: {where}; not accepted "
+                        "(doesn't limit the rule)")
         by_field.setdefault(r["field"], []).append(r)
         by_quote.setdefault(r["quote"], []).append(r["field"])
     for q, fs in by_quote.items():
@@ -281,12 +297,13 @@ def audit(slug):
     pages = pdf_pages(RAW / "pdf" / f"{slug}.pdf")
     with open(RAW / "review" / f"{slug}.candidates.csv",
               encoding="utf-8") as fh:
-        rows = [r for r in csv.DictReader(fh)
-                if (r["decision"] or "").strip().lower() in ACCEPT]
+        all_rows = list(csv.DictReader(fh))
+    rows = [r for r in all_rows
+            if (r["decision"] or "").strip().lower() in ACCEPT]
     rep = Report()
     document_checks(rep, slug, meta, pages)
     if rows:
-        row_checks(rep, rows, pages)
+        row_checks(rep, rows, pages, all_rows)
     else:
         rep.add("INFO", "rows", "no rows are marked accept yet; row checks "
                 "will run once they are")

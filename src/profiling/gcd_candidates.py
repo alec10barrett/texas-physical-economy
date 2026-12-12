@@ -30,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data/raw/external/gcd_rules"
 TOP_PER_FIELD = 8
 MAX_QUOTE = 700
+EXTENDED = 1500
 MIN_UNIT = 120
 
 HEADING = re.compile(
@@ -48,7 +49,7 @@ FIELDS = {
          r"\bmust be registered\b|\brequired to (?:be )?regist": 3,
          r"\bprior to\b|\bbefore\b": 1}),
     "drilling_permit_required": (
-        [r"\bexempt(?:ion|ed)?\b", r"\bpermit\b"],
+        [r"\bexempt(?:ion|ed|s)?\b", r"\bpermit(?:s|ted|ting)?\b"],
         {r"\bdomestic\b": 3, r"\bwell\b": 1, r"\bdrill": 2,
          r"\bnot (?:be )?required to (?:obtain|have)\b": 3,
          r"\bpermit(?:ted)? by rule\b": 2, r"\blivestock|\bstock\b": 1}),
@@ -124,6 +125,62 @@ def section_label(line, nxt=""):
     return label
 
 
+STUB = re.compile(r"\b(?:repealed|rescinded)\b|\[\s*reserved\s*\]", re.I)
+RESERVED_HEADING = re.compile(r"\breserved\.?\s*$", re.I)
+SUBITEM_FIRST = re.compile(r"\s*(?:1\.|A\.|\(a\)|\(1\)|a\))\s")
+CONDITIONAL = re.compile(r"\b(?:subject to|except|unless|provided that|"
+                         r"notwithstanding|limited by|other than|"
+                         r"does not apply|shall not apply)\b", re.I)
+REF = re.compile(r"(?:\b(Rule|Section|Sec\.|Subchapter|Chapter|Appendix|"
+                 r"Table)\s+|(§)\s*)([\dA-Z][\w.\-]*(?:\([a-z0-9]+\))*)")
+EXTERNAL = re.compile(r"(?:TWC|Water Code|TAC|ADMIN\.? CODE|Admin\. Code|"
+                      r"Tex\.|Texas|Government Code|Health (?:and|&) Safety|"
+                      r"Local Government Code|U\.S\.C\.|C\.F\.R\.)\s*$", re.I)
+
+
+def label_number(section):
+    m = re.search(r"(?:§\s*)?(\d+(?:\.\d+)*(?:\([a-z0-9]+\))*|[IVX]+\b)",
+                  section or "")
+    return m.group(1) if m else None
+
+
+def is_subitem(text):
+    """Starts at a list item that isn't the first one, so its lead-in is in
+    an earlier passage."""
+    return bool(ENUM.match(text.split("\n", 1)[0])
+                and not SUBITEM_FIRST.match(text)
+                and not is_heading(text.split("\n", 1)[0]))
+
+
+def is_stub(text):
+    """A heading line that only records a repealed/reserved rule."""
+    first = text.split("\n", 1)[0]
+    return (is_heading(first) and len(clean(text)) < 160
+            and bool(STUB.search(first) or RESERVED_HEADING.search(first)))
+
+
+def references(quote, own_section=""):
+    """[(text, number, internal, conditional)] for rules the quote points
+    at. Statute and code citations are marked external. A reference is
+    conditional when the sentence around it limits the rule."""
+    own = (label_number(own_section) or "").split("(")[0]
+    found = []
+    for m in REF.finditer(quote):
+        before = quote[max(m.start() - 28, 0):m.start()]
+        num = m.group(3).rstrip(".,;:)")
+        base = num.split("(")[0]
+        external = bool(EXTERNAL.search(before))
+        if base == own:
+            continue                         # points at its own section
+        a = max(quote.rfind(".", 0, m.start()), quote.rfind(";", 0, m.start()))
+        b = min([x for x in (quote.find(".", m.end()),
+                             quote.find(";", m.end())) if x >= 0]
+                or [len(quote)])
+        conditional = bool(CONDITIONAL.search(quote[a + 1:b + 1]))
+        found.append((m.group(0), base, not external, conditional))
+    return found
+
+
 def strip_running_lines(pages):
     """Lines that repeat on many pages (headers, footers, page numbers)."""
     seen = Counter()
@@ -173,15 +230,24 @@ def units(pages):
 
 
 def trim(text):
-    """(text, truncated). A passage over MAX_QUOTE is cut at a sentence end
-    when there is one; the cut is always a prefix of the original."""
+    """(text, kind). kind is "" for the whole passage, "sentence" when it
+    ends at a sentence/item end and more text follows, "mid-sentence" when
+    it had to be cut at a word. Over MAX_QUOTE, look for an end within
+    MAX_QUOTE, then within EXTENDED, before cutting. Always a prefix."""
     text = clean(text)
     if len(text) <= MAX_QUOTE:
-        return text, False
-    cut = text[:MAX_QUOTE]
-    end = max(cut.rfind(". "), cut.rfind("; "))
-    return (cut[:end + 1] if end > MIN_UNIT
-            else cut.rsplit(" ", 1)[0]), True
+        return text, ""
+    ends = [m.end() for m in re.finditer(r"[.;:] (?=[A-Z(\d$])", text)]
+    within = [e for e in ends if MIN_UNIT < e <= MAX_QUOTE]
+    if within:
+        return text[:within[-1]].rstrip(), "sentence"
+    beyond = [e for e in ends if MAX_QUOTE < e <= EXTENDED]
+    if beyond:
+        return text[:beyond[0]].rstrip(), "" if beyond[0] >= len(text) \
+            else "sentence"
+    if len(text) <= EXTENDED and re.search(r"[.;:)\"”]$", text):
+        return text, ""
+    return text[:MAX_QUOTE].rsplit(" ", 1)[0], "mid-sentence"
 
 
 def is_fragment(quote):
@@ -198,53 +264,108 @@ def score(text, req, boost):
     return 1 + sum(w for p, w in boost.items() if re.search(p, text, I))
 
 
-def candidates(pages):
-    us = units(pages)
-    # merge too-short units into the next one on the same page
+def merge_units(us):
+    """Join too-short units to the next one on the page. Repealed/reserved
+    stubs are never merged into a neighbour (that would put a dead rule
+    inside a live passage) and never become candidates."""
     merged, i = [], 0
     while i < len(us):
         p, sec, t = us[i]
-        while (len(t) < MIN_UNIT and i + 1 < len(us)
-               and us[i + 1][0] == p):
+        if is_stub(t):
+            merged.append((p, sec, t, True))
+            i += 1
+            continue
+        while (len(t) < MIN_UNIT and i + 1 < len(us) and us[i + 1][0] == p
+               and not is_stub(us[i + 1][2])):
             i += 1
             t = t + "\n" + us[i][2]
-        merged.append((p, sec, t))
+        merged.append((p, sec, t, False))
         i += 1
-    # the end of the passage before each one, for the reviewer only
-    before = {id(m): clean(merged[j - 1][2])[-200:]
-              if j and merged[j - 1][0] == m[0] else ""
-              for j, m in enumerate(merged)}
+    return merged
+
+
+def lead_in(merged, j):
+    """Verbatim tail of the passage a sub-item belongs to: the nearest
+    earlier passage that is not itself a sub-item (this page, else the
+    page before). Review aid only; it is never part of the quote."""
+    if not is_subitem(merged[j][2]):
+        return ""
+    for k in range(j - 1, -1, -1):
+        p, sec, t, stub = merged[k]
+        if merged[j][0] - p > 1:
+            break
+        if not stub and not is_subitem(t):
+            tag = "" if p == merged[j][0] else f"(p.{p}) "
+            return tag + clean(t)[-260:]
+    return "(lead-in is on an earlier page)"
+
+
+def candidates(pages, suggest=True):
+    merged = merge_units(units(pages))
     rows = []
     for field, (req, boost) in FIELDS.items():
         scored, seen = [], set()
-        for m in merged:
-            p, sec, t = m
-            if is_toc(t) or is_toc(sec):
-                continue                      # table of contents / index
+        for j, (p, sec, t, stub) in enumerate(merged):
+            if stub or is_toc(t) or is_toc(sec):
+                continue                      # dead rule / table of contents
             sc = score(t, req, boost)
             if not sc:
                 continue
-            q, cut = trim(t)
+            q, kind = trim(t)
             if q in seen:
                 continue                      # exact duplicate in this field
             seen.add(q)
-            scored.append((sc, p, sec, q, cut, before[id(m)]))
+            scored.append((sc, p, sec, q, kind, lead_in(merged, j)))
         scored.sort(key=lambda r: (-r[0], r[1]))
-        for rank, (sc, p, sec, q, cut, ctx) in enumerate(
+        for rank, (sc, p, sec, q, kind, ctx) in enumerate(
                 scored[:TOP_PER_FIELD], 1):
-            rows.append({"field": field, "rank": rank, "score": sc,
-                         "page": p, "section": sec, "quote": q,
-                         "truncated": "yes" if cut else "",
-                         "fragment": "yes" if is_fragment(q) else "",
-                         "also_under": "", "context_before": ctx,
-                         "decision": "", "notes": ""})
+            rows.append(make_row(field, rank, sc, p, sec, q, kind, ctx))
     where = {}
     for r in rows:
         where.setdefault(r["quote"], []).append(r["field"])
     for r in rows:
         r["also_under"] = ", ".join(f for f in where[r["quote"]]
                                     if f != r["field"])
+    if suggest:
+        rows += suggested_rows(rows, merged)
     return rows
+
+
+def make_row(field, rank, sc, p, sec, q, kind, ctx, notes="", suggested=""):
+    return {"field": field, "rank": rank, "score": sc, "page": p,
+            "section": sec, "quote": q, "truncated": kind,
+            "fragment": "yes" if is_fragment(q) else "",
+            "stale": "yes" if STUB.search(q) else "", "suggested": suggested,
+            "also_under": "", "lead_in": ctx, "decision": "", "notes": notes}
+
+
+def suggested_rows(rows, merged):
+    """For each rule an existing candidate points at ("subject to Rule
+    4.5"), add the passage that starts at that rule's heading, so the
+    reviewer can accept it with the rule that depends on it. Left
+    undecided; deduplicated against rows already in the sheet."""
+    heads = {}
+    for p, sec, t, stub in merged:
+        first = t.split("\n", 1)[0]
+        n = label_number(sec)
+        if n and is_heading(first) and not stub and not is_toc(t):
+            heads.setdefault(n.split("(")[0], (p, sec, t))
+    have = {(r["page"], r["quote"]) for r in rows}
+    out, seen = [], set()
+    for r in rows:
+        for text, num, internal, _cond in references(r["quote"], r["section"]):
+            if not internal or num not in heads or num in seen:
+                continue
+            p, sec, t = heads[num]
+            q, kind = trim(t)
+            if (p, q) in have or is_toc(q):
+                continue
+            seen.add(num)
+            out.append(make_row(
+                r["field"], 0, 0, p, sec, q, kind, "",
+                notes=f"suggested: “{text}” is referenced from "
+                      f"{r['field']} p.{r['page']}", suggested="yes"))
+    return out[:40]
 
 
 def main():
@@ -289,9 +410,9 @@ def main():
     print(f"{a.slug}: {len(pages)} pages, {sum(chars):,} characters, "
           f"{empty} near-empty pages (scanned or image-only if many)")
     out = RAW / "review" / f"{a.slug}.candidates.csv"
-    if a.redo and out.exists() and any(r.get("decision") for r in csv.DictReader(
-            open(out, encoding="utf-8"))):
-        sys.exit("this sheet already has decisions; not overwriting")
+    old_rows = []
+    if a.redo and out.exists():
+        old_rows = list(csv.DictReader(open(out, encoding="utf-8")))
     rows = candidates(strip_running_lines(pages))
     # every candidate must be verbatim in what the verifier will see
     full = normalize("\n".join(pages))
@@ -309,6 +430,20 @@ def main():
     if a.redo:   # keep the original retrieval time
         meta["retrieved_at_utc"] = old["retrieved_at_utc"]
     meta_path.write_text(json.dumps(meta, indent=2))
+    # a decision survives only for a row whose field, page and quote are
+    # unchanged; anything new or changed starts undecided
+    kept = {(r["field"], r["page"], r["quote"]): r for r in old_rows
+            if (r.get("decision") or "").strip()}
+    carried = 0
+    for r in rows:
+        prior = kept.pop((r["field"], str(r["page"]), r["quote"]), None)
+        if prior:
+            r["decision"] = prior["decision"]
+            r["notes"] = prior.get("notes") or r["notes"]
+            carried += 1
+    if old_rows:
+        print(f"decisions carried over: {carried}; earlier decisions on rows "
+              f"that no longer exist or changed: {len(kept)}")
     with open(out, "w", newline="", encoding="utf-8") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
