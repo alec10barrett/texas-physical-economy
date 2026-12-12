@@ -12,13 +12,15 @@ a staging copy and are published only if the checks pass.
 from pathlib import Path
 
 from . import probes
-from .checks import csv_check, file_check, json_check
+from .checks import (county_site_check, csv_check, file_check,
+                     json_check)
 from .core import Source, Step
 
 WELLS_LAYER = ("https://services2.twdb.texas.gov/server/rest/services/"
                "Public/WellReports/FeatureServer/0")
 BULK = "https://www.twdb.texas.gov/groundwater/data"
 ING, VIZ = "src/ingestion", "src/visualization"
+SITE = "src/site"
 
 
 def wells_pull_check(root, prev):
@@ -145,6 +147,20 @@ SOURCES = [
                           50),
                 json_check("data/processed/water_context/"
                            "water_context_summary.json")]),
+    Source(
+        id="county_site",
+        name="County guide pages (facts and static HTML)", tier=1,
+        max_age_days=14,
+        needs=["groundwater_profile", "water_context"],
+        steps=[Step([f"{SITE}/build_county_facts.py"], where="stage",
+                    retries=0, label="build county facts"),
+               Step([f"{SITE}/build_site.py"], where="stage", retries=0,
+                    label="render county pages")],
+        protect=["data/processed/site"],
+        checks=[county_site_check()],
+        note="Deploying the HTML is separate: publish "
+             "data/processed/site/public. Rules data (gcd_rules, ossf) is "
+             "curated by hand, so a change there needs --force."),
 ]
 
 BY_ID = {s.id: s for s in SOURCES}

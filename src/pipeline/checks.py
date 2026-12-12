@@ -84,3 +84,32 @@ def file_check(rel, min_bytes=1):
             f"{rel} is only {size:,} bytes"]
         return errors, {key: size}
     return check
+
+
+def county_site_check(rel="data/processed/site"):
+    """Facts for all 254 counties, a rendered page for each, and the count
+    of indexable pages hasn't fallen by more than 20% (a lost rules file
+    would otherwise quietly deindex the site)."""
+    key = f"{rel}:indexable"
+
+    def check(root, prev):
+        base = Path(root) / rel
+        try:
+            counties = json.loads(
+                (base / "county_facts/index.json").read_text())["counties"]
+        except (OSError, ValueError, KeyError):
+            return [f"{rel}/county_facts/index.json is missing"], {}
+        errors = []
+        if len(counties) != 254:
+            errors.append(f"{len(counties)} counties (expected 254)")
+        pages = [c for c in counties
+                 if not (base / "public/texas" / c["slug"] / "index.html"
+                         ).exists()]
+        if pages:
+            errors.append(f"{len(pages)} county pages weren't rendered")
+        n = sum(1 for c in counties if c["indexable"])
+        before = prev.get(key)
+        if before and n < before * (1 - DEFAULT_MAX_DROP):
+            errors.append(f"indexable pages fell from {before} to {n}")
+        return errors, {key: n}
+    return check

@@ -109,7 +109,7 @@ Retrieved {{ f.septic.retrieved_at_utc[:10] }}.</p>
 
 <section class="cta">
 <h2>Checking a specific lot?</h2>
-<p>County figures are averages. Water, septic and flood conditions change parcel to parcel. <a href="{{ tool_url }}?county={{ f.county | urlencode }}">Run a Land check for a specific address in {{ f.county }} County</a>.</p>
+<p>County figures are averages. Water, septic and flood conditions change parcel to parcel. <a href="{{ tool_url }}{{ '&' if '?' in tool_url else '?' }}county={{ f.county | urlencode }}">Run a Land check for a specific address in {{ f.county }} County</a>.</p>
 </section>
 
 {% if related %}

@@ -30,3 +30,24 @@ def test_link_has_coordinates_and_settings_but_no_address_or_parcel_id():
     blob = json.dumps(params).lower()
     for text in ("county road", "burnet", "51518", "individual"):
         assert text not in blob
+
+
+def _county_link(query):
+    at = AppTest.from_file("src/visualization/app.py", default_timeout=180)
+    at.query_params.update(query)
+    return at.run()
+
+
+def test_county_link_opens_that_county_summary():
+    at = _county_link({"county": "hays county"})
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["gw_site_mode"] == "area"
+    assert at.session_state["gw_area"] == "Hays"
+    assert any("Hays County: what land buyers should know" in m.value
+               for m in at.markdown)
+
+
+def test_county_link_ignores_unknown_value():
+    at = _county_link({"county": "<script>alert(1)</script>"})
+    assert not at.exception, [e.value for e in at.exception]
+    assert at.session_state["gw_site_mode"] == "none"

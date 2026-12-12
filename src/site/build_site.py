@@ -9,10 +9,12 @@ with noindex and left out of the sitemap, so thin pages never get indexed.
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 import pandas as pd
+from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -112,10 +114,15 @@ def description(f):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", nargs="*")
-    ap.add_argument("--base-url")
-    ap.add_argument("--tool-url", default="#")
-    ap.add_argument("--out", default=str(ROOT / "site_out"))
+    ap.add_argument("--base-url", help="public site URL (default: SITE_BASE_URL)")
+    ap.add_argument("--tool-url", help="Land check URL (default: SITE_TOOL_URL)")
+    ap.add_argument("--out", default=str(ROOT / "data/processed/site/public"))
+    load_dotenv(ROOT / ".env")
     a = ap.parse_args()
+    a.base_url = a.base_url or os.environ.get("SITE_BASE_URL") or None
+    a.tool_url = a.tool_url or os.environ.get("SITE_TOOL_URL") or "#"
+    if not a.base_url:
+        print("note: no SITE_BASE_URL, so no canonical tags, sitemap or robots.txt")
     out = Path(a.out)
     env = Environment(loader=FileSystemLoader(Path(__file__).parent / "templates"),
                       autoescape=select_autoescape(["html", "j2"]))

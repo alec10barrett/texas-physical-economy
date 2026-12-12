@@ -3152,8 +3152,35 @@ def plan_control():
     return plan
 
 
+def apply_county_link(wells):
+    """A link like ?county=Hays (from the county guide pages) opens the
+    county summary. Once per session; only a county we have wells for is
+    accepted, so an odd value is ignored, and a link that already carries a
+    tract or an area wins."""
+    ss = st.session_state
+    if ss.get("_lc_county_linked"):
+        return
+    ss["_lc_county_linked"] = True
+    name = st.query_params.get("county")
+    if not name or "gw_lat" in ss or "gw_area" in ss or "gw_site_mode" in ss:
+        return
+    name = " ".join(str(name).split())[:60]
+    if name.lower().endswith(" county"):
+        name = name[:-7]
+    centers = gw.county_centers(wells)
+    hit = centers[centers["county"].astype(str).str.lower() == name.lower()]
+    if hit.empty:
+        return
+    row = hit.iloc[0]
+    gw._set_site(row["latitude"], row["longitude"], f"{row['county']} County",
+                 mode="area", area=str(row["county"]))
+    usage.log_once(f"county_link_{row['county']}", "county_link",
+                   county=str(row["county"]))
+
+
 def render(advanced=None):
     wells, lith = gw.load_or_stop()
+    apply_county_link(wells)
     gw._init_site()
     restore_from_url()
     render_hero(wells)
