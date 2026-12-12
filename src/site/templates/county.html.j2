@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<meta name="description" content="{{ description }}">
+{% if not f.indexable %}<meta name="robots" content="noindex, follow">{% endif %}
+{% if canonical %}<link rel="canonical" href="{{ canonical }}">{% endif %}
+<link rel="stylesheet" href="{{ root }}assets/site.css">
+<script type="application/ld+json">{{ jsonld | safe }}</script>
+</head>
+<body>
+<header class="top"><a href="{{ root }}index.html">Texas Land Check</a> <span>· county water &amp; septic guides</span></header>
+<main>
+<nav class="crumbs"><a href="{{ root }}index.html">Texas</a> › {{ f.county }} County</nav>
+<h1>Water wells, groundwater rules and septic in {{ f.county }} County, Texas</h1>
+<p class="lede">{{ lede }}</p>
+
+<section class="glance">
+<h2>At a glance</h2>
+<ul>
+{% for b in glance %}<li>{{ b | safe }}</li>
+{% endfor %}</ul>
+</section>
+
+{% if well_paras %}<section id="wells">
+<h2>Drilling a well in {{ f.county }} County</h2>
+{% for p in well_paras %}<p>{{ p | safe }}</p>{% endfor %}
+{% if f.wells and f.wells.median_depth_ft %}
+<table>
+<tr><th>Domestic wells since {{ f.wells.recent_from }}</th><th>Typical (median)</th><th>Rank among Texas counties</th><th>Wells measured</th></tr>
+<tr><td>Total depth</td><td>{{ "{:,}".format(f.wells.median_depth_ft) }} ft</td><td>{{ rank(f.wells.depth_rank, f.wells.depth_rank_of) }}</td><td>{{ "{:,}".format(f.wells.depth_n) }}</td></tr>
+{% if f.wells.median_static_level_ft %}<tr><td>Water level when drilled</td><td>{{ "{:,}".format(f.wells.median_static_level_ft) }} ft below ground</td><td>–</td><td>{{ "{:,}".format(f.wells.static_n) }}</td></tr>{% endif %}
+{% if f.wells.median_yield_gpm %}<tr><td>Yield</td><td>{{ f.wells.median_yield_gpm }} gal/min</td><td>–</td><td>{{ "{:,}".format(f.wells.yield_n) }}</td></tr>{% endif %}
+</table>
+<p class="src">Source: {{ f.wells.source }}. Rank 1 = deepest. Medians use counties with at least 30 measured wells; yields are reported in round numbers, so yield isn’t ranked.</p>
+{% endif %}
+</section>{% endif %}
+
+{% if f.water_level_trend %}
+<section id="levels">
+<h2>Is the water table dropping?</h2>
+<p>{{ level_para | safe }}</p>
+<p class="src">Source: {{ f.water_level_trend.source }}.</p>
+</section>
+{% endif %}
+
+<section id="district">
+<h2>Groundwater district rules</h2>
+{% if f.districts %}
+<p>{{ district_intro | safe }}</p>
+{% for d in f.districts %}
+<div class="card">
+<h3>{{ d.name }} <small>({{ (d.share_of_recent_wells * 100) | round | int }}% of recent {{ f.county }} County wells)</small></h3>
+{% if d.rules %}
+<p class="src">Rules document: <a href="{{ d.rules.rules_url }}" rel="nofollow">{{ d.rules.rules_document_title }}</a>. {{ d.rules.rules_adopted_or_amended }}. Retrieved {{ d.rules.retrieved_at_utc[:10] }}.</p>
+{% for fld, items in d.rules.fields.items() %}{% if items %}
+<h4>{{ d.rules.label_map.get(fld, fld) }}</h4>
+{% for it in items %}<p>{{ it.value }}</p>
+<blockquote>“{{ it.quote }}” <cite>— {{ it.section }}{% if it.page %}, PDF p. {{ it.page }}{% endif %}</cite></blockquote>
+{% endfor %}{% endif %}{% endfor %}
+{% else %}
+<p>We have not yet verified this district’s well rules against its official documents, so we don’t summarize them here.
+{% set c = contacts.get(d.name) %}{% if c %}Contact the district directly{% if c.Website %} (<a href="{{ c.Website }}" rel="nofollow">{{ c.Website }}</a>){% endif %}{% if c.Phone %}, {{ c.Phone }}{% endif %}, before you drill.{% else %}Contact the district before you drill.{% endif %}</p>
+{% endif %}
+</div>
+{% endfor %}
+{% else %}
+<p>Few or none of the recent wells in {{ f.county }} County fall inside a groundwater conservation district in TWDB’s records. Confirm with the county and the Texas Department of Licensing and Regulation (TDLR) before drilling.</p>
+{% endif %}
+</section>
+
+<section id="septic">
+<h2>Septic (OSSF) rules in {{ f.county }} County</h2>
+{% if f.septic %}
+<p>{{ septic_intro | safe }}</p>
+{% for fld, it in f.septic.fields.items() %}
+<h4>{{ septic_labels.get(fld, fld) }}</h4>
+<p>{{ it.value }}</p>
+<blockquote>“{{ it.quote }}” <cite>— {{ it.section }}{% if it.page %}, p. {{ it.page }}{% endif %}</cite></blockquote>
+{% endfor %}
+<p class="src">Documents:
+{% for doc in f.septic.documents %}<a href="{{ doc.url }}" rel="nofollow">{{ doc.title }}</a> ({{ doc.adopted_or_amended }}){% if not loop.last %}; {% endif %}{% endfor %}.
+Retrieved {{ f.septic.retrieved_at_utc[:10] }}.</p>
+{% else %}
+<p>We have not yet verified {{ f.county }} County’s local septic order. State minimums (30 Texas Administrative Code Chapter 285) apply at least, and many counties add stricter lot-size rules. Ask the county’s OSSF permitting office before you buy.</p>
+{% endif %}
+</section>
+
+{% if f.quality %}
+<section id="quality">
+<h2>Groundwater quality in {{ f.county }} County</h2>
+<p>These are results from state-database samples since 2000, not from any one well. Test your own water before you rely on it.</p>
+<table>
+<tr><th>Constituent</th><th>Samples</th><th>Median</th><th>Reference level</th><th>Samples over it</th></tr>
+{% for name, q in f.quality.by_constituent.items() %}
+<tr><td>{{ name }}</td><td>{{ "{:,}".format(q.samples) }}</td><td>{{ q.median }} {{ q.unit }}</td><td>{{ q.limit }} {{ q.unit }} <small>({{ q.limit_basis }})</small></td><td>{{ (q.share_over_limit * 100) | round(1) }}%</td></tr>
+{% endfor %}
+</table>
+<p class="src">Source: {{ f.quality.source }}.</p>
+</section>
+{% endif %}
+
+<section id="context">
+<h2>Drought, growth and other water demand</h2>
+{% for p in context_paras %}<p>{{ p | safe }}</p>{% endfor %}
+</section>
+
+<section class="cta">
+<h2>Checking a specific lot?</h2>
+<p>County figures are averages. Water, septic and flood conditions change parcel to parcel. <a href="{{ tool_url }}?county={{ f.county | urlencode }}">Run a Land check for a specific address in {{ f.county }} County</a>.</p>
+</section>
+
+{% if related %}
+<section id="related">
+<h2>Nearby and related counties</h2>
+<p>{% for r in related %}<a href="{{ root }}texas/{{ r.slug }}/">{{ r.county }} County</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+</section>
+{% endif %}
+
+<footer>
+<p><strong>Screening information, not professional advice.</strong> This page summarizes public records to help you decide what to look into before buying land. It is not engineering, geoscience, legal or surveying work. Records can be wrong, incomplete or out of date, and rules change; confirm every requirement with the agency named, and rely on a survey, title commitment, site evaluation and well test before you buy.</p>
+<p class="src">Data built {{ f.built_at[:10] }}. Sources: TWDB Submitted Driller Reports and Groundwater Database; U.S. Drought Monitor; U.S. Census building permits; groundwater district and county rules as cited above.</p>
+</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,49 @@
+"""County-page generator: indexing rules and citation integrity."""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+FACTS = ROOT / "data/processed/site/county_facts"
+
+pytestmark = pytest.mark.skipif(not FACTS.exists(), reason="county facts not built")
+
+
+def facts():
+    idx = json.loads((FACTS / "index.json").read_text())["counties"]
+    return {c["slug"]: json.loads((FACTS / f"{c['slug']}.json").read_text()) for c in idx}
+
+
+def test_all_254_counties():
+    assert len(facts()) == 254
+
+
+def test_indexable_requires_verified_rules_and_wells():
+    for f in facts().values():
+        if f["indexable"]:
+            assert f["has_verified_rules"]
+            assert f["wells"]["median_depth_ft"]
+
+
+def test_every_quoted_rule_has_quote_and_section():
+    for f in facts().values():
+        for d in f["districts"]:
+            for items in (d["rules"] or {}).get("fields", {}).values():
+                for it in items:
+                    assert it["quote"] and it["section"]
+        for it in (f.get("septic") or {}).get("fields", {}).values():
+            assert it["quote"] and it["section"]
+
+
+def test_render_noindex_and_sitemap(tmp_path):
+    subprocess.run([sys.executable, str(ROOT / "src/site/build_site.py"), "--out", str(tmp_path),
+                    "--base-url", "https://example.org"], check=True)
+    fs = facts()
+    sm = (tmp_path / "sitemap.xml").read_text()
+    for slug, f in fs.items():
+        html = (tmp_path / "texas" / slug / "index.html").read_text()
+        assert ("noindex" in html) == (not f["indexable"])
+        assert (f"/texas/{slug}/" in sm) == f["indexable"]
