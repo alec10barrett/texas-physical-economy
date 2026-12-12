@@ -129,3 +129,71 @@ def test_cleaning_helpers():
     assert gcd_candidates.is_fragment("the well is exempt.") is True
     q, cut = gcd_candidates.trim("word " * 400)
     assert cut and len(q) <= gcd_candidates.MAX_QUOTE
+
+
+# ---------------------------------------------------------------- audit
+
+import gcd_audit  # noqa: E402
+
+
+def _audit_fixture(tmp_path, monkeypatch, pages, adopted, accept=()):
+    raw = tmp_path / "gcd"
+    (raw / "pdf").mkdir(parents=True)
+    (raw / "review").mkdir()
+    pdf = raw / "pdf" / "t.pdf"
+    c = canvas.Canvas(str(pdf), pagesize=letter)
+    for lines in pages:
+        y = 740
+        for line in lines:
+            c.drawString(60, y, line)
+            y -= 16
+        c.showPage()
+    c.save()
+    meta = {"district_name": "T GCD", "slug": "t", "rules_document_title": "T",
+            "rules_url": "u", "rules_page_url": "", "retrieved_at_utc": "x",
+            "rules_adopted_or_amended": adopted,
+            "pdf_sha256": gcd_text.sha256(pdf), "pages": len(pages)}
+    (raw / "review" / "t.meta.json").write_text(json.dumps(meta))
+    rows = gcd_candidates.candidates(
+        gcd_candidates.strip_running_lines(gcd_text.pdf_pages(pdf)))
+    for r in rows:
+        r["decision"] = "accept" if any(a in r["quote"] for a in accept) else ""
+    with open(raw / "review" / "t.candidates.csv", "w", newline="",
+              encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+    monkeypatch.setattr(gcd_audit, "RAW", raw)
+    return gcd_audit.audit("t")[0]
+
+
+def levels(rep, check):
+    return [lv for lv, c, _ in rep.items if c == check]
+
+
+def test_audit_flags_stale_cover_and_later_cover_date(tmp_path, monkeypatch):
+    pages = [["Test District Rules DRAFT", "Adopted January 5, 2020",
+              "Amended March 3, 2024"], PAGE1, PAGE2]
+    rep = _audit_fixture(tmp_path, monkeypatch, pages,
+                         "Adopted January 5, 2020")
+    assert "ERROR" in levels(rep, "currency")          # "draft" on the cover
+    assert "WARN" in levels(rep, "cover date")         # later date than on file
+
+
+def test_audit_cross_references_and_row_checks(tmp_path, monkeypatch):
+    p2 = ["Rule 4.5 Exempt Wells",
+          "(a) A domestic well is exempt from permitting, subject to Rule 4.6,",
+          "but it must be registered with the District before it is drilled.",
+          "Rule 4.6 Meters",
+          "(a) An exempt well shall be metered if it produces more than",
+          "25,000 gallons per day."]
+    pages = [["Test Groundwater Conservation District Rules",
+              "Adopted January 5, 2020, effective immediately"], p2]
+    rep = _audit_fixture(tmp_path, monkeypatch, pages,
+                         "Adopted January 5, 2020",
+                         accept=("exempt from permitting",))
+    assert not rep.errors()
+    refs = [t for lv, c, t in rep.items if c == "cross-reference"]
+    assert any("Rule 4.6" in t and "NOT accepted" in t for t in refs)
+    assert any(c == "no accepted passage" for _, c, _ in rep.items)
+    assert levels(rep, "cover date") == ["INFO"]
