@@ -166,17 +166,24 @@ def render_district_rules(district_name):
         for field, label in labels.items():
             for item in record["fields"].get(field, []):
                 section = f" ({item['section']})" if item.get("section") else ""
-                st.markdown(f"**{label}:** {item['value']}{section}")
-                st.caption(f"“{item['quote']}”")
+                if item.get("value"):
+                    st.markdown(f"**{label}:** {item['value']}{section}")
+                    st.caption(f"“{item['quote']}”")
+                else:   # quote-only record: no paraphrase to show
+                    st.markdown(f"**{label}**{section}")
+                    st.caption(f"“{item['quote']}”")
         source = record.get("rules_url")
         title = record.get("rules_document_title") or "District rules"
         adopted = record.get("rules_adopted_or_amended")
         st.caption(
             f"Source: [{title}]({source})"
             + (f", {adopted}" if adopted else "")
-            + ". Summaries are paraphrased; each is backed by the quoted rule "
-            "text, checked word for word against the district's PDF. Rules "
-            "change: confirm with the district before drilling."
+            + (". Passages are quoted directly from the district's rules, "
+               "with no summary, and checked word for word against its PDF."
+               if record.get("quotes_only") else
+               ". Summaries are paraphrased; each is backed by the quoted "
+               "rule text, checked word for word against the district's PDF.")
+            + " Rules change: confirm with the district before drilling."
         )
 
 def _website(url):

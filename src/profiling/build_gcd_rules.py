@@ -16,11 +16,12 @@ Run:
 
 import json
 import re
+import sys
 from pathlib import Path
 
 import pandas as pd
-import pdfplumber
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "data/raw/external/gcd_rules"
 OUT = ROOT / "data/processed/gcd_rules"
@@ -39,15 +40,22 @@ FIELD_LABELS = {
 
 
 def normalize(text):
-    text = (text or "").replace("’", "'").replace("‘", "'")
+    text = re.sub(r"-\s*\n\s*", "", text or "")     # line-break hyphenation
+    text = text.replace("’", "'").replace("‘", "'")
     text = text.replace("“", '"').replace("”", '"')
     text = text.replace("–", "-").replace("—", "-")
-    text = re.sub(r"-\s*\n\s*", "", text)          # line-break hyphenation
     text = re.sub(r"\s+", " ", text)
     return text.strip().lower()
 
 
-def pdf_text(paths):
+def pdf_text(paths, extractor="pdfplumber"):
+    """Text of the district's PDFs. Records written by gcd_apply_review.py
+    use pypdf; older records keep pdfplumber (it reads a few table layouts
+    that pypdf scrambles)."""
+    if extractor == "pypdf":
+        from gcd_text import full_text
+        return full_text(paths)
+    import pdfplumber
     chunks = []
     for path in paths:
         try:
@@ -73,7 +81,7 @@ def main():
         slug = record["slug"]
         pdfs = sorted((RAW / "pdf").glob(f"{slug}*.pdf"))
         print(f"{record['district_name']}: {len(pdfs)} PDF(s)")
-        text = pdf_text(pdfs)
+        text = pdf_text(pdfs, record.get("extractor", "pdfplumber"))
         fields_out = {}
         for field, value in (record.get("fields") or {}).items():
             kept = []
@@ -109,6 +117,7 @@ def main():
             "rules_adopted_or_amended": record.get("rules_adopted_or_amended"),
             "retrieved_at_utc": record.get("retrieved_at_utc"),
             "extraction_notes": record.get("extraction_notes"),
+            "quotes_only": record.get("extractor") == "pypdf",
             "fields": fields_out,
         }
     (OUT / "gcd_rules.json").write_text(json.dumps(

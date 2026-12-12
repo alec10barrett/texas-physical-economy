@@ -684,7 +684,7 @@ def report_html(facts, cost=None, site_label=None):
         for field, label in labels.items():
             for item in rules["fields"].get(field, []):
                 items.append(
-                    f"<li><b>{e(label)}:</b> {e(item['value'])} "
+                    f"<li><b>{e(label)}:</b> {e(item.get('value') or '')} "
                     f"<span class='cite'>({e(item.get('section') or '')}) "
                     f"“{e(item['quote'])}”</span></li>")
         rules_html = (

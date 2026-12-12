@@ -54,10 +54,10 @@
 <div class="card">
 <h3>{{ d.name }} <small>({{ (d.share_of_recent_wells * 100) | round | int }}% of recent {{ f.county }} County wells)</small></h3>
 {% if d.rules %}
-<p class="src">Rules document: <a href="{{ d.rules.rules_url }}" rel="nofollow">{{ d.rules.rules_document_title }}</a>. {{ d.rules.rules_adopted_or_amended }}. Retrieved {{ d.rules.retrieved_at_utc[:10] }}.</p>
+<p class="src">Rules document: <a href="{{ d.rules.rules_url }}" rel="nofollow">{{ d.rules.rules_document_title }}</a>. {{ d.rules.rules_adopted_or_amended }}. Retrieved {{ d.rules.retrieved_at_utc[:10] }}.{% if d.rules.quotes_only %} The passages below are quoted directly from the rules; we don’t paraphrase them.{% endif %}</p>
 {% for fld, items in d.rules.fields.items() %}{% if items %}
 <h4>{{ d.rules.label_map.get(fld, fld) }}</h4>
-{% for it in items %}<p>{{ it.value }}</p>
+{% for it in items %}{% if it.value %}<p>{{ it.value }}</p>{% endif %}
 <blockquote>“{{ it.quote }}” <cite>— {{ it.section }}{% if it.page %}, PDF p. {{ it.page }}{% endif %}</cite></blockquote>
 {% endfor %}{% endif %}{% endfor %}
 {% else %}
