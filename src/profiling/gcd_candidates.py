@@ -82,6 +82,48 @@ FIELDS = {
 }
 
 
+LEADERS = re.compile(r"\.{5,}|(?:\. ){5,}")
+CONNECTOR = re.compile(r"(?:,|\b(?:and|or|of|for|the|to|in|on|a|an|with|is|are|be|by|as)) *$",
+                       re.I)
+
+
+def is_heading(line):
+    """A heading line, not body text that happens to start with 'Chapter 36,
+    as amended; ...'. Word headings must be short, single-clause and carry
+    a number and a title."""
+    if not HEADING.match(line):
+        return False
+    if re.match(r"\s*[A-Za-z]+\s+[\dIVXA-Z]", line) and not re.match(
+            r"\s*(?:§|\d)", line):
+        text = line.strip()
+        return (len(text) <= 95 and ";" not in text
+                and bool(re.search(r"[A-Za-z]{3,}", text.split(None, 2)[-1]))
+                and len(text.split()) >= 3)
+    return True
+
+
+def is_toc(text):
+    """Table-of-contents and index lines: dot leaders to a page number."""
+    return bool(LEADERS.search(text))
+
+
+def section_label(line, nxt=""):
+    """A short label for a heading line: dot leaders and page numbers
+    removed, a wrapped title joined to its next line, and 'N.N. Title: body'
+    cut at the colon."""
+    label = LEADERS.sub(" ", clean(line))
+    label = re.sub(r"\s+\d{1,3}(?:-\d{1,3})?\s*$", "", label).strip()
+    if CONNECTOR.search(label) and nxt and not is_heading(nxt) \
+            and len(nxt.strip()) < 60 and not is_toc(nxt):
+        label = f"{label} {clean(nxt)}"
+    numbered = re.match(r"^((?:§\s*)?[\d.]+\s+[^:]{3,80}?):\s", label + " ")
+    if numbered:
+        label = numbered.group(1).rstrip(".")
+    if len(label) > 90:
+        label = label[:90].rsplit(" ", 1)[0] + "…"
+    return label
+
+
 def strip_running_lines(pages):
     """Lines that repeat on many pages (headers, footers, page numbers)."""
     seen = Counter()
@@ -115,15 +157,15 @@ def units(pages):
         def flush():
             if buf:
                 out.append((pno, bsec, "\n".join(buf)))
-        for line in text.splitlines():
-            if not line.strip():
-                continue
-            is_head = bool(HEADING.match(line))
+        lines = [l for l in text.splitlines() if l.strip()]
+        for i, line in enumerate(lines):
+            is_head = is_heading(line)
             if is_head or (ENUM.match(line) and sum(map(len, buf)) >= MIN_UNIT):
                 flush()
                 buf = []
                 if is_head:
-                    section = clean(line)[:90]
+                    section = section_label(
+                        line, lines[i + 1] if i + 1 < len(lines) else "")
                 bsec = section
             buf.append(line)
         flush()
@@ -131,12 +173,23 @@ def units(pages):
 
 
 def trim(text):
+    """(text, truncated). A passage over MAX_QUOTE is cut at a sentence end
+    when there is one; the cut is always a prefix of the original."""
     text = clean(text)
     if len(text) <= MAX_QUOTE:
-        return text
+        return text, False
     cut = text[:MAX_QUOTE]
     end = max(cut.rfind(". "), cut.rfind("; "))
-    return cut[:end + 1] if end > MIN_UNIT else cut.rsplit(" ", 1)[0]
+    return (cut[:end + 1] if end > MIN_UNIT
+            else cut.rsplit(" ", 1)[0]), True
+
+
+def is_fragment(quote):
+    """Starts mid-sentence or at a sub-item, or ends without punctuation."""
+    return bool(re.match(r"[a-z]", quote)
+                or re.match(r"\(?[A-Za-z0-9]{1,3}[.)]\s", quote)
+                and not re.match(r"(?:1\.|A\.|\(a\)|\(1\))\s", quote)
+                or not re.search(r"[.;:)\"”]$", quote))
 
 
 def score(text, req, boost):
@@ -150,25 +203,47 @@ def candidates(pages):
     # merge too-short units into the next one on the same page
     merged, i = [], 0
     while i < len(us):
-        p, s, t = us[i]
+        p, sec, t = us[i]
         while (len(t) < MIN_UNIT and i + 1 < len(us)
                and us[i + 1][0] == p):
             i += 1
             t = t + "\n" + us[i][2]
-        merged.append((p, s, t))
+        merged.append((p, sec, t))
         i += 1
+    # the end of the passage before each one, for the reviewer only
+    before = {id(m): clean(merged[j - 1][2])[-200:]
+              if j and merged[j - 1][0] == m[0] else ""
+              for j, m in enumerate(merged)}
     rows = []
     for field, (req, boost) in FIELDS.items():
-        scored = []
-        for p, s, t in merged:
+        scored, seen = [], set()
+        for m in merged:
+            p, sec, t = m
+            if is_toc(t) or is_toc(sec):
+                continue                      # table of contents / index
             sc = score(t, req, boost)
-            if sc:
-                scored.append((sc, p, s, trim(t)))
+            if not sc:
+                continue
+            q, cut = trim(t)
+            if q in seen:
+                continue                      # exact duplicate in this field
+            seen.add(q)
+            scored.append((sc, p, sec, q, cut, before[id(m)]))
         scored.sort(key=lambda r: (-r[0], r[1]))
-        for rank, (sc, p, s, q) in enumerate(scored[:TOP_PER_FIELD], 1):
+        for rank, (sc, p, sec, q, cut, ctx) in enumerate(
+                scored[:TOP_PER_FIELD], 1):
             rows.append({"field": field, "rank": rank, "score": sc,
-                         "page": p, "section": s, "quote": q,
+                         "page": p, "section": sec, "quote": q,
+                         "truncated": "yes" if cut else "",
+                         "fragment": "yes" if is_fragment(q) else "",
+                         "also_under": "", "context_before": ctx,
                          "decision": "", "notes": ""})
+    where = {}
+    for r in rows:
+        where.setdefault(r["quote"], []).append(r["field"])
+    for r in rows:
+        r["also_under"] = ", ".join(f for f in where[r["quote"]]
+                                    if f != r["field"])
     return rows
 
 

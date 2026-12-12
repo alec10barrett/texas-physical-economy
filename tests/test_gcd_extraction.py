@@ -98,3 +98,34 @@ def test_apply_uses_only_accepted_rows_and_rejects_edited_quotes(
     write(rows)
     with pytest.raises(SystemExit, match="isn't on that page"):
         gcd_apply_review.main()
+
+
+def test_cleaning_helpers():
+    # table-of-contents lines are recognised, body text is not
+    assert gcd_candidates.is_toc("3.2. Spacing from Wells ........ 12")
+    assert not gcd_candidates.is_toc("The well must be 50 feet from a line.")
+    # section labels: leaders and page numbers off, body text cut at colon,
+    # wrapped titles joined
+    assert gcd_candidates.section_label(
+        "§ 711.20 Eligibility for Exempt Well Status ........ 711-11"
+    ) == "§ 711.20 Eligibility for Exempt Well Status"
+    assert gcd_candidates.section_label(
+        "2.15. Well Exemptions: Wells exempt from permitting under TWC"
+    ) == "2.15. Well Exemptions"
+    assert gcd_candidates.section_label(
+        "1.6. General Requirements for Applications, Registrations and",
+        "Reports") == (
+        "1.6. General Requirements for Applications, Registrations and "
+        "Reports")
+    # body text that starts with a heading word is not a heading
+    assert not gcd_candidates.is_heading(
+        "Chapter 36, as amended; and (9) any other information the District")
+    assert gcd_candidates.is_heading("RULE 5 -- REQUIRED REGISTRATION")
+    assert gcd_candidates.is_heading("2.15. Well Exemptions: Wells exempt")
+    # fragments and truncation are flagged, not fixed
+    assert gcd_candidates.is_fragment("B. The Well shall be metered;") is True
+    assert gcd_candidates.is_fragment("A. The Well shall be metered;") is False
+    assert gcd_candidates.is_fragment("C. The Operator shall report") is True
+    assert gcd_candidates.is_fragment("the well is exempt.") is True
+    q, cut = gcd_candidates.trim("word " * 400)
+    assert cut and len(q) <= gcd_candidates.MAX_QUOTE
