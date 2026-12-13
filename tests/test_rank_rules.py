@@ -1,0 +1,30 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "site"))
+from rank_rules import display, pick, rank_key
+
+
+def it(q, sec):
+    return {"quote": q, "section": sec, "page": 1}
+
+
+def test_requirement_beats_definition_and_fragment():
+    items = [
+        it('(yy) "Registered Well" means any excavation recorded with the District.', "RULE 2.1 - DEFINITIONS"),
+        it("(2) upon inspection, no well was found to have been drilled.", "RULE 5.2 RETURN OF DEPOSITS"),
+        it("(a) All existing and future wells shall be registered with the District.", "RULE 7.1 - WELL REGISTRATION"),
+    ]
+    assert pick("registration_required", items, 1)[0] is items[2]
+
+
+def test_cap_and_order():
+    items = [it(f"(a) Well {i} shall be registered.", "REGISTRATION") for i in range(6)]
+    assert len(pick("registration_required", items)) == 3
+    assert pick("registration_required", items) == items[:3]       # ties keep document order
+
+
+def test_curated_records_show_everything():
+    r = {"quotes_only": False, "fields": {"fees": [it("x", "s")] * 5}}
+    assert len(display(r)["fees"]) == 5
+    r["quotes_only"] = True
+    assert len(display(r)["fees"]) == 3

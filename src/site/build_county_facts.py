@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from rank_rules import display
+
 ROOT = Path(__file__).resolve().parents[2]
 P = ROOT / "data" / "processed"
 OUT = P / "site" / "county_facts"
@@ -243,6 +245,7 @@ def main():
             entry = {"name": d, "share_of_recent_wells": round(s, 2), "rules": None}
             if d in rules:
                 entry["rules"] = {"label_map": labels, **rules[d]}
+                entry["rules"]["display"] = display(rules[d])
             ds.append(entry)
         facts["districts"] = ds
         facts["share_of_wells_in_a_district"] = num(in_gcd.get(k), 2)
