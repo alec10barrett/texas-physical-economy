@@ -466,3 +466,20 @@ def test_confidence_note_names_what_sets_the_total_and_what_is_high():
     assert "Contingency" not in note and "Septic" not in note
     assert land_check.confidence_note({"confidence": "High",
                                        "items": cost["items"]}) == ""
+
+
+def test_water_paths_label_says_the_answer_on_one_line():
+    from costs.estimate import CostItem
+    import land_check
+    well = CostItem("water", "Water: private well", 9544, 39780, "High", "x")
+    none = land_check.water_paths_label(
+        {"system": None, "service_area_checked": True, "well_cost": well})
+    assert none == ("Water paths for one home: no public water mapped; "
+                    "private well $9.5k–$40k")
+    served = land_check.water_paths_label(
+        {"system": "LEGGETT WSC", "service_area_checked": True,
+         "well_cost": None})
+    assert "public water from" in served and "private well not priced" in served
+    unchecked = land_check.water_paths_label(
+        {"system": None, "service_area_checked": False, "well_cost": well})
+    assert "not fully checked" in unchecked

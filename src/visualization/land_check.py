@@ -2159,8 +2159,8 @@ def render_next_steps(items):
         st.markdown("#### First steps before you commit")
         more = len(items) - len(shown)
         st.caption(f"Steps 1–{len(shown)} of {len(items)} from your "
-                   "checklist" + (f"; the other {more} are in the full "
-                                  "checklist at the bottom of the page."
+                   "checklist" + (f"; open the full checklist at the "
+                                  f"bottom of the page for the other {more}."
                                   if more > 0 else "."))
         for index, (task, why, who) in enumerate(shown, start=1):
             st.markdown(f"**{index}. {task}**")
@@ -2305,10 +2305,25 @@ def render_homesite_screen(R, checks):
             "permit, or determination that a home can be built.")
 
 
+def water_paths_label(paths):
+    """One line that says the answer, so the section can stay closed:
+    'Water paths for one home: no public water mapped; private well
+    $9.5k–$40k'."""
+    if paths["system"]:
+        public = f"public water from {utility_name(paths['system'])}"
+    elif paths["service_area_checked"]:
+        public = "no public water mapped"
+    else:
+        public = "public water not fully checked"
+    item = paths["well_cost"]
+    well = (f"private well {_money(item.low)}–{_money(item.high)}" if item
+            else "private well not priced")
+    return f"Water paths for one home: {public}; {well}"
+
+
 def render_water_path_comparison(facts, R, checks, base_cost):
     paths = water_path_options(facts, R, checks, base_cost)
-    with st.container(border=True):
-        st.markdown("#### Water paths for one home")
+    with st.expander(water_paths_label(paths), expanded=False):
         st.caption("Compare what is currently evidenced, then verify both "
                    "options with the provider or a licensed well contractor.")
         public, well = st.columns(2)
@@ -2699,8 +2714,11 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
         render_acreage_prompt(R)
     render_cards(answers, plan)
 
-    st.markdown("#### Full checklist: before you buy")
-    render_checklist(items, lat, lon)
+    done = sum(bool(st.session_state.get(todo_key(lat, lon, n, task)))
+               for n, (task, _, _) in enumerate(items, 1))
+    with st.expander(f"Full checklist: before you buy ({len(items)} steps, "
+                     f"{done} done)", expanded=False):
+        render_checklist(items, lat, lon)
 
 
 def render_checklist(items, lat, lon):
