@@ -97,6 +97,11 @@ def is_heading(line):
     if re.match(r"\s*[A-Za-z]+\s+[\dIVXA-Z]", line) and not re.match(
             r"\s*(?:§|\d)", line):
         text = line.strip()
+        after = re.sub(r"^\s*[A-Za-z]+\s+[\w.\-()]+[\s.:\-–—]*", "", text)
+        if re.match(r"\s*[A-Za-z]+\s+[\w.\-()]+,", text):
+            return False                      # "Chapter 36, Subchapter H ..."
+        if after and after[0].islower():      # "Rule 8.2 herein." is a reference
+            return False
         return (len(text) <= 95 and ";" not in text
                 and bool(re.search(r"[A-Za-z]{3,}", text.split(None, 2)[-1]))
                 and len(text.split()) >= 3)
@@ -212,7 +217,8 @@ def is_title_line(line, running):
     t = clean(line).strip()
     if not 3 <= len(t) <= 70 or t in running or ENUM.match(t) or t[0] in "•-–":
         return False
-    if re.search(r"[.;,]$|\d{3,}|\bpage\b", t, re.I):
+    if re.search(r"[.;,]$|\.\.|\d{3,}|\bpage\b|\b(?:search|menu|sign in|"
+                 r"contact us|mailing list)\b", t, re.I):
         return False
     words = [w for w in re.findall(r"[A-Za-z][A-Za-z'’-]*", t)]
     if not words or len(words) > 9:
