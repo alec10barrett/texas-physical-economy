@@ -65,7 +65,21 @@ def pick(field, items, limit=SHOW_PER_FIELD):
 
 def display(rules):
     """{field: items} to show: ranked and capped for quote-only records,
-    everything for older hand-curated ones."""
+    everything for older hand-curated ones. A passage is shown under one
+    field only, the one it ranks highest for (ties: earlier field)."""
     if not rules.get("quotes_only"):
         return rules["fields"]
-    return {f: pick(f, it) for f, it in rules["fields"].items()}
+    fields = rules["fields"]
+    owner = {}
+    for f, items in fields.items():
+        for it in items:
+            k = (it.get("quote"), it.get("page"))
+            sc = rank_key(f, it)
+            if k not in owner or sc > owner[k][0]:
+                owner[k] = (sc, f)
+    out = {}
+    for f, items in fields.items():
+        mine = [it for it in items
+                if owner[(it.get("quote"), it.get("page"))][1] == f]
+        out[f] = pick(f, mine)
+    return out

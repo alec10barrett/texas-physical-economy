@@ -31,3 +31,12 @@ def test_curated_records_show_everything():
     assert len(display(r)["fees"]) == 3
     r["fields"]["fees"] = [it("x", "s")]
     assert display(r)["fees"] == []                 # filler is hidden
+
+
+def test_a_passage_shows_under_one_field_only():
+    q = it("(a) Wells shall be spaced 50 feet from a property line.", "SPACING")
+    r = {"quotes_only": True,
+         "fields": {"spacing_property_line_ft": [q], "spacing_other_wells_ft": [q],
+                    "tract_size_rules": [q]}}
+    shown = display(r)
+    assert sum(len(v) for v in shown.values()) == 1
