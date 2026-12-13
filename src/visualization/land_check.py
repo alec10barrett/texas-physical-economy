@@ -1128,7 +1128,7 @@ def all_answers(facts, R, checks=None):
             parcel_failed=bool(R.get("parcel_error"))),
         buyer_checks.utilities_answer(checks, _answer),
         buyer_checks.nature_answer(checks, bool(R.get("edwards_shares")),
-                                   _answer),
+                                   _answer, county=R.get("county")),
         minerals_answer(facts, R),
     ] if checks else [
         water_source_answer(facts, R), water_quality_answer(facts, R),
@@ -1363,6 +1363,14 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
             "your use, and the rollback tax if it ends.",
             (parcel.get("appraisal_district") or "County appraisal "
              "district").title()))
+    if buyer_checks.in_warbler_range(checks.get("geo"), R.get("county")):
+        items.append((
+            "Ask about golden-cheeked warbler habitat before clearing trees",
+            "USFWS lists the warbler in this county. There's no mapped "
+            "critical habitat, so a biologist's survey is the way to know "
+            "whether mature oak–juniper woodland on the tract counts.",
+            "A qualified wildlife biologist; US Fish and Wildlife Service "
+            "(Austin Ecological Services Field Office)"))
     items.append((
         "Get a boundary survey",
         "Confirms acreage, access, and the easements on the ground.",

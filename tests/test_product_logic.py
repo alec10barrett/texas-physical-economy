@@ -64,7 +64,8 @@ def test_etj_reach_by_population():
     assert land_context.etj_miles(800) == 0.5
 
 
-def test_several_electric_providers_is_not_a_warning():
+def test_several_electric_providers_is_not_a_warning(monkeypatch):
+    monkeypatch.setattr(buyer_checks, "broadband_tables", lambda: None)
     card = buyer_checks.utilities_answer({"electric": [
         {"name": "A COOP", "type": "COOPERATIVE", "phone": "1"},
         {"name": "B ELECTRIC", "type": "INVESTOR OWNED", "phone": "2"}]}, A)
@@ -323,3 +324,34 @@ def test_one_stray_high_cell_does_not_set_the_rating(monkeypatch):
             [-98.28, 30.77], [-98.28, 30.75]]
     out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
     assert out["samples"] == 12 and out["class"] == 3
+
+
+NO_HABITAT = {"on_tract": [], "nearby": [], "miles": 1}
+LOW_FIRE = {"class": 2, "label": "low"}
+
+
+def test_warbler_county_is_flagged_even_without_critical_habitat():
+    # Burnet County (FIPS 48053) is on the USFWS list.
+    card = buyer_checks.nature_answer(
+        {"wildfire": LOW_FIRE, "habitat": NO_HABITAT,
+         "geo": {"county": "Burnet", "county_fips": "48053"}}, False, A)
+    assert card["status"] == "check"
+    assert any("golden-cheeked warbler" in d for d in card["details"])
+    assert "No wildfire flags or designated critical habitat" not in \
+        card["headline"]
+    assert any("ecos.fws.gov" in name for name, _ in card["sources"])
+
+
+def test_county_outside_warbler_range_is_unchanged():
+    card = buyer_checks.nature_answer(
+        {"wildfire": LOW_FIRE, "habitat": NO_HABITAT,
+         "geo": {"county": "Lubbock", "county_fips": "48303"}}, False, A)
+    assert card["status"] == "good"
+    assert not any("warbler" in d for d in card["details"])
+
+
+def test_warbler_county_falls_back_to_the_name_when_geo_is_missing():
+    assert buyer_checks.in_warbler_range(None, "Burnet")
+    assert buyer_checks.in_warbler_range({"error": "x"}, "Burnet County")
+    assert not buyer_checks.in_warbler_range(None, "Lubbock")
+    assert not buyer_checks.in_warbler_range(None, None)

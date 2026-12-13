@@ -7,6 +7,7 @@ page.
 """
 
 import csv
+import functools
 import gzip
 import json
 import re
@@ -70,6 +71,38 @@ def _wildfire(lat, lon, rings_key):
 @st.cache_data(ttl=30 * 24 * 3600, show_spinner=False)
 def _block(lat, lon):
     return lc.census_block(lat, lon, timeout=TIMEOUT)
+
+
+WARBLER_CSV = (Path(__file__).resolve().parents[2]
+               / "data/curated/warbler_range_counties.csv")
+WARBLER_SOURCE = ("USFWS ECOS species profile, golden-cheeked warbler: "
+                  "counties list (ecos.fws.gov/ecp/species/33)",
+                  "retrieved 2026-12-13")
+
+
+@functools.lru_cache(maxsize=1)
+def warbler_counties():
+    """({county FIPS}, {lowercase county names}) from the USFWS ECOS
+    county list for the golden-cheeked warbler (Texas rows only). Empty
+    sets when the file is missing, so the note simply doesn't appear."""
+    if not WARBLER_CSV.exists():
+        return set(), set()
+    with WARBLER_CSV.open(newline="", encoding="utf-8") as handle:
+        rows = [r for r in csv.DictReader(handle)
+                if r.get("State Abbreviation") == "TX"]
+    return ({r["County FIPS"] for r in rows},
+            {r["County Name"].strip().lower() for r in rows})
+
+
+def in_warbler_range(geo=None, county=None):
+    """True when USFWS lists the warbler in the tract's county. Census
+    county FIPS (from the geo lookup) wins; a county name is the fallback."""
+    fips, names = warbler_counties()
+    code = (geo or {}).get("county_fips") if isinstance(geo, dict) else None
+    if code:
+        return str(code) in fips
+    name = (county or (geo or {}).get("county") or "")
+    return str(name).replace(" County", "").strip().lower() in names
 
 
 BROADBAND_DIR = Path(__file__).resolve().parents[2] / "data/processed/broadband"
@@ -634,7 +667,7 @@ def utilities_answer(checks, answer):
     return a
 
 
-def nature_answer(checks, edwards_present, answer):
+def nature_answer(checks, edwards_present, answer, county=None):
     q = "Wildfire and protected species?"
     fire, habitat = checks.get("wildfire"), checks.get("habitat")
     lines, status = [], "good"
@@ -683,7 +716,24 @@ def nature_answer(checks, edwards_present, answer):
         else:
             lines.append(f"No designated critical habitat within "
                          f"{habitat['miles']:g} mi.")
-    if edwards_present:
+    warbler = in_warbler_range(
+        checks.get("geo") if isinstance(checks.get("geo"), dict) else None,
+        county)
+    if warbler:
+        src.append(WARBLER_SOURCE)
+        if status in ("good", "unknown") and not lost:
+            status = "check"
+        lines.append(
+            "USFWS lists the golden-cheeked warbler (federally endangered) "
+            "in this county. The species has no designated critical habitat, "
+            "so the critical habitat map can't show it, and this is a county "
+            "list, not a map of habitat on this tract. Clearing mature "
+            "oak–juniper woodland can still need review: ask a qualified "
+            "biologist or the US Fish and Wildlife Service before "
+            "clearing." + (" Caves in this area can also hold protected "
+                           "karst invertebrates." if edwards_present
+                           else ""))
+    elif edwards_present:
         lines.append("In this part of Central Texas, clearing oak–juniper "
                      "woodland can affect golden-cheeked warbler habitat "
                      "(endangered, no mapped critical habitat), and caves "
@@ -710,7 +760,7 @@ def nature_answer(checks, edwards_present, answer):
             return a
         return failed_answer(answer, q, names, services, kind, lines,
                              sources=src)
-    headline = {"good": "No major wildfire or habitat flags.",
+    headline = {"good": "No wildfire flags or designated critical habitat.",
                 "check": "Some wildfire or habitat items to look into.",
                 "problem": "Protected habitat on the tract.",
                 "unknown": "Wildfire hazard has no rating here."}[status]
