@@ -647,6 +647,11 @@ def utilities_answer(checks, answer):
                     "Try again in a minute.")
     internet = internet_line(checks.get("block"))
     lines.append(internet[1])
+    if internet[0] in ("good", "check"):
+        lines.append("Satellite internet (such as Starlink) isn't counted "
+                     "above. It's usually offered in rural areas, but "
+                     "check the provider's availability for the exact "
+                     "address.")
     if internet[0] == "failed":
         lost.append(internet[1])
     if internet[0] in ("check", "unknown") and status == "good":
@@ -684,7 +689,11 @@ def nature_answer(checks, edwards_present, answer, county=None):
             ranked = sorted(shares.items(), key=lambda kv: -kv[1])
             spread = (" (across the tract: "
                       + ", ".join(f"{share:.0%} {name}"
-                                  for name, share in ranked) + ")")
+                                  for name, share in ranked))
+        if spread and "non-burnable" in shares:
+            spread += ("; non-burnable covers roads, buildings, bare ground "
+                       "and open water, which can't carry fire")
+        spread += ")" if spread else ""
         if fire["class"] in (4, 5):
             status = "check"
             lines.append(f"Wildfire hazard: {label}{spread}. Expect higher "

@@ -355,3 +355,48 @@ def test_warbler_county_falls_back_to_the_name_when_geo_is_missing():
     assert buyer_checks.in_warbler_range({"error": "x"}, "Burnet County")
     assert not buyer_checks.in_warbler_range(None, "Lubbock")
     assert not buyer_checks.in_warbler_range(None, None)
+
+
+def test_wildfire_card_explains_non_burnable_share():
+    fire = {"class": 2, "label": "low", "samples": 12,
+            "shares": {"low": 0.58, "non-burnable": 0.42}}
+    card = buyer_checks.nature_answer(
+        {"wildfire": fire, "habitat": NO_HABITAT}, False, A)
+    line = next(d for d in card["details"] if d.startswith("Wildfire"))
+    assert "58% low, 42% non-burnable" in line
+    assert "roads, buildings" in line and line.count("(") == line.count(")")
+    # No spread, no explanation to add.
+    solo = buyer_checks.nature_answer(
+        {"wildfire": {"class": 2, "label": "low"}, "habitat": NO_HABITAT},
+        False, A)
+    assert any(d == "Wildfire hazard: low." for d in solo["details"])
+
+
+def test_internet_line_mentions_satellite_when_service_is_shown(monkeypatch):
+    summary = {"locations": 10, "served_share": 0.9, "underserved_share": 1,
+               "fiber_share": 0, "providers": 2, "provider_names": ["A"],
+               "best_wired_down": 100, "best_wired_up": 20,
+               "best_fw_down": 0, "best_fw_up": 0}
+    monkeypatch.setattr(buyer_checks, "broadband_tables",
+                        lambda: ({"480539604013002": summary}, {},
+                                 "2026-06-30"))
+    card = buyer_checks.utilities_answer(
+        {"electric": [{"name": "A COOP", "type": "COOPERATIVE",
+                       "source": "puc"}], "block": "480539604013002"}, A)
+    assert any("Starlink" in d for d in card["details"])
+
+
+def test_state_road_frontage_adds_a_driveway_permit_step():
+    import land_check
+    state = land_check.driveway_step(
+        {"county": "Burnet"}, {"fronts_road": True,
+                               "roads": ["State Highway 29"]})
+    assert state[0] == "Ask TxDOT about a driveway permit"
+    assert "Burnet County" in state[2]
+    assert land_check.driveway_step(
+        {"county": "Burnet"}, {"fronts_road": True,
+                               "roads": ["County Road 100"]}) is None
+    assert land_check.driveway_step(
+        {"county": "Burnet"}, {"fronts_road": False,
+                               "roads": ["State Highway 29"]}) is None
+    assert land_check.driveway_step({"county": None}, None) is None

@@ -1236,6 +1236,19 @@ FAILED_TODOS = {
 }
 
 
+def driveway_step(R, road):
+    """The "ask TxDOT about a driveway permit" checklist item when the tract
+    fronts a state-maintained road, else None."""
+    if not (road or {}).get("fronts_road") or not buyer_checks.state_roads(
+            road.get("roads") or []):
+        return None
+    county = f"{R['county']} County" if R.get("county") else "the county"
+    return ("Ask TxDOT about a driveway permit",
+            "The tract fronts a state-maintained road, and a new driveway on "
+            "one usually needs a TxDOT permit. Ask before you count on the "
+            "access point.", f"TxDOT district office for {county}")
+
+
 def parcel_of(R):
     return R.get("parcel") or {}
 
@@ -1371,6 +1384,9 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
             "whether mature oak–juniper woodland on the tract counts.",
             "A qualified wildlife biologist; US Fish and Wildlife Service "
             "(Austin Ecological Services Field Office)"))
+    driveway = driveway_step(R, road)
+    if driveway:
+        items.append(driveway)
     items.append((
         "Get a boundary survey",
         "Confirms acreage, access, and the easements on the ground.",
