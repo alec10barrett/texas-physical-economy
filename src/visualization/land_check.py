@@ -2085,13 +2085,19 @@ def render_uncertainty(answers, plan):
 
 
 def render_next_steps(items):
+    """The first steps of the checklist, as a preview. The full checklist
+    (the one list people tick off and download) is at the bottom."""
     if not items:
         return
+    shown = items[:3]
     with st.container(border=True):
         st.markdown("#### First steps before you commit")
-        st.caption("Resolve the biggest practical unknowns before paying for "
-                   "more detailed studies or making an offer.")
-        for index, (task, why, who) in enumerate(items[:3], start=1):
+        more = len(items) - len(shown)
+        st.caption(f"Steps 1–{len(shown)} of {len(items)} from your "
+                   "checklist" + (f"; the other {more} are in the full "
+                                  "checklist at the bottom of the page."
+                                  if more > 0 else "."))
+        for index, (task, why, who) in enumerate(shown, start=1):
             st.markdown(f"**{index}. {task}**")
             st.caption(f"{why} Contact: {who}.")
 
@@ -2578,9 +2584,11 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
 
     v = verdict(answers, facts, R, checks, plan)
     render_verdict(v, facts, R, answers)
+    # The asking price is the number buyers screenshot: right under the
+    # verdict, ahead of the lists.
+    render_price(R, v, plan)
     render_uncertainty(answers, plan)
     render_next_steps(items)
-    render_price(R, v, plan)
     map_col, cost_col = st.columns([1, 1], gap="medium")
     with map_col:
         fzp.render_map(R, height=360)
@@ -2592,7 +2600,7 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
         render_acreage_prompt(R)
     render_cards(answers, plan)
 
-    st.markdown("#### Before you buy")
+    st.markdown("#### Full checklist: before you buy")
     render_checklist(items, lat, lon)
 
 
