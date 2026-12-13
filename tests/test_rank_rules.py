@@ -24,7 +24,10 @@ def test_cap_and_order():
 
 
 def test_curated_records_show_everything():
-    r = {"quotes_only": False, "fields": {"fees": [it("x", "s")] * 5}}
+    good = it("(a) A fee of $10 shall be paid.", "FEES")
+    r = {"quotes_only": False, "fields": {"fees": [it("x", "s")] * 5 + [good] * 0}}
     assert len(display(r)["fees"]) == 5
-    r["quotes_only"] = True
+    r = {"quotes_only": True, "fields": {"fees": [good] * 5 + [it("x", "s")]}}
     assert len(display(r)["fees"]) == 3
+    r["fields"]["fees"] = [it("x", "s")]
+    assert display(r)["fees"] == []                 # filler is hidden

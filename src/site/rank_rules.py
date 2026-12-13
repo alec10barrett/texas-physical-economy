@@ -8,6 +8,7 @@ section label, so it can be explained and tested.
 import re
 
 SHOW_PER_FIELD = 3
+MIN_SCORE = 2          # below this a passage is filler, not the rule
 
 # a heading word that says the passage is about this field
 SECTION_HINT = {
@@ -57,8 +58,9 @@ def rank_key(field, item):
 
 def pick(field, items, limit=SHOW_PER_FIELD):
     """Top `limit` items, best first; ties keep document order."""
-    order = sorted(range(len(items)), key=lambda i: (-rank_key(field, items[i]), i))
-    return [items[i] for i in order[:limit]]
+    keep = [i for i in range(len(items)) if rank_key(field, items[i]) >= MIN_SCORE]
+    keep.sort(key=lambda i: (-rank_key(field, items[i]), i))
+    return [items[i] for i in keep[:limit]]
 
 
 def display(rules):
