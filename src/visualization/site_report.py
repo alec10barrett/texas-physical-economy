@@ -335,14 +335,24 @@ def quality_finding(facts):
     n = max(r["n"] for r in rows)
     first = min(r["first_year"] for r in rows)
     last = max(r["last_year"] for r in rows)
-    details = [f"Arsenic, nitrate, fluoride and dissolved solids were mostly "
-               f"under drinking-water limits in {plural(n, 'sampled well')}"
+    hits = [r for r in rows if r["above"]]
+    # Say plainly whether any sampled well went over a limit, and which
+    # contaminant, so the headline and the detail never disagree.
+    lead = ("All sampled wells" if not hits else "Most sampled wells")
+    details = [f"{lead}: arsenic, nitrate, fluoride and dissolved solids "
+               f"were {'under' if not hits else 'mostly under'} "
+               f"drinking-water limits in {plural(n, 'sampled well')}"
                f" in {which or 'nearby aquifers'}{where} (samples "
                f"{water_rules.years_text(first, last)}). Still test the well "
                "on this property."]
-    details += [over(r) for r in limited_hits] + [caveat] + context
-    return {"status": "good", "level": "ok",
-            "headline": "Nearby lab samples were under the drinking-water limits.",
+    details += [over(r) for r in hits] + [caveat] + context
+    if hits:
+        counts = and_list([f"{r['above']} of {r['n']} over the "
+                           f"{r['name']} limit" for r in hits])
+        headline = f"Nearby lab samples were mostly under the limits: {counts}."
+    else:
+        headline = "Nearby lab samples were under the drinking-water limits."
+    return {"status": "good", "level": "ok", "headline": headline,
             "details": details, "todo": None}
 
 

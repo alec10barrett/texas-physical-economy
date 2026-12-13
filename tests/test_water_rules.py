@@ -185,3 +185,20 @@ def test_county_trend_has_no_radius():
     trend = water_context.water_level_trend(
         area_summary.county_level_change(change, "Falls", 15))
     assert "in the county" in trend["detail"]
+
+
+def test_headline_names_stray_exceedances_instead_of_saying_all_under():
+    import site_report
+    table = _table([("Arsenic", 60, 1, 2001, 2022, ["Trinity"])])
+    f = site_report.quality_finding(_facts(table, aquifers=["Trinity"]))
+    assert f["status"] == "good"
+    assert "mostly under" in f["headline"]
+    assert "1 of 60" in f["headline"] and "arsenic" in f["headline"].lower()
+
+
+def test_headline_says_under_when_no_sample_exceeds():
+    import site_report
+    table = _table([("Arsenic", 60, 0, 2001, 2022, ["Trinity"])])
+    f = site_report.quality_finding(_facts(table, aquifers=["Trinity"]))
+    assert f["headline"] == ("Nearby lab samples were under the "
+                             "drinking-water limits.")

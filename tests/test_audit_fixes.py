@@ -538,3 +538,18 @@ def test_a_failed_parcel_lookup_hides_the_cost_like_a_missing_parcel():
     assert "no cost is shown" in blocked["text"]
     assert land_check.site_blocked({"parcel_error": True,
                                     "lots_ready": True}) is None
+
+
+def test_statistically_high_dry_rate_reaches_the_verdict_risk_text():
+    facts = {**_water_facts(), "supply_reports": 300, "dry_holes": 60,
+             "dry_rate": 0.2, "state_dry_rate": 0.02, "yield_gpm": 20.0}
+    card = lc.water_source_answer(facts, {"utility": {}, "county": "X"})
+    assert "Dry holes run about 20.0%" in card["risk_text"]
+    assert "2.0% statewide" in card["risk_text"]
+
+
+def test_dry_rate_that_fails_the_interval_test_is_not_a_risk():
+    facts = {**_water_facts(), "supply_reports": 12, "dry_holes": 1,
+             "dry_rate": 1 / 12, "state_dry_rate": 0.02}
+    card = lc.water_source_answer(facts, {"utility": {}, "county": "X"})
+    assert "risk_text" not in card

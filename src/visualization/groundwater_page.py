@@ -1391,7 +1391,7 @@ def render_statewide_trends(wells):
         help="Positive = deeper water in recent reports, same places.",
     )
     stats.metric(
-        "Methods agree", f"{len(agree) / len(change):.0%}",
+        "Both comparisons agree", f"{len(agree) / len(change):.0%}",
         width="content",
         help="Share of counties where the same-place comparison and the "
              "simple all-wells comparison point the same way (or both are "
@@ -1429,7 +1429,7 @@ def render_statewide_trends(wells):
         labels={"change_ft": "Same-place change (ft)",
                 "raw_change_ft": "All-wells change (ft)",
                 "matched_cells": "Matched cells",
-                "methods_agree": "Methods agree",
+                "methods_agree": "Both comparisons agree",
                 "monitored_change_ft": "Monitored wells change (ft)",
                 "monitored_wells": "Monitored wells",
                 "early_n": f"Reports {early_label}",

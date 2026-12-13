@@ -173,6 +173,7 @@ def water_source_answer(facts, R):
                  f"{_money(cost[1])} here, including the pump."
                  if cost else None)
     dry_text = None
+    dry_high = False
     supply_n = facts.get("supply_reports") or 0
     dry_k = facts.get("dry_holes")
     if facts["dry_rate"] is not None and facts["state_dry_rate"] \
@@ -283,6 +284,12 @@ def water_source_answer(facts, R):
     if low_yield:
         a["risk_text"] = ("Low well yield: nearby wells typically produce "
                           f"about {facts['yield_gpm']:,.0f} gallons a minute")
+    elif dry_high:
+        # Passed the statistical test (see dry_more_common): say it in the
+        # verdict's risk list, not only in the card's details.
+        a["risk_text"] = (f"Dry holes run about {facts['dry_rate']:.1%} "
+                          "nearby, against "
+                          f"{facts['state_dry_rate']:.1%} statewide")
     return a
 
 
@@ -1564,6 +1571,8 @@ def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
     return {"rating": rated, "counts": counts, "plan": plan,
             "failed": failed,
             "risks": top_risks(answers, order=plans.risk_order(plan)),
+            "risks_total": len(top_risks(answers, n=len(answers),
+                                         order=plans.risk_order(plan))),
             "opportunities": opportunities(
                 answers, lambda a: plans.wanted_upside(a, plan)),
             "cost": cost,
@@ -2024,6 +2033,10 @@ def render_verdict(v, facts, R, answers):
         f"{html.escape(TOPIC.get(a['question'], a['question']))}</b> — "
         f"{_md_inline(a.get('risk_text') or a['headline'])}</span></li>"
         for a in v["risks"])
+    more = (v.get("risks_total") or 0) - len(v["risks"])
+    if more > 0:
+        risks += (f"<li><span class='lc-dot'></span><span>"
+                  f"and {more} more flagged below</span></li>")
     opps = "".join(f"<li><span class='lc-dot plus'></span>"
                    f"<span>{_md_inline(text)}</span></li>"
                    for text in v.get("opportunities") or [])
@@ -2462,7 +2475,15 @@ def tract_summary(R, facts, in_title=False):
                         if R.get("county_source") == "wells" else ""))
     regulation = facts.get("regulation") or {}
     aquifers = regulation.get("majors") or regulation.get("minors") or []
-    if aquifers:
+    tapped = (facts.get("aquifer_match") or {}).get("aquifers") or []
+    if tapped and aquifers and aquifers[0] not in tapped:
+        # The map's surface aquifer and the aquifer nearby wells actually
+        # reach can differ; say both so the header matches the details.
+        parts.append(f"nearby wells mostly tap the {and_list(tapped)} "
+                     f"(mapped surface aquifer: {aquifers[0]})")
+    elif tapped:
+        parts.append(f"nearby wells tap the {and_list(tapped)}")
+    elif aquifers:
         parts.append(f"over the {aquifers[0]} aquifer")
     parts.append(R["district_name"] or "no groundwater district")
     return " · ".join(parts)
@@ -3034,7 +3055,7 @@ def render_start():
             "**Search an address above** (or paste coordinates) to screen a "
             "specific rural tract for one home. A county search gives "
             "area-wide context, not a property-specific answer.")
-        st.button("Try an example: a 5-acre tract in Burnet County",
+        st.button("Try an example: a 53-acre tract in Burnet County",
                   on_click=_use_example, key="lc_example")
 
 

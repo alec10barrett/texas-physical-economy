@@ -459,10 +459,9 @@ def render():
                        "land_check_template.csv", "text/csv")
     counties = available_counties()
     st.caption(
-        "Parcel IDs work with a 'county' column for counties in our parcel "
-        "index"
-        + (f" ({', '.join(c.title() for c in counties)})." if counties else
-           " (none loaded yet).")
+        "Parcel IDs work with a 'county' column for these counties"
+        + (f": {', '.join(c.title() for c in counties)}." if counties else
+           ": none yet.")
         + " Elsewhere, use the site address or coordinates.")
     upload = st.file_uploader("CSV of tracts", type=["csv"], key="bc_file")
     make_pdfs = st.checkbox("Also make a PDF report for each tract "

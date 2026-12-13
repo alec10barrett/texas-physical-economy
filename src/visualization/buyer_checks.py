@@ -260,6 +260,23 @@ def _err(result):
     return isinstance(result, dict) and result.get("error")
 
 
+STATE_ROUTE = re.compile(
+    r"\b(Interstate|US Highway|State Highway|Farm-to-Market|Ranch Road|"
+    r"State Loop)\b|\((?:IH|US|SH|FM|RM|SL|BU|SS)\s?\d+[A-Z]?\)|"
+    r"^(?:IH|US|SH|FM|RM|SL)\s?\d+[A-Z]?$", re.IGNORECASE)
+
+DRIVEWAY_NOTE = ("A road maintained by the state (an interstate, US or "
+                 "state highway, or a farm- or ranch-to-market road) usually "
+                 "needs a TxDOT driveway permit for a new driveway. Ask "
+                 "TxDOT's local district office before you count on the "
+                 "access point.")
+
+
+def state_roads(names):
+    """The names among a tract's road list that look state-maintained."""
+    return [n for n in names if STATE_ROUTE.search(n or "")]
+
+
 def access_answer(checks, has_outline, answer):
     q = "Is there road access?"
     road = checks.get("road")
@@ -298,7 +315,9 @@ def access_answer(checks, has_outline, answer):
                        if named else "Fronts a road on TxDOT's map (it "
                        "has no name there)."),
                       [f"{where} touches a road in TxDOT's statewide road "
-                       "map (state, county and city roads).", caveat],
+                       "map (state, county and city roads).",
+                       DRIVEWAY_NOTE if state_roads(road["roads"]) else None,
+                       caveat],
                       sources=src)
     # No public road on TxDOT's map touches the tract. That is a reason to
     # confirm access, not proof there is none: private, ranch and
@@ -599,6 +618,11 @@ def utilities_answer(checks, answer):
         lost.append(internet[1])
     if internet[0] in ("check", "unknown") and status == "good":
         status = internet[0]
+    if internet[0] == "unknown":
+        # The status stays "unknown" so the gap counts in the tally, but the
+        # headline says which half is missing: power was found, internet
+        # wasn't checked.
+        headline = headline.rstrip(".") + ". Internet wasn't checked."
     if broadband_tables():
         src.append(("FCC National Broadband Map", broadband_tables()[2]))
     a = answer(q, "check" if lost and status == "good" else status,

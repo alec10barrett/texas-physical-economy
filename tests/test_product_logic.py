@@ -72,6 +72,8 @@ def test_several_electric_providers_is_not_a_warning():
     assert any("FCC broadband data isn't loaded" in d
                for d in card["details"])
     assert not card["headline"].endswith("..")
+    # The pill says "not enough data": the headline says which half.
+    assert card["headline"].endswith("Internet wasn't checked.")
 
 
 def test_city_lots_defer_to_the_city_without_asserting_zoning():
@@ -277,3 +279,16 @@ def test_road_layer_verdict_holds_for_the_hour(tmp_path, monkeypatch):
     assert not lc.road_layer_trusted()
     assert not lc.road_layer_trusted()
     assert len(calls) == 1
+
+
+def test_state_highway_frontage_mentions_the_driveway_permit():
+    def card(roads):
+        return buyer_checks.access_answer(
+            {"road": {"fronts_road": True, "roads": roads,
+                      "nearest_m": 0}}, True, A)
+    for name in ("State Highway 29", "a mapped road (SH 29)",
+                 "Farm-to-Market Road 1431", "US Highway 281"):
+        assert any("TxDOT driveway permit" in d
+                   for d in card([name])["details"]), name
+    county = card(["County Road 100"])
+    assert not any("driveway permit" in d for d in county["details"])
