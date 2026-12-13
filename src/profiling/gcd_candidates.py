@@ -441,7 +441,8 @@ def main():
                     RAW / "review" / f"{a.slug}.candidates.csv",
                     encoding="utf-8"))):
             sys.exit("this sheet already has decisions; not overwriting")
-        shutil.copyfile(a.pdf, dest)
+        if Path(a.pdf).resolve() != Path(dest).resolve():
+            shutil.copyfile(a.pdf, dest)
     pages = pdf_pages(dest)
     chars = [len(p) for p in pages]
     empty = sum(1 for c in chars if c < 50)
