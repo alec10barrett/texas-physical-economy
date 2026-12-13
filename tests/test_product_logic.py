@@ -292,3 +292,34 @@ def test_state_highway_frontage_mentions_the_driveway_permit():
                    for d in card([name])["details"]), name
     county = card(["County Road 100"])
     assert not any("driveway permit" in d for d in county["details"])
+
+
+def test_wildfire_samples_the_whole_tract_not_one_road_cell(monkeypatch):
+    # A 53-acre tract whose frontage point lands on a highway cell
+    # ("non-burnable", 6) but whose woods are moderate/high.
+    from matching import land_context
+    codes = iter([6, 3, 3, 4, 3, 3, 6, 3, 4, 3, 3, 3])
+    monkeypatch.setattr(land_context, "_wildfire_point",
+                        lambda lat, lon, timeout: next(codes))
+    ring = [[-98.28, 30.75], [-98.26, 30.75], [-98.26, 30.77],
+            [-98.28, 30.77], [-98.28, 30.75]]
+    # Serial pool order doesn't matter: the multiset of codes does.
+    out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
+    assert out["samples"] > 1 and out["label"] != "non-burnable"
+    assert out["class"] == 4  # high covers >= 20% of burnable samples
+    assert out["shares"]["non-burnable"] < 0.5
+    card = buyer_checks.nature_answer(
+        {"wildfire": out, "habitat": {"on_tract": [], "nearby": [],
+                                      "miles": 1}}, False, A)
+    assert any("across the tract" in d for d in card["details"])
+
+
+def test_one_stray_high_cell_does_not_set_the_rating(monkeypatch):
+    from matching import land_context
+    codes = iter([3] * 11 + [4])
+    monkeypatch.setattr(land_context, "_wildfire_point",
+                        lambda lat, lon, timeout: next(codes))
+    ring = [[-98.28, 30.75], [-98.26, 30.75], [-98.26, 30.77],
+            [-98.28, 30.77], [-98.28, 30.75]]
+    out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
+    assert out["samples"] == 12 and out["class"] == 3

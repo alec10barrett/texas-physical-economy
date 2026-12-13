@@ -278,6 +278,27 @@ def distance_to_rings_m(rings, lon, lat):
     return best
 
 
+def sample_points(rings, per_side=6, cap=12):
+    """Up to `cap` (lat, lon) points spread evenly inside the tract, for
+    checks that come from a raster map (one cell per point), so a result
+    doesn't hinge on one spot, such as a highway cell at the frontage. Falls
+    back to the interior point for a tract too small to hold a grid."""
+    outer = rings[0]
+    xs = [p[0] for p in outer]
+    ys = [p[1] for p in outer]
+    pts = []
+    for i in range(per_side):
+        for j in range(per_side):
+            x = min(xs) + (max(xs) - min(xs)) * (i + 0.5) / per_side
+            y = min(ys) + (max(ys) - min(ys)) * (j + 0.5) / per_side
+            if _contains(rings, x, y):
+                pts.append((y, x))
+    if len(pts) > cap:
+        step = len(pts) / cap
+        pts = [pts[int(k * step)] for k in range(cap)]
+    return pts or [interior_point(rings)]
+
+
 def interior_point(rings):
     """A point inside the parcel: the centroid if it's inside, otherwise
     the inside grid point closest to it."""

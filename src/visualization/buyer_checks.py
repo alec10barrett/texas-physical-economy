@@ -63,8 +63,8 @@ def _habitat(lat, lon, rings_key):
 
 
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
-def _wildfire(lat, lon):
-    return lc.wildfire_hazard(lat, lon, timeout=TIMEOUT)
+def _wildfire(lat, lon, rings_key):
+    return lc.wildfire_hazard(lat, lon, _rings(rings_key), timeout=TIMEOUT)
 
 
 @st.cache_data(ttl=30 * 24 * 3600, show_spinner=False)
@@ -109,7 +109,7 @@ LOOKUPS = {
     "geo": ("Census county and city lookup", _geo, False),
     "electric": ("electric territory map", _electric, False),
     "habitat": ("USFWS critical habitat map", _habitat, True),
-    "wildfire": ("USDA Forest Service wildfire map", _wildfire, False),
+    "wildfire": ("USDA Forest Service wildfire map", _wildfire, True),
     "block": ("Census block lookup", _block, False),
 }
 
@@ -645,14 +645,21 @@ def nature_answer(checks, edwards_present, answer):
         lines.append(fire["error"])
     elif fire:
         label = fire["label"] or "unknown"
+        shares = fire.get("shares") or {}
+        spread = ""
+        if fire.get("samples", 1) > 1 and len(shares) > 1:
+            ranked = sorted(shares.items(), key=lambda kv: -kv[1])
+            spread = (" (across the tract: "
+                      + ", ".join(f"{share:.0%} {name}"
+                                  for name, share in ranked) + ")")
         if fire["class"] in (4, 5):
             status = "check"
-            lines.append(f"Wildfire hazard: {label}. Expect higher "
+            lines.append(f"Wildfire hazard: {label}{spread}. Expect higher "
                          "insurance cost; clear brush around buildings "
                          "(Texas A&M Forest Service TxWRAP has local "
                          "detail).")
         else:
-            lines.append(f"Wildfire hazard: {label}.")
+            lines.append(f"Wildfire hazard: {label}{spread}.")
     else:
         # The map answered but has no rating at this point.
         lines.append("Wildfire hazard: the Forest Service map has no rating "

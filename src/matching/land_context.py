@@ -39,7 +39,7 @@ from pathlib import Path
 
 import requests
 
-from matching.parcels import distance_to_rings_m
+from matching.parcels import distance_to_rings_m, sample_points
 from matching.service_guard import (BadServiceReply, checked_json,
                                     require_layer_nonempty)
 
@@ -561,7 +561,9 @@ def critical_habitat(lat, lon, rings=None, miles=1.0, timeout=20):
             "miles": miles}
 
 
-def wildfire_hazard(lat, lon, timeout=20):
+def _wildfire_point(lat, lon, timeout):
+    """The hazard class code at one point, or None where the map has no
+    value."""
     response = requests.get(f"{WILDFIRE}/identify", params={
         "geometry": json.dumps({"x": lon, "y": lat,
                                 "spatialReference": {"wkid": 4326}}),
@@ -573,10 +575,53 @@ def wildfire_hazard(lat, lon, timeout=20):
     # NoData is the map saying it has no rating here.
     data = checked_json(response, ("value",))
     try:
-        code = int(float(data["value"]))
+        return int(float(data["value"]))
     except (TypeError, ValueError):
         return None
-    return {"class": code, "label": WHP_CLASSES.get(code)}
+
+
+# A hazard class counts for the tract when at least this share of the
+# mapped burnable sample points fall in it (assumption, not a published
+# figure): one stray cell doesn't set the rating, but a real patch does.
+WILDFIRE_MIN_SHARE = 0.2
+
+
+def wildfire_hazard(lat, lon, rings=None, timeout=20):
+    """Wildfire hazard for a tract: the map is sampled at points spread
+    across the tract (just the point without an outline), so a road cell
+    ("non-burnable") at the frontage can't stand for 50 acres of woodland.
+    Returns {"class", "label", "shares", "samples"}: class is the highest
+    burnable class covering at least WILDFIRE_MIN_SHARE of the burnable
+    sample points; shares maps each class label to its share of all
+    sample points. None when the map has no value anywhere."""
+    points = (sample_points(rings) if rings else [(lat, lon)])
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=min(len(points), 6)) as pool:
+        futures = [pool.submit(_wildfire_point, y, x, timeout)
+                   for y, x in points]
+        codes, errors = [], []
+        for future in futures:
+            try:
+                codes.append(future.result())
+            except Exception as error:  # noqa: BLE001 - a failed sample
+                errors.append(error)
+    if not codes:
+        raise errors[0]  # every sample failed: the lookup failed
+    codes = [c for c in codes if c is not None]
+    if not codes:
+        return None
+    shares = {}
+    for code in codes:
+        label = WHP_CLASSES.get(code, "unknown")
+        shares[label] = shares.get(label, 0) + 1 / len(codes)
+    burnable = [c for c in codes if 1 <= c <= 5]
+    if burnable:
+        code = max(c for c in set(burnable)
+                   if burnable.count(c) / len(burnable) >= WILDFIRE_MIN_SHARE)
+    else:
+        code = max(set(codes), key=codes.count)
+    return {"class": code, "label": WHP_CLASSES.get(code),
+            "shares": shares, "samples": len(codes)}
 
 
 CENSUS_GEOGRAPHIES = ("https://geocoding.geo.census.gov/geocoder/geographies/"
