@@ -443,6 +443,9 @@ def seed_state_from_url():
                 st.session_state[key] = parse(st.query_params[param])
             except (TypeError, ValueError):
                 pass
+    if "radius" in st.query_params:
+        # A link that names a radius reproduces that radius.
+        st.session_state["gw_radius_manual"] = True
 
 
 # Selections that should survive switching pages. Streamlit discards a
@@ -450,7 +453,8 @@ def seed_state_from_url():
 # plain session keys and restored when the page is drawn again.
 KEPT_WIDGETS = [
     "county_selection", "company_selection", "gw_lat", "gw_lon",
-    "gw_radius", "gw_years", "gw_supply_only", "statewide_year",
+    "gw_radius", "gw_radius_manual", "gw_years", "gw_supply_only",
+    "statewide_year",
     "combine_names", "exclude_location_error",
 ]
 

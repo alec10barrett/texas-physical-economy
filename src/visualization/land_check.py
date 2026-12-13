@@ -2019,12 +2019,16 @@ def key_stats(facts, R, v):
 
 
 def radius_note(radius):
-    """Where the water figures come from, next to the verdict: the sidebar
-    radius changes them."""
+    """Where the water figures come from, next to the verdict."""
     if not radius:
         return ""
-    return (f"Water figures use driller reports within {radius:g} mi; "
-            "changing the radius in the sidebar can change them.")
+    if st.session_state.get("gw_radius_manual"):
+        return (f"Water figures use driller reports within {radius:g} mi, "
+                "the radius you set under Advanced; a different radius can "
+                "change them.")
+    return (f"Water figures use driller reports within {radius:g} mi, picked "
+            "automatically: the smallest circle that holds enough nearby "
+            "wells.")
 
 
 def render_verdict(v, facts, R, answers):
@@ -3262,7 +3266,9 @@ URL_INPUTS = {"acres": float, "lot": float, "flood": int, "ease": int,
 def permalink_params(R, radius, plan=plans.DEFAULT_PLAN):
     ss = st.session_state
     params = {"page": PAGE_NAME, "lat": f"{R['lat']:.4f}",
-              "lon": f"{R['lon']:.4f}", "radius": radius}
+              "lon": f"{R['lon']:.4f}"}
+    if ss.get("gw_radius_manual"):
+        params["radius"] = radius  # automatic radii are recomputed
     if plan != plans.DEFAULT_PLAN:
         params["plan"] = plan
     price = ss.get(price_key(R["lat"], R["lon"]))

@@ -214,6 +214,28 @@ def within_radius(data, lat, lon, radius_mi, lat_col, lon_col):
     return box[box["distance_mi"] <= radius_mi]
 
 
+def auto_radius(wells, lat, lon, year_range=None):
+    """(radius_mi, wells_found): the smallest radius on AUTO_RADIUS_LADDER_MI
+    holding at least AUTO_MIN_WELLS water-supply reports in the year range,
+    or the largest radius if even that holds fewer. Counts what the water
+    answers count (supply wells, location errors excluded)."""
+    top = AUTO_RADIUS_LADDER_MI[-1]
+    near = within_radius(wells, lat, lon, top, "latitude", "longitude")
+    if year_range is not None:
+        near = near[near["year"].between(*year_range)]
+    if "water_supply_use" in near:
+        near = near[near["water_supply_use"].astype(bool)]
+    if "location_error" in near and st.session_state.get(
+            "exclude_location_error", True):
+        near = near[near["location_error"] == 0]
+    distances = near["distance_mi"]
+    for radius in AUTO_RADIUS_LADDER_MI:
+        found = int((distances <= radius).sum())
+        if found >= AUTO_MIN_WELLS:
+            return radius, found
+    return top, int((distances <= top).sum())
+
+
 def circle(lat, lon, radius_mi, points=72):
     angles = np.linspace(0, 2 * np.pi, points)
     dlat = radius_mi / 69.0 * np.sin(angles)
@@ -236,6 +258,13 @@ DEFAULT_SITE = (32.7, -101.95)  # Lamesa, Southern High Plains
 # Wells within this many miles of the site are used for the water answers.
 DEFAULT_RADIUS_MI = 5
 RADIUS_RANGE_MI = (1, 25)
+# Automatic radius: the smallest circle on this ladder that holds at least
+# AUTO_MIN_WELLS water-supply reports, so dense areas keep a tight, local
+# circle (the old 5 mi default) and sparse ones widen only as far as needed.
+# The 10-well floor matches the minimum the water card needs to give an
+# answer; 25 mi is the most the manual slider allows.
+AUTO_RADIUS_LADDER_MI = (5, 7, 10, 15, 20, 25)
+AUTO_MIN_WELLS = 10
 TX_BOUNDS = {"lat": (25.0, 37.0), "lon": (-107.0, -93.0)}
 CENSUS_GEOCODER = (
     "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
@@ -626,10 +655,11 @@ def radius_setting():
 
 def site_settings(wells, container=None):
     """Controls for the exact point and the well search, in the sidebar's
-    collapsed "Advanced" section when one is passed. The search radius
-    changes the water answers and the verdict, so it stays visible in the
-    sidebar itself. Returns (lat, lon, radius, year_range, supply_only)."""
-    radius = radius_setting()
+    collapsed "Advanced" section when one is passed. The search radius is
+    picked automatically from how many wells are nearby (auto_radius), so
+    the verdict doesn't move when someone drags a slider; a checkbox here
+    lets an expert set it by hand. Returns (lat, lon, radius, year_range,
+    supply_only)."""
     box = container or st.sidebar.expander("Advanced")
     max_year = int(wells["year"].max())
     st.session_state["gw_years_default"] = (CORE_START_YEAR, max_year)
@@ -661,6 +691,23 @@ def site_settings(wells, container=None):
              "wells. Monitoring wells and soil borings are usually shallow "
              "and would skew depth and water-level figures.",
     )
+    _pin_setting("gw_radius_manual", False, lambda v: isinstance(v, bool))
+    manual = box.checkbox(
+        "Set the well search radius myself", key="gw_radius_manual",
+        on_change=_save_setting, args=("gw_radius_manual",),
+        help="By default the radius is the smallest circle (from "
+             f"{AUTO_RADIUS_LADDER_MI[0]} up to {AUTO_RADIUS_LADDER_MI[-1]} "
+             f"miles) holding at least {AUTO_MIN_WELLS} nearby water wells. "
+             "A manual radius can change the water answers and the verdict.")
+    if manual:
+        _pin_setting("gw_radius", DEFAULT_RADIUS_MI,
+                     lambda v: isinstance(v, int)
+                     and RADIUS_RANGE_MI[0] <= v <= RADIUS_RANGE_MI[1])
+        radius = box.slider(
+            "Well search radius (miles)", *RADIUS_RANGE_MI, key="gw_radius",
+            on_change=_save_setting, args=("gw_radius",))
+    else:
+        radius, _ = auto_radius(wells, lat, lon, year_range)
     return lat, lon, radius, year_range, supply_only
 
 

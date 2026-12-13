@@ -22,7 +22,7 @@ def _app():
         gw.site_settings(wells, st.sidebar)
 
 
-SETTINGS = ["gw_lat", "gw_lon", "gw_radius", "gw_years", "gw_supply_only",
+SETTINGS = ["gw_lat", "gw_lon", "gw_radius", "gw_radius_manual", "gw_years", "gw_supply_only",
             "gw_site_label", "gw_site_mode", "gw_area"]
 
 
@@ -44,6 +44,7 @@ def _site_with_custom_settings():
     at = AppTest.from_function(_app, default_timeout=30)
     at.run()
     at.text_input(key="gw_search").input("30.8379, -98.3525").run()
+    at.checkbox(key="gw_radius_manual").check().run()
     at.slider(key="gw_radius").set_value(9).run()
     at.slider(key="gw_years").set_value((2005, 2020)).run()
     at.checkbox(key="gw_supply_only").uncheck().run()
@@ -183,3 +184,44 @@ def _use_point_twice():
 def test_use_this_point_twice_does_not_crash():
     at = AppTest.from_function(_use_point_twice, default_timeout=30).run()
     assert not at.exception, [e.value for e in at.exception]
+
+
+def test_radius_is_automatic_by_default_and_has_no_slider(offline):
+    at = AppTest.from_function(_app, default_timeout=30)
+    at.run()
+    at.text_input(key="gw_search").input("30.8379, -98.3525").run()
+    assert not at.exception
+    assert at.session_state["gw_radius_manual"] is False
+    assert not [s for s in at.slider if s.key == "gw_radius"]
+
+
+def test_auto_radius_widens_only_until_enough_wells():
+    import pandas as pd
+    # Wells every ~0.14 mi north of the site (0.002 deg lat).
+    def wells(n):
+        return pd.DataFrame({
+            "latitude": [30.0 + 0.002 * (i + 1) for i in range(n)],
+            "longitude": [-98.0] * n, "year": [2020] * n,
+            "water_supply_use": [True] * n, "location_error": [0] * n})
+    # Plenty within 5 mi: keep the tight default.
+    assert gw.auto_radius(wells(12), 30.0, -98.0) == (5, 12)
+    # Sparse: widen to the cap, report what was found.
+    sparse = wells(3)
+    assert gw.auto_radius(sparse, 30.0, -98.0) == (25, 3)
+    # Wells outside the year range don't count; non-supply wells don't.
+    old = wells(12).assign(year=2001)
+    assert gw.auto_radius(old, 30.0, -98.0, (2010, 2026)) == (25, 0)
+    mon = wells(12).assign(water_supply_use=False)
+    assert gw.auto_radius(mon, 30.0, -98.0) == (25, 0)
+
+
+def test_auto_radius_picks_the_smallest_step_with_ten_wells():
+    import pandas as pd
+    # 4 wells inside 5 mi, 4 more between 5 and 7 mi, 4 more 7-10 mi.
+    miles = [1, 2, 3, 4, 5.5, 6, 6.5, 6.9, 8, 9, 9.5, 9.9]
+    frame = pd.DataFrame({
+        "latitude": [30.0 + m / 69.0 for m in miles],
+        "longitude": [-98.0] * len(miles), "year": [2020] * len(miles),
+        "water_supply_use": [True] * len(miles),
+        "location_error": [0] * len(miles)})
+    assert gw.auto_radius(frame, 30.0, -98.0) == (10, 12)

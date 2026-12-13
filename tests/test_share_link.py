@@ -25,7 +25,8 @@ def test_link_has_coordinates_and_settings_but_no_address_or_parcel_id():
     assert not at.exception, [e.value for e in at.exception]
     params = json.loads(at.markdown[0].value)
     assert params["lat"] == "30.7600" and params["lon"] == "-98.2700"
-    assert params["plan"] == "split" and params["radius"] == 5
+    assert params["plan"] == "split"
+    assert "radius" not in params  # automatic radii are recomputed
     assert "label" not in params and "parcel" not in params
     blob = json.dumps(params).lower()
     for text in ("county road", "burnet", "51518", "individual"):
