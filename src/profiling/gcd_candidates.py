@@ -37,6 +37,7 @@ HEADING = re.compile(
     r"^\s*(?:(?:RULE|Rule|SECTION|Section|Sec\.|ARTICLE|Article|CHAPTER|"
     r"Chapter|Subchapter|SUBCHAPTER)\s+[\dIVXA-Z][\w.\-()]*"
     r"|§+\s*\d[\w.\-()]*|\d+\.\d+(?:\.\d+)*\.?\s+[A-Z]|"
+    r"\d+-\d+(?:\.\d+)*\.?\s+[A-Z]|"
     r"\d{3}\.\d+\s)", re.M)
 ENUM = re.compile(r"^\s*(?:\([a-z0-9]{1,3}\)|[A-Z]\.|\d{1,2}\.|[a-z]\))\s+\S")
 
