@@ -580,6 +580,39 @@ def _wildfire_point(lat, lon, timeout):
         return None
 
 
+def _retry(fn, tries=2, delay=1.0):
+    """Call fn(); on any failure wait and try again, so one slow answer
+    from a public service isn't shown to a buyer as a failed check."""
+    for attempt in range(tries):
+        try:
+            return fn()
+        except Exception:  # noqa: BLE001 - the last failure is re-raised
+            if attempt == tries - 1:
+                raise
+            time.sleep(delay * (attempt + 1))
+
+
+def _wildfire_samples(points, timeout):
+    """Hazard class codes for many (lat, lon) points in one request to the
+    map's getSamples call (None where it has no value). The map's cells are
+    270 m, so one request for the whole tract replaces a request per point."""
+    response = requests.get(f"{WILDFIRE}/getSamples", params={
+        "geometry": json.dumps({"points": [[x, y] for y, x in points],
+                                "spatialReference": {"wkid": 4326}}),
+        "geometryType": "esriGeometryMultipoint",
+        "returnFirstValueOnly": "true", "f": "json"},
+        timeout=timeout, headers={"User-Agent": USER_AGENT})
+    response.raise_for_status()
+    data = checked_json(response, ("samples",))
+    codes = []
+    for sample in data["samples"]:
+        try:
+            codes.append(int(float(sample["value"])))
+        except (TypeError, ValueError, KeyError):
+            codes.append(None)
+    return codes
+
+
 # A hazard class counts for the tract when at least this share of the
 # mapped burnable sample points fall in it (assumption, not a published
 # figure): one stray cell doesn't set the rating, but a real patch does.
@@ -593,20 +626,25 @@ def wildfire_hazard(lat, lon, rings=None, timeout=20):
     Returns {"class", "label", "shares", "samples"}: class is the highest
     burnable class covering at least WILDFIRE_MIN_SHARE of the burnable
     sample points; shares maps each class label to its share of all
-    sample points. None when the map has no value anywhere."""
+    sample points. None when the map has no value anywhere. One request
+    for all points, retried once; if that still fails, each point is asked
+    for separately."""
     points = (sample_points(rings) if rings else [(lat, lon)])
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=min(len(points), 6)) as pool:
-        futures = [pool.submit(_wildfire_point, y, x, timeout)
-                   for y, x in points]
-        codes, errors = [], []
-        for future in futures:
-            try:
-                codes.append(future.result())
-            except Exception as error:  # noqa: BLE001 - a failed sample
-                errors.append(error)
-    if not codes:
-        raise errors[0]  # every sample failed: the lookup failed
+    try:
+        codes = _retry(lambda: _wildfire_samples(points, timeout))
+    except Exception:  # noqa: BLE001 - fall back to one request per point
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(len(points), 6)) as pool:
+            futures = [pool.submit(_retry, lambda y=y, x=x: _wildfire_point(
+                y, x, timeout)) for y, x in points]
+            codes, errors = [], []
+            for future in futures:
+                try:
+                    codes.append(future.result())
+                except Exception as error:  # noqa: BLE001
+                    errors.append(error)
+        if not codes:
+            raise errors[0]  # every sample failed: the lookup failed
     codes = [c for c in codes if c is not None]
     if not codes:
         return None

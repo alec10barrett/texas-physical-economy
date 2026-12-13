@@ -47,15 +47,19 @@ def risk_text(a):
             f"{a.get('risk_text') or a['headline']}")
 
 
-def top_risks(answers, n=3, order=None):
+def top_risks(answers, n=3, order=None, include_failed=True):
     """The flagged cards that matter most. order: question titles, most
-    important first (the plan's); default RISK_ORDER."""
+    important first (the plan's); default RISK_ORDER. include_failed=False
+    leaves out lookups that couldn't run (the page lists those apart, so the
+    count of flags and the list agree)."""
     rank = {q: i for i, q in enumerate(order or RISK_ORDER)}
     # A lookup that couldn't run is something to act on (reload, or ask the
     # agency): it ranks after likely problems and before other items.
     flagged = [a for a in answers
                if a["status"] in ("problem", "check")
-               or display_status(a) == "failed"]
+               or (include_failed and display_status(a) == "failed")]
+    flagged = [a for a in flagged if include_failed
+               or display_status(a) != "failed"]
     tier = {"problem": 0, "failed": 1, "check": 2}
     flagged.sort(key=lambda a: (tier[display_status(a)],
                                 rank.get(a["question"], 99)))
@@ -92,7 +96,7 @@ def rating(answers, failed=0):
     nodata_text = (f"{nodata} {'checks' if nodata != 1 else 'check'} "
                    f"{'have' if nodata != 1 else 'has'} no data"
                    if nodata else "")
-    caveat = (f" ({plural(failed, 'check')} couldn't run — reload to retry)"
+    caveat = (f" ({plural(failed, 'check')} couldn't run — use Retry below)"
               if failed else "")
     scope = "completed" if failed else "had data"
     if counts["problem"]:

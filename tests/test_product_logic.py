@@ -299,12 +299,11 @@ def test_wildfire_samples_the_whole_tract_not_one_road_cell(monkeypatch):
     # A 53-acre tract whose frontage point lands on a highway cell
     # ("non-burnable", 6) but whose woods are moderate/high.
     from matching import land_context
-    codes = iter([6, 3, 3, 4, 3, 3, 6, 3, 4, 3, 3, 3])
-    monkeypatch.setattr(land_context, "_wildfire_point",
-                        lambda lat, lon, timeout: next(codes))
+    pattern = [6, 3, 3, 4, 3, 3, 6, 3, 4, 3, 3, 3]
+    monkeypatch.setattr(land_context, "_wildfire_samples",
+                        lambda points, timeout: pattern[:len(points)])
     ring = [[-98.28, 30.75], [-98.26, 30.75], [-98.26, 30.77],
             [-98.28, 30.77], [-98.28, 30.75]]
-    # Serial pool order doesn't matter: the multiset of codes does.
     out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
     assert out["samples"] > 1 and out["label"] != "non-burnable"
     assert out["class"] == 4  # high covers >= 20% of burnable samples
@@ -317,9 +316,9 @@ def test_wildfire_samples_the_whole_tract_not_one_road_cell(monkeypatch):
 
 def test_one_stray_high_cell_does_not_set_the_rating(monkeypatch):
     from matching import land_context
-    codes = iter([3] * 11 + [4])
-    monkeypatch.setattr(land_context, "_wildfire_point",
-                        lambda lat, lon, timeout: next(codes))
+    pattern = [3] * 11 + [4]
+    monkeypatch.setattr(land_context, "_wildfire_samples",
+                        lambda points, timeout: pattern[:len(points)])
     ring = [[-98.28, 30.75], [-98.26, 30.75], [-98.26, 30.77],
             [-98.28, 30.77], [-98.28, 30.75]]
     out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
@@ -400,3 +399,70 @@ def test_state_road_frontage_adds_a_driveway_permit_step():
         {"county": "Burnet"}, {"fronts_road": False,
                                "roads": ["State Highway 29"]}) is None
     assert land_check.driveway_step({"county": None}, None) is None
+
+
+def test_wildfire_retries_once_then_falls_back_to_single_points(monkeypatch):
+    from matching import land_context
+    monkeypatch.setattr(land_context.time, "sleep", lambda s: None)
+    calls = {"batch": 0, "single": 0}
+
+    def batch(points, timeout):
+        calls["batch"] += 1
+        raise TimeoutError("slow")
+
+    def single(lat, lon, timeout):
+        calls["single"] += 1
+        return 3
+    monkeypatch.setattr(land_context, "_wildfire_samples", batch)
+    monkeypatch.setattr(land_context, "_wildfire_point", single)
+    ring = [[-98.28, 30.75], [-98.26, 30.75], [-98.26, 30.77],
+            [-98.28, 30.77], [-98.28, 30.75]]
+    out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
+    assert calls["batch"] == 2 and calls["single"] > 0
+    assert out["class"] == 3
+
+
+def test_wildfire_succeeds_when_the_second_try_answers(monkeypatch):
+    from matching import land_context
+    monkeypatch.setattr(land_context.time, "sleep", lambda s: None)
+    tries = []
+
+    def batch(points, timeout):
+        tries.append(1)
+        if len(tries) == 1:
+            raise TimeoutError("slow")
+        return [2] * len(points)
+    monkeypatch.setattr(land_context, "_wildfire_samples", batch)
+    out = land_context.wildfire_hazard(30.76, -98.27)
+    assert len(tries) == 2 and out["class"] == 2
+
+
+def test_wildfire_fails_only_when_every_attempt_fails(monkeypatch):
+    import pytest
+    from matching import land_context
+    monkeypatch.setattr(land_context.time, "sleep", lambda s: None)
+
+    def down(*a, **k):
+        raise TimeoutError("down")
+    monkeypatch.setattr(land_context, "_wildfire_samples", down)
+    monkeypatch.setattr(land_context, "_wildfire_point", down)
+    with pytest.raises(TimeoutError):
+        land_context.wildfire_hazard(30.76, -98.27)
+
+
+def test_confidence_note_names_what_sets_the_total_and_what_is_high():
+    from costs.estimate import CostItem
+    import land_check
+    cost = {"confidence": "Low", "items": [
+        CostItem("water", "Water: private well", 1, 2, "High", "x"),
+        CostItem("septic", "Septic", 1, 2, "Medium", "x"),
+        CostItem("electric", "Electric: line from the road", 1, 2, "Low",
+                 "x"),
+        CostItem("contingency", "Contingency", 1, 2, "Low", "x")]}
+    note = land_check.confidence_note(cost)
+    assert "Overall confidence is Low" in note
+    assert "Electric: line from the road sets it" in note
+    assert "Water: private well is High" in note
+    assert "Contingency" not in note and "Septic" not in note
+    assert land_check.confidence_note({"confidence": "High",
+                                       "items": cost["items"]}) == ""

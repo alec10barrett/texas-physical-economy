@@ -128,6 +128,15 @@ def _septic_agent(R):
 # ANSWERS: one card per buyer question
 # ---------------------------------------------------------
 
+def years_in(facts):
+    """' (reports filed 2001–2026)' for the wells behind a figure."""
+    years = facts.get("report_years")
+    if not years:
+        return ""
+    return (f" (reports filed {years[0]}–{years[1]})" if years[0] != years[1]
+            else f" (reports filed {years[0]})")
+
+
 def dry_more_common(k, n, state_rate):
     """Dry holes are 'more common than usual' only when the local rate is at
     least dry_hole_ratio times the statewide rate and the sample's interval
@@ -182,7 +191,8 @@ def water_source_answer(facts, R):
         if dry_more_common(dry_k, supply_n, facts["state_dry_rate"]):
             dry_high = True
             dry_text = (f"Dry holes are more common than usual: {counted} "
-                        f"nearby wells were abandoned right after drilling "
+                        f"nearby wells were abandoned right after drilling"
+                        f"{years_in(facts)} "
                         f"(Texas: {facts['state_dry_rate']:.0%}).")
             if water_rules.is_small(supply_n):
                 dry_text += " That's a small sample, so it could be chance."
@@ -196,7 +206,7 @@ def water_source_answer(facts, R):
                 "value"]:
             # A high-looking rate whose range reaches the statewide rate:
             # shown, not flagged.
-            dry_text = (f"Dry holes nearby: {counted} (Texas: "
+            dry_text = (f"Dry holes nearby: {counted}{years_in(facts)} (Texas: "
                         f"{facts['state_dry_rate']:.0%}). Not clearly "
                         "different from the state: the sample is "
                         + ("small" if water_rules.is_small(supply_n)
@@ -999,13 +1009,17 @@ def lots_answer(R, checks=None):
         lines.append(f"{R['district_name']}'s well rules aren't in our "
                      "dataset yet, so district limits aren't applied.")
     if private["max_lots"] >= 2:
+        lines.append("This is a ceiling, not a plan for one home: it applies "
+                     "the lot size from the groundwater district and septic "
+                     "rules, not county or city platting rules, setbacks or "
+                     "road layout.")
         lines.append("Splitting land usually means a county plat, and the "
                      "county can require a water availability study.")
     n = private["max_lots"]
     risk = None
     if n:
         headline = (f"{count[0].upper() + count[1:]} homesites on wells and "
-                    "septic." if n > 1 else
+                    "septic, as a ceiling." if n > 1 else
                     "One homesite on a well and septic.")
         unknown_water = R.get("water_unknown")
         rules_missing = bool(R["district_name"] and not R["district"])
@@ -1139,7 +1153,29 @@ def all_answers(facts, R, checks=None):
     for a in answers:
         if not a.get("sources"):
             a["sources"] = card_sources(a["question"])
+    add_saved_notes(answers, (checks or {}).get("_saved"))
     return answers
+
+
+# The live lookups each card is built from, for saying when a card rests on
+# a saved answer instead of a live one.
+CARD_LOOKUPS = {"Is there road access?": ("road",),
+                "City rules and property taxes?": ("city", "geo"),
+                "Power and internet?": ("electric", "block"),
+                "Wildfire and protected species?": ("wildfire", "habitat")}
+
+
+def add_saved_notes(answers, saved):
+    """Tell the buyer when part of a card is the last saved answer, not a
+    live one (a service didn't respond just now), and from when."""
+    for a in answers:
+        used = {name: saved[name] for name in
+                CARD_LOOKUPS.get(a["question"], ()) if name in (saved or {})}
+        if used:
+            when = min(used.values())
+            a["details"].append(
+                f"Part of this check is a saved result from {when}: the "
+                "live map service didn't answer just now.")
 
 
 # ---------------------------------------------------------
@@ -1399,7 +1435,7 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
                           if n in LOOKUP_WORDS])
         todo.insert(0, (
             "Re-run the checks that couldn't run",
-            f"Couldn't check: {names}. Reload this page in a minute. Until "
+            f"Couldn't check: {names}. Use Retry, or reload in a minute. Until "
             "they run, don't treat those items as clear.",
             "You: reload, or search the site again"))
     return todo + items
@@ -1586,7 +1622,7 @@ def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
         headline = blocked["headline"]
         if blocked["kind"] == "service" and failed:
             headline += (f" ({plural(len(failed), 'check')} couldn't run "
-                         "— reload to retry)")
+                         "— use Retry below)")
         rated = ("unknown", headline)
     cost["not_priced"] = list(cost.get("not_priced") or []) + [
         f"Couldn't check {LOOKUP_WORDS[name]}, so anything it would add "
@@ -1594,9 +1630,15 @@ def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
         for name in failed if name in UNPRICED_WHEN_FAILED]
     return {"rating": rated, "counts": counts, "plan": plan,
             "failed": failed,
-            "risks": top_risks(answers, order=plans.risk_order(plan)),
+            "risks": top_risks(answers, order=plans.risk_order(plan),
+                               include_failed=False),
             "risks_total": len(top_risks(answers, n=len(answers),
-                                         order=plans.risk_order(plan))),
+                                         order=plans.risk_order(plan),
+                                         include_failed=False)),
+            # Checks that couldn't run are listed apart from real flags, so
+            # the counts and the list agree.
+            "couldnt_check": [a for a in answers
+                              if display_status(a) == "failed"],
             "opportunities": opportunities(
                 answers, lambda a: plans.wanted_upside(a, plan)),
             "cost": cost,
@@ -2065,11 +2107,18 @@ def render_verdict(v, facts, R, answers):
     if more > 0:
         risks += (f"<li><span class='lc-dot'></span><span>"
                   f"and {more} more flagged below</span></li>")
+    unrun = "".join(
+        f"<li><span class='lc-dot failed'></span><span><b>"
+        f"{html.escape(TOPIC.get(a['question'], a['question']))}</b> — "
+        "couldn't be checked just now</span></li>"
+        for a in v.get("couldnt_check") or [])
     opps = "".join(f"<li><span class='lc-dot plus'></span>"
                    f"<span>{_md_inline(text)}</span></li>"
                    for text in v.get("opportunities") or [])
     cols = ((f"<div><div class='lc-q'>Look into first</div><ul>{risks}"
              "</ul></div>" if risks else "")
+            + (f"<div><div class='lc-q'>Couldn't check</div><ul>{unrun}"
+               "</ul></div>" if unrun else "")
             + (f"<div><div class='lc-q'>Upside</div><ul>{opps}</ul></div>"
                if opps else ""))
     st.markdown(
@@ -2448,6 +2497,34 @@ def render_price(R, v, plan):
                "enter.")
 
 
+def confidence_note(cost):
+    """Why the overall confidence is what it is, when it's below High: the
+    total takes the lowest confidence of any line, so say which lines set it
+    and which are High (a High-confidence well line shouldn't read as
+    contradicting a Low total)."""
+    items = [i for i in (cost.get("items") or []) if i.key != "contingency"]
+    overall = cost.get("confidence")
+    if overall in (None, "High") or not items:
+        return ""
+    drag = [i.label for i in items if i.confidence == overall]
+    high = [i.label for i in items if i.confidence == "High"]
+    if not drag:
+        return ""
+    text = (f"Overall confidence is {overall} because it takes the lowest "
+            f"of any line: {and_list(drag)} {word(len(drag), 'sets', 'set')}"
+            " it.")
+    if high:
+        text += (f" {and_list(high)} {word(len(high), 'is', 'are')} "
+                 "High.")
+    return text
+
+
+def confidence_note_html(cost):
+    note = confidence_note(cost)
+    return (f"<div class='lc-d' style='margin-top:8px'>{html.escape(note)}"
+            "</div>" if note else "")
+
+
 def render_costs(v):
     cost = v["cost"]
     plan = plans.get(v.get("plan"))
@@ -2487,6 +2564,7 @@ def render_costs(v):
                   f"priced</b> · {html.escape(text)}</div>"
                   for text in (cost.get("not_priced") or [])
                   + plan["cost_not_priced"])
+        + confidence_note_html(cost)
         + f"<div class='lc-src'>{html.escape(COST_NOTE)} Tap a line for "
         "what it's based on.</div></div>", unsafe_allow_html=True)
 
@@ -2600,6 +2678,11 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
 
     v = verdict(answers, facts, R, checks, plan)
     render_verdict(v, facts, R, answers)
+    if v.get("failed"):
+        # A failed lookup isn't cached, so a rerun asks the service again.
+        st.button("Retry the checks that couldn't run", key="lc_retry",
+                  help="Asks the map services again. Checks that worked "
+                       "aren't repeated.")
     # The asking price is the number buyers screenshot: right under the
     # verdict, ahead of the lists.
     render_price(R, v, plan)

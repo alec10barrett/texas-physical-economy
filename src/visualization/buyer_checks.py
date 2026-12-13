@@ -16,6 +16,7 @@ from datetime import date
 
 import streamlit as st
 
+import lookup_cache
 from broadband import describe
 from common import run_in_threads
 from costs.config import load_config
@@ -191,14 +192,39 @@ def note_failed(a, text):
     return a
 
 
+# How old a saved answer may be before it isn't used as a fallback (days).
+# Maps that are fixed datasets can fall back far; maps that change monthly
+# can't.
+SAVED_MAX_DAYS = {"wildfire": 730, "habitat": 365, "road": 45, "city": 90,
+                  "geo": 90, "electric": 90, "block": 365, "water": 365}
+
+
 def run_all(lat, lon, rings_key):
-    """{name: result or {"error": reason}} for every lookup, in parallel."""
+    """{name: result or {"error": reason}} for every lookup, in parallel.
+    A lookup that fails but has a saved answer for this exact place uses it;
+    out["_saved"] then maps its name to the date the answer was saved."""
     lat, lon = round(lat, 5), round(lon, 5)
+    saved_from = {}
 
     def job(name):
         _, fn, uses_rings = LOOKUPS[name]
         args = (lat, lon, rings_key) if uses_rings else (lat, lon)
-        return lambda: fn(*args)
+        key = (lat, lon, rings_key if uses_rings else None)
+
+        def run():
+            try:
+                result = fn(*args)
+            except Exception:
+                saved = lookup_cache.load(name, key, SAVED_MAX_DAYS.get(
+                    name, 30))
+                if saved is None or isinstance(saved[0], dict) and \
+                        saved[0].get("error"):
+                    raise
+                saved_from[name] = saved[1]
+                return saved[0]
+            lookup_cache.save(name, key, result)
+            return result
+        return run
 
     names = [n for n in LOOKUPS if n != "block" or broadband_tables()]
     if rings_key is not None:
@@ -222,6 +248,8 @@ def run_all(lat, lon, rings_key):
                          "kind": kind}
         else:
             out[name] = result
+    if saved_from:
+        out["_saved"] = saved_from
     return out
 
 

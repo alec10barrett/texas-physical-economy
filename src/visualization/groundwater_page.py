@@ -1001,7 +1001,9 @@ def render_risk_and_cost(supply_near, facts, dry_rate, state_dry_rate,
                 f"{dry_n:,} of {plural(len(supply_near), 'water-supply well')} "
                 f"(**{dry_rate:.1%}**) {word(dry_n, 'was', 'were')} plugged "
                 "within 48 hours of "
-                f"drilling. Texas overall: {state_dry_rate:.1%}."
+                f"drilling ({supply_near['year'].min():.0f}–"
+                f"{supply_near['year'].max():.0f}). Texas overall: "
+                f"{state_dry_rate:.1%}."
             )
             by_year = (
                 supply_near.groupby("year")["plugged_within_48h"]
