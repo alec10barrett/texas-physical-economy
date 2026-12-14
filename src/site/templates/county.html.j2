@@ -17,12 +17,25 @@
 <h1>Water wells, groundwater rules and septic in {{ f.county }} County, Texas</h1>
 <p class="lede">{{ lede }}</p>
 
+<section class="cta top">
+<p><strong>Buying a specific tract?</strong> <a href="{{ tool_url }}{{ '&' if '?' in tool_url else '?' }}county={{ f.county | urlencode }}">Run a free Land check for an address in {{ f.county }} County</a> to get water, septic, access and cost answers for that parcel.</p>
+</section>
+
 <section class="glance">
 <h2>At a glance</h2>
 <ul>
 {% for b in glance %}<li>{{ b | safe }}</li>
 {% endfor %}</ul>
 </section>
+
+{% if who %}<section id="who" class="who">
+<h2>Who to call in {{ f.county }} County</h2>
+<table>
+<tr><th>Office</th><th>Call about</th><th>Phone</th><th>Website</th></tr>
+{% for r in who %}<tr><td>{{ r.office }}</td><td>{{ r.why }}</td><td>{% if r.tel %}<a href="{{ r.tel }}">{{ r.phone }}</a>{% else %}{{ r.phone }}{% endif %}</td><td>{% if r.website %}<a href="{{ r.website }}" rel="nofollow">{{ r.website | replace("https://", "") | replace("http://", "") | trim("/") }}</a>{% endif %}</td></tr>
+{% endfor %}</table>
+<p class="src">Sources: <a href="https://comptroller.texas.gov/taxes/property-tax/county-directory/" rel="nofollow">Texas Comptroller county directory</a> (appraisal districts and tax offices, as reported by each office), the TxDOT district pages, and the groundwater districts' own listings. Offices change; confirm before you rely on a number.</p>
+</section>{% endif %}
 
 {% if well_paras %}<section id="wells">
 <h2>Drilling a well in {{ f.county }} County</h2>

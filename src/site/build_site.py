@@ -18,7 +18,9 @@ from dotenv import load_dotenv
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from assets_css import CSS  # noqa: E402
+import county_contacts  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 FACTS = ROOT / "data" / "processed" / "site" / "county_facts"
@@ -156,6 +158,18 @@ def main():
                    "Where we have verified a district’s rules against its official document, each item below is quoted with its section and page.")
         s_intro = (f"{f['county']} County’s OSSF order applies to: {f['septic']['authorized_agent']}. "
                    "Each item is quoted from the county’s own documents." if f.get("septic") else "")
+        who = county_contacts.directory(f["county"])
+        for d in f["districts"]:
+            ct = contacts.get(d["name"])
+            if ct and (ct.get("Phone") or ct.get("Website")):
+                site = (ct.get("Website") or "").strip()
+                who.append({
+                    "office": d["name"],
+                    "why": "Well registration, permits and spacing rules",
+                    "phone": ct.get("Phone", ""),
+                    "tel": county_contacts._tel(ct.get("Phone")),
+                    "website": county_contacts._site(site),
+                    "updated": "", "source": ""})
         url = f"texas/{c['slug']}/"
         canon = (a.base_url.rstrip("/") + "/" + url) if a.base_url else None
         title = f"{f['county']} County, TX Water Wells, Groundwater Rules & Septic"
@@ -171,7 +185,7 @@ def main():
         html = tpl.render(f=f, title=title, description=description(f), canonical=canon, root="../../",
                           jsonld=json.dumps(ld).replace("</", "<\\/"), lede=lede, glance=glance, well_paras=well_p,
                           level_para=level, context_paras=ctx, district_intro=d_intro, septic_intro=s_intro,
-                          septic_labels=SEP_LABELS, contacts=contacts, related=rel, tool_url=a.tool_url,
+                          septic_labels=SEP_LABELS, contacts=contacts, who=who, related=rel, tool_url=a.tool_url,
                           rank=rank)
         d = out / url
         d.mkdir(parents=True, exist_ok=True)

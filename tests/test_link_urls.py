@@ -61,3 +61,13 @@ def test_phone_links_in_html_for_cards():
     from wording import link_contacts
     assert link_contacts("Call 254-897-4094.", html=True) == (
         'Call <a href="tel:+12548974094">254-897-4094</a>.')
+
+
+def test_county_contact_lines_link_phones_and_sites():
+    import land_check
+    lines = land_check.county_contact_lines("Burnet")
+    text = "\n".join(lines)
+    assert "**Appraisal district**" in text
+    assert "(tel:+15127568291)" in text and "https://www.burnet-cad.org" in text
+    assert "TxDOT Austin District" in text
+    assert land_check.county_contact_lines("Nowhere") == []

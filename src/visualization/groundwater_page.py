@@ -607,8 +607,7 @@ def render_search_box(wells):
     search_col.text_input(
         "Address, town, county, or coordinates",
         key="gw_search",
-        placeholder="e.g. 1200 County Road 140, Burnet  ·  Dripping Springs"
-                    "  ·  Hays County  ·  30.05, -99.14",
+        placeholder="Address, town, county or 30.05, -99.14",
         on_change=_on_search,
         args=(centers,),
         help="A town name goes to the middle of that town; for land outside "

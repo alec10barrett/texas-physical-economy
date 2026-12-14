@@ -10,7 +10,7 @@ blockquote{margin:.4rem 0 1rem;padding:.4rem .9rem;border-left:3px solid #8aa;ba
 cite{display:block;color:#555;font-size:.85rem}
 .card{border:1px solid #d9d9d0;border-radius:8px;padding:0 16px 8px;margin:1rem 0;background:#fff}
 .src{font-size:.85rem;color:#555}.glance{background:#fff;border:1px solid #d9d9d0;border-radius:8px;padding:0 18px 6px}
-.cta{background:#e8f1ec;border-radius:8px;padding:2px 18px 10px;margin-top:2rem}
+.cta.top{margin:1rem 0 1.5rem;padding:10px 18px}.cta.top p{margin:0}.who td a{word-break:break-word}.cta{background:#e8f1ec;border-radius:8px;padding:2px 18px 10px;margin-top:2rem}
 footer{margin-top:3rem;font-size:.85rem;color:#555;border-top:1px solid #d9d9d0}
 .grid{columns:3 180px;list-style:none;padding:0}
 """

@@ -48,3 +48,44 @@ def txdot_district(county):
     """The TxDOT district serving a county: number, name, phone, address."""
     name = (county or "").lower().removesuffix(" county").strip()
     return dict(_txdot_rows().get(name) or {})
+
+
+def _site(url):
+    url = (url or "").strip()
+    return url if not url or url.lower().startswith("http") else "https://" + url
+
+
+def _tel(phone):
+    digits = "".join(ch for ch in (phone or "") if ch.isdigit())
+    return f"tel:+1{digits}" if len(digits) == 10 else ""
+
+
+def directory(county):
+    """Who to call in a county, as rows of dicts: office, why, phone, tel,
+    website, updated, source. Appraisal district, tax assessor-collector and
+    the TxDOT district office; groundwater districts are added by callers
+    (their directory lives with the water data). Empty offices are skipped."""
+    rows = []
+    for kind, label, why in (
+            ("appraisal_district", "Appraisal district",
+             "Tax record, owner of record, acreage, ag valuation"),
+            ("tax_office", "Tax assessor-collector",
+             "Tax bills and any taxes owed on the tract")):
+        rec = office(county, kind)
+        if rec and (rec.get("phone") or rec.get("website")):
+            rows.append({"office": label, "why": why,
+                         "phone": rec.get("phone", ""),
+                         "tel": _tel(rec.get("phone")),
+                         "website": _site(rec.get("website")),
+                         "updated": rec.get("last_updated", ""),
+                         "source": rec.get("source_url", "")})
+    d = txdot_district(county)
+    if d.get("district_phone"):
+        rows.append({"office": f"TxDOT {d['district_name']} District",
+                     "why": "Driveway permits on state highways and "
+                            "farm-to-market roads",
+                     "phone": d["district_phone"],
+                     "tel": _tel(d["district_phone"]),
+                     "website": _site(d.get("district_url")),
+                     "updated": "", "source": d.get("district_url", "")})
+    return rows

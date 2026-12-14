@@ -3285,6 +3285,26 @@ def county_districts(county, points):
                   key=lambda kv: -kv[1])
 
 
+def county_contact_lines(county, districts=()):
+    """Markdown bullets: who to call in this county (appraisal district, tax
+    office, TxDOT district, groundwater districts), phones and sites linked.
+    districts is [(name, share)] as from county_districts()."""
+    lines = []
+    for row in county_contacts.directory(county):
+        site = row["website"].removeprefix("https://").removeprefix(
+            "http://").rstrip("/")
+        lines.append(
+            f"**{row['office']}** ({row['why'].lower()}): "
+            + link_contacts(" · ".join(x for x in (row["phone"], site) if x)))
+    for name, _ in list(districts)[:3]:
+        contact = gcd_contact(name)
+        if contact:
+            lines.append(f"**{name}** (well registration, permits and "
+                         "spacing rules): "
+                         + link_contacts(_contact_text(contact)))
+    return lines
+
+
 def render_area(wells, county):
     """A county was picked: county-wide figures only, then pick a tract."""
     summary = area_summary.county_summary(
@@ -3351,6 +3371,14 @@ def render_area(wells, county):
                      "which add TCEQ rules for building and septic.")
     for line in lines:
         st.markdown(f"- {line}")
+    who = county_contact_lines(county, districts)
+    if who:
+        st.markdown(f"##### Who to call in {html.escape(county)} County")
+        for line in who:
+            st.markdown(f"- {line}")
+        st.caption("From the Texas Comptroller's county directory, TxDOT "
+                   "and the groundwater districts. Offices change; confirm "
+                   "before you rely on a number.")
     st.markdown("##### Pick a tract")
     gw.render_candidate_prompt("area")
     gw.render_area_map(sample, summary["center"])
