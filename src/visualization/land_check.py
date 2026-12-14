@@ -1297,6 +1297,34 @@ def driveway_step(R, road):
             "access point.", who)
 
 
+def electric_step(checks):
+    """"Ask the electric provider for a line-extension quote", with the
+    provider's phone and website from the PUC service-area layers, or None
+    when no provider is mapped (or the lookup failed: the failed-lookup
+    items cover that)."""
+    providers = (checks or {}).get("electric")
+    if not providers or not isinstance(providers, list):
+        return None
+    named = [p for p in providers if p.get("name")][:2]
+    if not named:
+        return None
+
+    def contact(p):
+        site = (p.get("website") or "").strip().removeprefix(
+            "https://").removeprefix("http://").rstrip("/")
+        text = " · ".join(x for x in ((p.get("phone") or "").strip(), site)
+                          if x)
+        return f"{buyer_checks.short_provider(p['name'])}: {text}" if text \
+            else buyer_checks.short_provider(p["name"])
+    names = " or ".join(buyer_checks.short_provider(p["name"])
+                        for p in named)
+    return (f"Ask {names} what a power line to the house site would cost",
+            "The cost depends on how far the nearest line is from where the "
+            "house will go. Ask for the line-extension policy and a quote "
+            "before you count on the price.",
+            "; ".join(contact(p) for p in named))
+
+
 def parcel_of(R):
     return R.get("parcel") or {}
 
@@ -1362,6 +1390,9 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
         "The soil test decides the septic system type and cost, and where "
         "the house can go.",
         f"A licensed site evaluator; permits from {_septic_agent(R)}"))
+    power = electric_step(checks)
+    if power:
+        items.append(power)
     flood = R["flood"] or {}
     failed = failed_lookups(R, facts)
     if "flood" in failed:

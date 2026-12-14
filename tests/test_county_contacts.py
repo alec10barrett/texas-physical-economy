@@ -86,3 +86,22 @@ def test_driveway_step_names_the_district_office():
     road = {"fronts_road": True, "roads": ["SH 29"]}
     step = land_check.driveway_step({"county": "Burnet"}, road)
     assert "Austin District" in step[2] and "512-832-7000" in step[2]
+
+
+def test_electric_step_has_provider_phone_and_website():
+    import land_check
+    checks = {"electric": [{"name": "Bartlett Electric Cooperative, Inc.",
+                            "phone": "254-527-3000",
+                            "website": "https://www.bartlettelectric.com/"}]}
+    task, why, who = land_check.electric_step(checks)
+    assert "Bartlett Electric Cooperative" in task and "power line" in task
+    assert "254-527-3000" in who and "bartlettelectric.com" in who
+
+
+def test_electric_step_skipped_when_unknown_or_failed():
+    import land_check
+    assert land_check.electric_step(None) is None
+    assert land_check.electric_step({"electric": []}) is None
+    assert land_check.electric_step({"electric": {"error": "x"}}) is None
+    assert land_check.electric_step(
+        {"electric": [{"name": None, "phone": "1"}]}) is None
