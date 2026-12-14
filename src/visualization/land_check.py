@@ -21,6 +21,7 @@ from wording import and_list, plural, word
 
 import area_summary
 import buyer_checks
+import county_contacts
 import edwards
 import features
 import asking_price
@@ -1198,6 +1199,12 @@ def active_drillers(reports, n=3, years=5):
             .index[:n].tolist())
 
 
+def _appraisal_who(R, text="The county appraisal district"):
+    """'<text> (phone · website)' using the Comptroller's county directory."""
+    contact = county_contacts.contact_text(R.get("county"))
+    return f"{text} ({contact})" if contact else text
+
+
 def _county_office(R, what):
     return f"{R['county'] + ' County' if R['county'] else 'County'} {what}"
 
@@ -1222,7 +1229,7 @@ FAILED_TODOS = {
         "The Census cross-check of the county, the city limits and any "
         "nearby county line couldn't run, so don't assume the land is all in "
         "one county or outside a city.",
-        "The county appraisal district; the city if it's near one"),
+        _appraisal_who(R) + "; the city if it's near one"),
     "road": lambda R: (
         "Confirm legal access before anything else",
         "Road access couldn't be checked. Ask for the recorded access "
@@ -1264,7 +1271,7 @@ FAILED_TODOS = {
         "Confirm the acreage and boundaries with the appraisal district",
         "The statewide parcel service didn't respond, so tract size, value "
         "and every land check are missing.",
-        "The county appraisal district; a land surveyor"),
+        _appraisal_who(R) + "; a land surveyor"),
     "block": lambda R: (
         "Check internet service at broadbandmap.fcc.gov",
         "The Census block lookup couldn't run.",
@@ -1386,13 +1393,13 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
             "The point is near a county line, so the tract may continue "
             "into the next county. Each county has its own appraisal "
             "district, rules and septic authority.",
-            "The appraisal district; a land surveyor"))
+            _appraisal_who(R, "The appraisal district") + "; a land surveyor"))
     if (parcel_of(R) or {}).get("match") == "nearest":
         items.insert(0, (
             "Confirm the parcel is the tract you mean",
             "No parcel contains the exact point, so the record shown is the "
             "nearest one. Check the parcel ID on the appraisal district's "
-            "map.", "The appraisal district"))
+            "map.", _appraisal_who(R, "The appraisal district")))
     city = checks.get("city") or {}
     if city.get("inside_city") or city.get("etj_city"):
         name = city.get("inside_city") or city.get("etj_city")
@@ -1410,8 +1417,8 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
             "Ask the appraisal district about the ag valuation",
             "Whether the current ag/open-space valuation can continue under "
             "your use, and the rollback tax if it ends.",
-            (parcel.get("appraisal_district") or "County appraisal "
-             "district").title()))
+            _appraisal_who(R, (parcel.get("appraisal_district") or "County "
+                               "appraisal district").title())))
     if buyer_checks.in_warbler_range(checks.get("geo"), R.get("county")):
         items.append((
             "Ask about golden-cheeked warbler habitat before clearing trees",
