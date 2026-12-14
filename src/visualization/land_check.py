@@ -1146,6 +1146,30 @@ def water_unknown(facts, R):
     return not systems and not enough
 
 
+WELL_ONLY_CARDS = ("Is the water safe to drink?", "Will the water last?")
+
+
+def demote_well_cards(answers, facts, R):
+    """Inside a public water system's service area, the private-well cards
+    (nearby well lab results, monitored well levels) only matter if the
+    utility can't serve the tract and the buyer drills. When they have no
+    data they say so neutrally instead of counting as "no data" against the
+    verdict. The water card itself still asks whether a line reaches the
+    tract."""
+    systems = ((facts.get("regulation") or {}).get("systems")
+               or ((R or {}).get("utility") or {}).get("inside") or [])
+    if not systems:
+        return
+    for a in answers:
+        if (a["question"] in WELL_ONLY_CARDS and a["status"] == "unknown"
+                and not a.get("failed")):
+            a["details"] = [a["headline"]] + list(a.get("details") or [])
+            a["headline"] = ("Only matters if you end up on a private well: "
+                             f"{utility_name(systems[0])} maps a service "
+                             "area here.")
+            a["status"] = "info"
+
+
 def all_answers(facts, R, checks=None):
     checks = checks or {}
     R["water_unknown"] = water_unknown(facts, R)
@@ -1169,6 +1193,7 @@ def all_answers(facts, R, checks=None):
         land_risks_answer(R), minerals_answer(facts, R),
         lots_answer(R), edwards_answer(R)]
     answers = [a for a in answers if a]
+    demote_well_cards(answers, facts, R)
     for a in answers:
         if not a.get("sources"):
             a["sources"] = card_sources(a["question"])

@@ -145,3 +145,37 @@ def test_septic_risk_line_carries_the_cost_models_range_once(monkeypatch):
     land_check.verdict([a], {}, R, {})
     assert a["risk_text"].count("installed") == 1
     assert "$10k–$20k installed" in a["risk_text"]
+
+
+def test_well_only_cards_stop_counting_as_no_data_on_public_water():
+    import land_check
+    from verdict import rating
+
+    def card(q, status, failed=False):
+        a = {"question": q, "status": status, "headline": "No data here.",
+             "details": ["d"], "sources": []}
+        if failed:
+            a["failed"] = True
+        return a
+    answers = [card("Is the water safe to drink?", "unknown"),
+               card("Will the water last?", "unknown"),
+               card("Can I get water?", "check"),
+               card("Is there road access?", "good")]
+    facts = {"regulation": {"systems": ["WEST CEDAR CREEK MUD"]}}
+    land_check.demote_well_cards(answers, facts, {})
+    assert [a["status"] for a in answers] == ["info", "info", "check", "good"]
+    assert answers[0]["headline"].startswith("Only matters if you end up on")
+    assert answers[0]["details"][0] == "No data here."
+    text = rating(answers)[0]
+    assert "no data" not in text[1]
+
+
+def test_well_cards_untouched_without_a_service_area_or_when_failed():
+    import land_check
+    a = {"question": "Will the water last?", "status": "unknown",
+         "headline": "h", "details": []}
+    land_check.demote_well_cards([a], {}, {"utility": {}})
+    assert a["status"] == "unknown"
+    b = dict(a, failed=True)
+    land_check.demote_well_cards([b], {"regulation": {"systems": ["X"]}}, {})
+    assert b["status"] == "unknown"
