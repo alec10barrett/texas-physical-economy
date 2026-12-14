@@ -93,3 +93,33 @@ def link_urls(text, html=False):
         last = existing.end()
     out.append(_URL.sub(sub, text[last:]))
     return "".join(out)
+
+
+_PHONE = _re.compile(
+    r"(?<![\d-])((?:1[-. ])?(?:\(\d{3}\)\s?|\d{3}[-. ])\d{3}[-.]\d{4})(?![\d-])")
+
+
+def _tel(number):
+    digits = _re.sub(r"\D", "", number)
+    digits = digits[1:] if len(digits) == 11 and digits[0] == "1" else digits
+    return f"tel:+1{digits}"
+
+
+def link_contacts(text, html=False):
+    """link_urls, plus phone numbers as tap-to-call tel: links. Text that is
+    already a link is left alone, so running it twice changes nothing."""
+    if not text:
+        return text
+
+    def phone(match):
+        number = match.group(1)
+        if html:
+            return f'<a href="{_tel(number)}">{number}</a>'
+        return f"[{number}]({_tel(number)})"
+    out, last = [], 0
+    for existing in _LINKED.finditer(text):
+        out.append(_PHONE.sub(phone, text[last:existing.start()]))
+        out.append(existing.group(0))
+        last = existing.end()
+    out.append(_PHONE.sub(phone, text[last:]))
+    return link_urls("".join(out), html=html)

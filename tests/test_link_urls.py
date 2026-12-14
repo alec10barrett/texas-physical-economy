@@ -36,3 +36,28 @@ def test_card_text_links_websites():
     out = land_check._md_inline("Check **broadbandmap.fcc.gov** or email a@b.org")
     assert 'href="https://broadbandmap.fcc.gov"' in out
     assert "a@b.org" in out and 'href="https://b.org"' not in out
+
+
+def test_phone_numbers_become_tap_to_call_links():
+    from wording import link_contacts
+    assert link_contacts("Call 512-756-8291 · www.burnet-cad.org") == (
+        "Call [512-756-8291](tel:+15127568291) · "
+        "[www.burnet-cad.org](https://www.burnet-cad.org)")
+    assert "[(830) 868-7155](tel:+18308687155)" in link_contacts(
+        "Pedernales (co-op), (830) 868-7155.")
+    assert "tel:+18002529121" in link_contacts("toll free 1-800-252-9121")
+
+
+def test_phone_links_skip_other_numbers_and_never_nest():
+    from wording import link_contacts
+    for text in ("$1,027,874 for tax year 2026", "parcel 51518", "0.1 mi",
+                 "FIPS 48053", "2001–2026", "29 of 689"):
+        assert link_contacts(text) == text
+    once = link_contacts("Call 512-832-7000 or visit www.txdot.gov")
+    assert link_contacts(once) == once
+
+
+def test_phone_links_in_html_for_cards():
+    from wording import link_contacts
+    assert link_contacts("Call 254-897-4094.", html=True) == (
+        'Call <a href="tel:+12548974094">254-897-4094</a>.')
