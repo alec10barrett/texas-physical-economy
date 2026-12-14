@@ -1297,6 +1297,15 @@ def driveway_step(R, road):
             "access point.", who)
 
 
+def tax_record_step(R):
+    """Every tract: pull the appraisal record, with the district's contact."""
+    county = f"{R['county']} County " if R.get("county") else "County "
+    return ("Pull the property tax record from the appraisal district",
+            "It shows the owner of record, acreage, land use and any ag "
+            "valuation, and the tax history. Compare it with the listing.",
+            _appraisal_who(R, f"{county}appraisal district"))
+
+
 def electric_step(checks):
     """"Ask the electric provider for a line-extension quote", with the
     provider's phone and website from the PUC service-area layers, or None
@@ -1466,6 +1475,8 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
     driveway = driveway_step(R, road)
     if driveway:
         items.append(driveway)
+    if not any("appraisal" in who.lower() for _, _, who in items):
+        items.append(tax_record_step(R))
     items.append((
         "Get a boundary survey",
         "Confirms acreage, access, and the easements on the ground.",
@@ -2192,24 +2203,6 @@ def render_uncertainty(answers, plan):
             st.caption(f"{len(items) - 4} more checks need follow-up below.")
 
 
-def render_next_steps(items):
-    """The first steps of the checklist, as a preview. The full checklist
-    (the one list people tick off and download) is at the bottom."""
-    if not items:
-        return
-    shown = items[:3]
-    with st.container(border=True):
-        st.markdown("#### First steps before you commit")
-        more = len(items) - len(shown)
-        st.caption(f"Steps 1–{len(shown)} of {len(items)} from your "
-                   "checklist" + (f"; open the full checklist at the "
-                                  f"bottom of the page for the other {more}."
-                                  if more > 0 else "."))
-        for index, (task, why, who) in enumerate(shown, start=1):
-            st.markdown(f"**{index}. {task}**")
-            st.caption(f"{why} Contact: {who}.")
-
-
 def homesite_screen(R, checks):
     """Describe the GIS building-spot screen without implying site approval."""
     homesite_config = load_config()["homesite"]
@@ -2366,7 +2359,8 @@ def water_paths_label(paths):
 
 def render_water_path_comparison(facts, R, checks, base_cost):
     paths = water_path_options(facts, R, checks, base_cost)
-    with st.expander(water_paths_label(paths), expanded=False):
+    with st.expander(md_safe(water_paths_label(paths)),
+                     expanded=False):
         st.caption("Compare what is currently evidenced, then verify both "
                    "options with the provider or a licensed well contractor.")
         public, well = st.columns(2)
@@ -2745,7 +2739,7 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
     # verdict, ahead of the lists.
     render_price(R, v, plan)
     render_uncertainty(answers, plan)
-    render_next_steps(items)
+    render_checklist(items, lat, lon)
     map_col, cost_col = st.columns([1, 1], gap="medium")
     with map_col:
         fzp.render_map(R, height=360)
@@ -2757,27 +2751,32 @@ def render_overview(facts, R, N, answers, items, site_label, checks,
         render_acreage_prompt(R)
     render_cards(answers, plan)
 
-    done = sum(bool(st.session_state.get(todo_key(lat, lon, n, task)))
-               for n, (task, _, _) in enumerate(items, 1))
-    with st.expander(f"Full checklist: before you buy ({len(items)} steps, "
-                     f"{done} done)", expanded=False):
-        render_checklist(items, lat, lon)
+
+
+def md_safe(text):
+    """Keep '$' from being read as math in Streamlit markdown."""
+    return str(text).replace("$", "\\$")
 
 
 def render_checklist(items, lat, lon):
-    """Track and export tract-specific due-diligence progress."""
+    """The due-diligence checklist, up front: every step with who to call,
+    tickable, and downloadable."""
+    if not items:
+        return
     completed = sum(
         bool(st.session_state.get(todo_key(lat, lon, n, task)))
         for n, (task, _, _) in enumerate(items, 1))
-    st.caption(f"Built from the findings above · {completed} of "
-               f"{len(items)} steps complete. Progress is kept for this "
-               "tract during this session; download the list to save or "
-               "share it.")
     with st.container(border=True):
+        st.markdown("### Before you buy: your due-diligence checklist")
+        st.caption(f"Built from the findings above, most important first · "
+                   f"{completed} of {len(items)} steps complete. Progress is "
+                   "kept for this tract during this session; download the "
+                   "list to save or share it.")
         for n, (task, why, who) in enumerate(items, 1):
-            st.checkbox(f"**{n}. {task}** — {why}",
+            st.checkbox(f"**{n}. {md_safe(task)}**",
                         key=todo_key(lat, lon, n, task))
-            st.caption(f"Who: {who}")
+            st.markdown(f"**Who to call:** {md_safe(who)}")
+            st.caption(md_safe(why))
         progress = [
             bool(st.session_state.get(todo_key(lat, lon, n, task)))
             for n, (task, _, _) in enumerate(items, 1)]

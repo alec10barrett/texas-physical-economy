@@ -105,3 +105,11 @@ def test_electric_step_skipped_when_unknown_or_failed():
     assert land_check.electric_step({"electric": {"error": "x"}}) is None
     assert land_check.electric_step(
         {"electric": [{"name": None, "phone": "1"}]}) is None
+
+
+def test_tax_record_step_has_the_appraisal_district_contact():
+    import land_check
+    task, why, who = land_check.tax_record_step({"county": "Burnet"})
+    assert "tax record" in task
+    assert "Burnet County appraisal district" in who
+    assert "512-756-8291" in who
