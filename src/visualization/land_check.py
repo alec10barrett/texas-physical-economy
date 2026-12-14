@@ -3343,7 +3343,11 @@ def county_contact_lines(county, districts=()):
         lines.append(
             f"**{row['office']}** ({row['why'].lower()}): "
             + link_contacts(" · ".join(x for x in (row["phone"], site) if x)))
-    for name, _ in list(districts)[:3]:
+    # The district that holds most of the county's wells, plus any other
+    # that covers a real share (not a sliver at the county line).
+    keep = [d for i, d in enumerate(list(districts)[:3])
+            if i == 0 or d[1] >= 0.1]
+    for name, _ in keep:
         contact = gcd_contact(name)
         if contact:
             lines.append(f"**{name}** (well registration, permits and "

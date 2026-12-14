@@ -197,3 +197,17 @@ def test_start_page_offers_three_real_examples_and_each_loads_its_tract():
     at.button(key="lc_example_1").click().run()
     assert at.session_state["gw_lat"] == 32.3
     assert at.session_state["gw_lon"] == -101.5
+
+
+def test_counties_to_watch_links_into_land_check_and_marks_confirmed():
+    import pandas as pd
+    import groundwater_page as gw
+    change = pd.DataFrame({
+        "county": ["Hays", "Bell", "Rusk"],
+        "change_ft": [34.2, 12.0, -5.0],
+        "monitoring_confirms": ["Yes", "No", "Yes"]})
+    text = gw.counties_to_watch(change)
+    assert "[Hays](?page=Land+check&county=Hays) +34 ft ✓" in text
+    assert "[Bell](?page=Land+check&county=Bell) +12 ft" in text
+    assert "Rusk" not in text                     # not deepening
+    assert gw.counties_to_watch(change.iloc[0:0]) == ""

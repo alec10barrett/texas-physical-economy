@@ -1386,12 +1386,38 @@ def county_level_change(wells):
     return out, recent_period
 
 
+def counties_to_watch(change, n=8):
+    """Markdown links to the counties where new wells find water deepest,
+    each opening that county in Land check (?county= is already supported
+    by the Land check page). Counties whose monitored wells also show
+    deeper water are marked ✓."""
+    from urllib.parse import quote
+    parts = []
+    for _, row in change.nlargest(n, "change_ft").iterrows():
+        if row["change_ft"] <= 0:
+            continue
+        county = str(row["county"])
+        confirmed = (row.get("monitoring_confirms") == "Yes"
+                     if "monitoring_confirms" in row else False)
+        parts.append(
+            f"[{county}](?page=Land+check&county={quote(county)}) "
+            f"+{row['change_ft']:,.0f} ft"
+            + (" ✓" if confirmed else ""))
+    return " · ".join(parts)
+
+
 def render_statewide_trends(wells):
     change, recent_period = county_level_change(wells)
     early_label = f"{EARLY_PERIOD[0]}–{EARLY_PERIOD[1]}"
     recent_label = f"{recent_period[0]}–{recent_period[1]}"
 
     st.subheader("Where are new wells finding water deeper than before?")
+    st.write(
+        "**What this means for a buyer:** where recent wells find water "
+        "deeper than older wells did, a well drilled on your tract may need "
+        "to go deeper, which costs more, and the water supply may be under "
+        "strain. Before you buy in a red county, ask the local groundwater "
+        "district and a well driller what they see.")
     st.write(
         f"Reported depth to water in new water-supply wells, "
         f"**{recent_label}** compared with **{early_label}**, measured "
@@ -1428,7 +1454,7 @@ def render_statewide_trends(wells):
                       "have enough reports overall but too few matched "
                       "cells.")
     stats.metric(
-        "Finding water deeper", f"{len(deeper):,}",
+        "Counties with deeper water", f"{len(deeper):,}",
         width="content",
         help="Counties whose median within-cell change is deeper.",
     )
@@ -1439,7 +1465,7 @@ def render_statewide_trends(wells):
         help="Positive = deeper water in recent reports, same places.",
     )
     stats.metric(
-        "Both comparisons agree", f"{len(agree) / len(change):.0%}",
+        "Same answer both ways", f"{len(agree) / len(change):.0%}",
         width="content",
         help="Share of counties where the same-place comparison and the "
              "simple all-wells comparison point the same way (or both are "
@@ -1450,7 +1476,7 @@ def render_statewide_trends(wells):
         checked = deeper[deeper["monitoring_confirms"] != "No monitored wells"]
         confirmed = checked[checked["monitoring_confirms"] == "Yes"]
         stats.metric(
-            "Confirmed by monitoring",
+            "Also seen in monitored wells",
             f"{len(confirmed)} of {len(checked)}",
             width="content",
             help="Of the counties where new wells find water deeper, how "
@@ -1460,6 +1486,11 @@ def render_statewide_trends(wells):
                  "monitoring check.",
         )
 
+    watch = counties_to_watch(change)
+    if watch:
+        st.markdown("**Counties to watch** (largest deepening; ✓ = "
+                    "state-monitored wells agree; click one to open it in "
+                    "Land check): " + watch)
     limit = float(change["change_ft"].abs().quantile(.95))
     fig = px.scatter_map(
         change, lat="latitude", lon="longitude", color="change_ft",
