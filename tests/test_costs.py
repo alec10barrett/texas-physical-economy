@@ -79,8 +79,9 @@ def test_city_card_splits_land_and_improvement_value():
                        "improvement_value": 545298.0, "year_built": 2024,
                        "tax_year": "2026"},
         lambda q, s, h, d, sources=None: {"details": d})
-    assert ("appraisal district value $1,232,658 (land $687,360; buildings and other "
-            "improvements $545,298, built 2024), tax year 2026") in \
+    assert ("values the tract at $1,232,658 for tax year 2026 (land "
+            "$687,360; buildings and other improvements $545,298, built "
+            "2024)") in \
         " ".join(card["details"])
 
 
@@ -333,3 +334,16 @@ def test_method_doc_has_every_anchor_the_config_cites():
              if isinstance(entry, dict) and "#" in entry.get("source_url", "")
              and not entry["source_url"].startswith("http")}
     assert cited <= anchors, cited - anchors
+
+
+def test_city_card_says_so_when_the_whole_value_is_land():
+    import buyer_checks
+    card = buyer_checks.city_tax_answer(
+        {"city": {}}, {"appraisal_district": "BURNET APPRAISAL DISTRICT",
+                       "market_value": 1027874.0, "land_value": 1027874.0,
+                       "tax_year": "2026"},
+        lambda q, s, h, d, sources=None: {"details": d})
+    text = " ".join(card["details"])
+    assert ("Burnet Appraisal District values the tract at $1,027,874 for "
+            "tax year 2026 (all land; no buildings or other improvements "
+            "recorded).") in text

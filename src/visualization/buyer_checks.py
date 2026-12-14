@@ -461,6 +461,8 @@ def city_tax_answer(checks, parcel, answer, parcel_failed=False):
         headline = (f"Probably in {city['etj_city']}'s extraterritorial "
                     "jurisdiction (ETJ).")
         lines.append(
+            "The ETJ is the area just outside a city's limits where the "
+            "city can still regulate how land is divided. "
             f"About {city['city_distance_mi']:,.1f} mi outside the city "
             f"limits; a city this size can regulate subdivision up to "
             f"{city['etj_reach_mi']:g} mi out. In an ETJ the city's platting "
@@ -528,17 +530,21 @@ def city_tax_answer(checks, parcel, answer, parcel_failed=False):
         district = (parcel.get("appraisal_district") or "").title()
         value = parcel.get("market_value")
         land, imp = parcel.get("land_value"), parcel.get("improvement_value")
-        split = "; ".join(p for p in [
-            f"land ${land:,.0f}" if land else None,
-            (f"buildings and other improvements ${imp:,.0f}"
-             + (f", built {parcel['year_built']}"
-                if parcel.get("year_built") else "")) if imp else
-            ("no improvement value recorded" if land else None)] if p)
-        tax_line = (f"Appraisal: {district or 'county appraisal district'}"
-                    + (f", appraisal district value ${value:,.0f}" if value else "")
-                    + (f" ({split})" if split else "")
-                    + (f", tax year {parcel['tax_year']}"
-                       if parcel.get("tax_year") else "") + ".")
+        if land and not imp and value and abs(land - value) < 1:
+            split = "all land; no buildings or other improvements recorded"
+        else:
+            split = "; ".join(p for p in [
+                f"land ${land:,.0f}" if land else None,
+                (f"buildings and other improvements ${imp:,.0f}"
+                 + (f", built {parcel['year_built']}"
+                    if parcel.get("year_built") else "")) if imp else
+                ("no improvement value recorded" if land else None)] if p)
+        who = district or "The county appraisal district"
+        year = (f" for tax year {parcel['tax_year']}"
+                if parcel.get("tax_year") else "")
+        tax_line = (f"{who} values the tract at ${value:,.0f}{year}"
+                    + (f" ({split})" if split else "") + "."
+                    if value else f"Appraisal record: {who}{year}.")
         lines.append(tax_line)
         if value:
             lines.append("That is the appraisal district's value, not a "

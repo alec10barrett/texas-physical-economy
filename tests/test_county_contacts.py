@@ -126,3 +126,22 @@ def test_falling_water_levels_say_how_far_in_the_risk_line():
     steady = dict(trend, kind="steady")
     assert "risk_text" not in land_check.water_future_answer(
         {"trend": steady, "margin_years": None})
+
+
+def test_septic_risk_line_carries_the_cost_models_range_once(monkeypatch):
+    import land_check
+    from costs.estimate import CostItem
+    item = CostItem("septic", "Septic: engineered system", 10000, 20000,
+                    "Medium", "x")
+    monkeypatch.setattr(land_check, "homesite_costs",
+                        lambda f, R, c: {"items": [item]})
+    monkeypatch.setattr(land_check, "site_blocked", lambda R: None)
+    monkeypatch.setattr(land_check, "failed_lookups", lambda R, f=None: [])
+    a = {"question": "Will it take a septic system?", "status": "check",
+         "headline": "h", "details": [], "sources": [],
+         "risk_text": "Probably an engineered septic system: 100% poor"}
+    R = {"parcel_acres": 5, "inputs": {"acres": 5}}
+    land_check.verdict([a], {}, R, {})
+    land_check.verdict([a], {}, R, {})
+    assert a["risk_text"].count("installed") == 1
+    assert "$10k–$20k installed" in a["risk_text"]

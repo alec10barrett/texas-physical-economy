@@ -191,10 +191,12 @@ def water_source_answer(facts, R):
         counted = water_rules.dry_hole_text(dry_k, supply_n)
         if dry_more_common(dry_k, supply_n, facts["state_dry_rate"]):
             dry_high = True
-            dry_text = (f"Dry holes are more common than usual: {counted} "
-                        f"nearby wells were abandoned right after drilling"
-                        f"{years_in(facts)} "
-                        f"(Texas: {facts['state_dry_rate']:.0%}).")
+            dry_text = (f"More dry holes than usual: about 1 in "
+                        f"{round(1 / facts['dry_rate'])} nearby wells were "
+                        f"abandoned right after drilling ({counted})"
+                        f"{years_in(facts)}. Statewide it's about 1 in "
+                        f"{round(1 / facts['state_dry_rate'])} "
+                        f"({facts['state_dry_rate']:.0%}).")
             if water_rules.is_small(supply_n):
                 dry_text += " That's a small sample, so it could be chance."
             if facts.get("dry_top_company"):
@@ -1698,6 +1700,16 @@ def verdict(answers, facts, R, checks, plan=plans.DEFAULT_PLAN):
         f"Couldn't check {LOOKUP_WORDS[name]}, so anything it would add "
         "isn't priced here."
         for name in failed if name in UNPRICED_WHEN_FAILED]
+    septic = next((i for i in cost.get("items") or []
+                   if i.key == "septic"), None)
+    for a in answers:
+        # The cost line and the risk line must agree, so the dollar range
+        # comes from the cost model. Guarded: verdict() runs more than once.
+        if (septic and a["question"] == "Will it take a septic system?"
+                and a.get("risk_text") and "installed" not in a["risk_text"]):
+            a["risk_text"] += (f"; the cost estimate prices it at "
+                               f"{_money(septic.low)}–{_money(septic.high)} "
+                               "installed")
     return {"rating": rated, "counts": counts, "plan": plan,
             "failed": failed,
             "risks": top_risks(answers, order=plans.risk_order(plan),

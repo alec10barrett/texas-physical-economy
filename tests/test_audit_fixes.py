@@ -547,6 +547,9 @@ def test_statistically_high_dry_rate_reaches_the_verdict_risk_text():
     assert "Dry holes run about 20.0%" in card["risk_text"]
     assert "2.0% statewide" in card["risk_text"]
     assert "about 1 well in 5" in card["risk_text"]
+    detail = " ".join(d for d in card["details"] if d)
+    assert "More dry holes than usual: about 1 in 5 nearby wells" in detail
+    assert "Statewide it's about 1 in 50" in detail
 
 
 def test_dry_rate_that_fails_the_interval_test_is_not_a_risk():
