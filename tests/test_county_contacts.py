@@ -56,3 +56,33 @@ def test_contact_text_handles_county_suffix_and_unknowns():
     assert county_contacts.contact_text("Burnet").startswith("512-")
     assert county_contacts.contact_text("Nowhere") == ""
     assert county_contacts.contact_text(None) == ""
+
+
+def test_txdot_district_for_a_county():
+    d = county_contacts.txdot_district("Burnet County")
+    assert d["district_name"] == "Austin"
+    assert d["district_phone"].startswith("512-")
+    assert county_contacts.txdot_district("Nowhere") == {}
+
+
+def test_txdot_table_covers_every_county_and_district():
+    with open(county_contacts.TXDOT_PATH, newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) == 254
+    assert len({r["district_number"] for r in rows}) == 25
+    assert all(r["district_phone"] and r["district_address"] for r in rows)
+
+
+def test_parses_district_page_phone_and_address():
+    from contacts import build_txdot_contacts as t
+    text = ("Contact us Email Austin District --> --> call 512-832-7000 "
+            "7901 N. I-35 Austin , TX 78753 --> --> See what TxDOT is")
+    assert t.parse_district_page(text, "Austin") == (
+        "512-832-7000", "7901 N. I-35 Austin, TX 78753")
+
+
+def test_driveway_step_names_the_district_office():
+    import land_check
+    road = {"fronts_road": True, "roads": ["SH 29"]}
+    step = land_check.driveway_step({"county": "Burnet"}, road)
+    assert "Austin District" in step[2] and "512-832-7000" in step[2]

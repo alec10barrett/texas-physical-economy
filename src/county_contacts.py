@@ -7,6 +7,8 @@ from pathlib import Path
 
 PATH = Path(__file__).resolve().parents[1] / "data/curated/county_offices.csv"
 KINDS = ("appraisal_district", "tax_office")
+TXDOT_PATH = Path(__file__).resolve().parents[1] / \
+    "data/curated/txdot_county_districts.csv"
 
 
 @lru_cache(maxsize=1)
@@ -31,3 +33,18 @@ def contact_text(county, kind="appraisal_district"):
     site = (rec.get("website") or "").removeprefix("https://") \
         .removeprefix("http://").rstrip("/")
     return " · ".join(x for x in (rec.get("phone"), site) if x)
+
+
+@lru_cache(maxsize=1)
+def _txdot_rows():
+    try:
+        with open(TXDOT_PATH, newline="") as handle:
+            return {r["county"].lower(): r for r in csv.DictReader(handle)}
+    except FileNotFoundError:
+        return {}
+
+
+def txdot_district(county):
+    """The TxDOT district serving a county: number, name, phone, address."""
+    name = (county or "").lower().removesuffix(" county").strip()
+    return dict(_txdot_rows().get(name) or {})

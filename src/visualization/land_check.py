@@ -1286,10 +1286,15 @@ def driveway_step(R, road):
             road.get("roads") or []):
         return None
     county = f"{R['county']} County" if R.get("county") else "the county"
+    district = county_contacts.txdot_district(R.get("county"))
+    who = (f"TxDOT {district['district_name']} District office for "
+           f"{county}, {district['district_phone']}"
+           if district.get("district_phone")
+           else f"TxDOT district office for {county}")
     return ("Ask TxDOT about a driveway permit",
             "The tract fronts a state-maintained road, and a new driveway on "
             "one usually needs a TxDOT permit. Ask before you count on the "
-            "access point.", f"TxDOT district office for {county}")
+            "access point.", who)
 
 
 def parcel_of(R):

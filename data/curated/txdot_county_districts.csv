@@ -1,0 +1,255 @@
+county,fips_code,district_number,district_name,district_phone,district_address,district_url
+Anderson,48001,10,Tyler,903-510-9100,"2709 W. Front St. Tyler, TX 75702",https://www.txdot.gov/about/districts/tyler-district.html
+Andrews,48003,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Angelina,48005,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+Aransas,48007,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Archer,48009,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Armstrong,48011,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Atascosa,48013,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Austin,48015,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Bailey,48017,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Bandera,48019,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Bastrop,48021,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Baylor,48023,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Bee,48025,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Bell,48027,9,Waco,254-867-2700,"100 S. Loop Drive Waco, TX 76704",https://www.txdot.gov/about/districts/waco-district.html
+Bexar,48029,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Blanco,48031,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Borden,48033,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Bosque,48035,9,Waco,254-867-2700,"100 S. Loop Drive Waco, TX 76704",https://www.txdot.gov/about/districts/waco-district.html
+Bowie,48037,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Brazoria,48039,12,Houston,713-802-5000,"7600 Washington Avenue Houston, TX 77007",https://www.txdot.gov/about/districts/houston-district.html
+Brazos,48041,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Brewster,48043,24,El Paso,915-790-4341,"13301 Gateway West El Paso, TX 79928",https://www.txdot.gov/about/districts/el-paso-district.html
+Briscoe,48045,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Brooks,48047,21,Pharr,956-702-6101,"600 W. Interstate 2 Pharr, TX 78577",https://www.txdot.gov/about/districts/pharr-district.html
+Brown,48049,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+Burleson,48051,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Burnet,48053,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Caldwell,48055,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Calhoun,48057,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Callahan,48059,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Cameron,48061,21,Pharr,956-702-6101,"600 W. Interstate 2 Pharr, TX 78577",https://www.txdot.gov/about/districts/pharr-district.html
+Camp,48063,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Carson,48065,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Cass,48067,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Castro,48069,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Chambers,48071,20,Beaumont,409-892-7311,"8350 Eastex Freeway Beaumont, TX 77708",https://www.txdot.gov/about/districts/beaumont-district.html
+Cherokee,48073,10,Tyler,903-510-9100,"2709 W. Front St. Tyler, TX 75702",https://www.txdot.gov/about/districts/tyler-district.html
+Childress,48075,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Clay,48077,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Cochran,48079,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Coke,48081,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Coleman,48083,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+Collin,48085,18,Dallas,214-320-6200,"4777 E. Highway 80 Mesquite, TX 75150",https://www.txdot.gov/about/districts/dallas-district.html
+Collingsworth,48087,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Colorado,48089,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Comal,48091,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Comanche,48093,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+Concho,48095,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Cooke,48097,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Coryell,48099,9,Waco,254-867-2700,"100 S. Loop Drive Waco, TX 76704",https://www.txdot.gov/about/districts/waco-district.html
+Cottle,48101,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Crane,48103,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Crockett,48105,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Crosby,48107,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Culberson,48109,24,El Paso,915-790-4341,"13301 Gateway West El Paso, TX 79928",https://www.txdot.gov/about/districts/el-paso-district.html
+Dallam,48111,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Dallas,48113,18,Dallas,214-320-6200,"4777 E. Highway 80 Mesquite, TX 75150",https://www.txdot.gov/about/districts/dallas-district.html
+Dawson,48115,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+De Witt,48123,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Deaf Smith,48117,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Delta,48119,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Denton,48121,18,Dallas,214-320-6200,"4777 E. Highway 80 Mesquite, TX 75150",https://www.txdot.gov/about/districts/dallas-district.html
+Dickens,48125,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Dimmit,48127,22,Laredo,956-712-7400,"1817 Bob Bullock Loop Laredo, TX 78043",https://www.txdot.gov/about/districts/laredo-district.html
+Donley,48129,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Duval,48131,22,Laredo,956-712-7400,"1817 Bob Bullock Loop Laredo, TX 78043",https://www.txdot.gov/about/districts/laredo-district.html
+Eastland,48133,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+Ector,48135,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Edwards,48137,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+El Paso,48141,24,El Paso,915-790-4341,"13301 Gateway West El Paso, TX 79928",https://www.txdot.gov/about/districts/el-paso-district.html
+Ellis,48139,18,Dallas,214-320-6200,"4777 E. Highway 80 Mesquite, TX 75150",https://www.txdot.gov/about/districts/dallas-district.html
+Erath,48143,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Falls,48145,9,Waco,254-867-2700,"100 S. Loop Drive Waco, TX 76704",https://www.txdot.gov/about/districts/waco-district.html
+Fannin,48147,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Fayette,48149,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Fisher,48151,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Floyd,48153,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Foard,48155,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Fort Bend,48157,12,Houston,713-802-5000,"7600 Washington Avenue Houston, TX 77007",https://www.txdot.gov/about/districts/houston-district.html
+Franklin,48159,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Freestone,48161,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Frio,48163,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Gaines,48165,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Galveston,48167,12,Houston,713-802-5000,"7600 Washington Avenue Houston, TX 77007",https://www.txdot.gov/about/districts/houston-district.html
+Garza,48169,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Gillespie,48171,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Glasscock,48173,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Goliad,48175,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Gonzales,48177,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Gray,48179,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Grayson,48181,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Gregg,48183,10,Tyler,903-510-9100,"2709 W. Front St. Tyler, TX 75702",https://www.txdot.gov/about/districts/tyler-district.html
+Grimes,48185,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Guadalupe,48187,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Hale,48189,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Hall,48191,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Hamilton,48193,9,Waco,254-867-2700,"100 S. Loop Drive Waco, TX 76704",https://www.txdot.gov/about/districts/waco-district.html
+Hansford,48195,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Hardeman,48197,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Hardin,48199,20,Beaumont,409-892-7311,"8350 Eastex Freeway Beaumont, TX 77708",https://www.txdot.gov/about/districts/beaumont-district.html
+Harris,48201,12,Houston,713-802-5000,"7600 Washington Avenue Houston, TX 77007",https://www.txdot.gov/about/districts/houston-district.html
+Harrison,48203,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Hartley,48205,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Haskell,48207,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Hays,48209,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Hemphill,48211,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Henderson,48213,10,Tyler,903-510-9100,"2709 W. Front St. Tyler, TX 75702",https://www.txdot.gov/about/districts/tyler-district.html
+Hidalgo,48215,21,Pharr,956-702-6101,"600 W. Interstate 2 Pharr, TX 78577",https://www.txdot.gov/about/districts/pharr-district.html
+Hill,48217,9,Waco,254-867-2700,"100 S. Loop Drive Waco, TX 76704",https://www.txdot.gov/about/districts/waco-district.html
+Hockley,48219,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Hood,48221,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Hopkins,48223,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Houston,48225,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+Howard,48227,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Hudspeth,48229,24,El Paso,915-790-4341,"13301 Gateway West El Paso, TX 79928",https://www.txdot.gov/about/districts/el-paso-district.html
+Hunt,48231,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Hutchinson,48233,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Irion,48235,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Jack,48237,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Jackson,48239,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Jasper,48241,20,Beaumont,409-892-7311,"8350 Eastex Freeway Beaumont, TX 77708",https://www.txdot.gov/about/districts/beaumont-district.html
+Jeff Davis,48243,24,El Paso,915-790-4341,"13301 Gateway West El Paso, TX 79928",https://www.txdot.gov/about/districts/el-paso-district.html
+Jefferson,48245,20,Beaumont,409-892-7311,"8350 Eastex Freeway Beaumont, TX 77708",https://www.txdot.gov/about/districts/beaumont-district.html
+Jim Hogg,48247,21,Pharr,956-702-6101,"600 W. Interstate 2 Pharr, TX 78577",https://www.txdot.gov/about/districts/pharr-district.html
+Jim Wells,48249,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Johnson,48251,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Jones,48253,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Karnes,48255,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Kaufman,48257,18,Dallas,214-320-6200,"4777 E. Highway 80 Mesquite, TX 75150",https://www.txdot.gov/about/districts/dallas-district.html
+Kendall,48259,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Kenedy,48261,21,Pharr,956-702-6101,"600 W. Interstate 2 Pharr, TX 78577",https://www.txdot.gov/about/districts/pharr-district.html
+Kent,48263,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Kerr,48265,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Kimble,48267,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+King,48269,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Kinney,48271,22,Laredo,956-712-7400,"1817 Bob Bullock Loop Laredo, TX 78043",https://www.txdot.gov/about/districts/laredo-district.html
+Kleberg,48273,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Knox,48275,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+La Salle,48283,22,Laredo,956-712-7400,"1817 Bob Bullock Loop Laredo, TX 78043",https://www.txdot.gov/about/districts/laredo-district.html
+Lamar,48277,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Lamb,48279,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Lampasas,48281,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+Lavaca,48285,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Lee,48287,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Leon,48289,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Liberty,48291,20,Beaumont,409-892-7311,"8350 Eastex Freeway Beaumont, TX 77708",https://www.txdot.gov/about/districts/beaumont-district.html
+Limestone,48293,9,Waco,254-867-2700,"100 S. Loop Drive Waco, TX 76704",https://www.txdot.gov/about/districts/waco-district.html
+Lipscomb,48295,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Live Oak,48297,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Llano,48299,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Loving,48301,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Lubbock,48303,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Lynn,48305,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Madison,48313,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Marion,48315,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Martin,48317,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Mason,48319,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Matagorda,48321,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Maverick,48323,22,Laredo,956-712-7400,"1817 Bob Bullock Loop Laredo, TX 78043",https://www.txdot.gov/about/districts/laredo-district.html
+McCulloch,48307,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+McLennan,48309,9,Waco,254-867-2700,"100 S. Loop Drive Waco, TX 76704",https://www.txdot.gov/about/districts/waco-district.html
+McMullen,48311,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Medina,48325,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Menard,48327,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Midland,48329,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Milam,48331,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Mills,48333,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+Mitchell,48335,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Montague,48337,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Montgomery,48339,12,Houston,713-802-5000,"7600 Washington Avenue Houston, TX 77007",https://www.txdot.gov/about/districts/houston-district.html
+Moore,48341,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Morris,48343,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Motley,48345,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Nacogdoches,48347,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+Navarro,48349,18,Dallas,214-320-6200,"4777 E. Highway 80 Mesquite, TX 75150",https://www.txdot.gov/about/districts/dallas-district.html
+Newton,48351,20,Beaumont,409-892-7311,"8350 Eastex Freeway Beaumont, TX 77708",https://www.txdot.gov/about/districts/beaumont-district.html
+Nolan,48353,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Nueces,48355,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Ochiltree,48357,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Oldham,48359,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Orange,48361,20,Beaumont,409-892-7311,"8350 Eastex Freeway Beaumont, TX 77708",https://www.txdot.gov/about/districts/beaumont-district.html
+Palo Pinto,48363,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Panola,48365,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Parker,48367,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Parmer,48369,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Pecos,48371,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Polk,48373,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+Potter,48375,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Presidio,48377,24,El Paso,915-790-4341,"13301 Gateway West El Paso, TX 79928",https://www.txdot.gov/about/districts/el-paso-district.html
+Rains,48379,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Randall,48381,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Reagan,48383,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Real,48385,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Red River,48387,1,Paris,903-737-9300,"3500 SW Loop 286 Paris, TX 75460",https://www.txdot.gov/about/districts/paris-district.html
+Reeves,48389,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Refugio,48391,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+Roberts,48393,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Robertson,48395,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Rockwall,48397,18,Dallas,214-320-6200,"4777 E. Highway 80 Mesquite, TX 75150",https://www.txdot.gov/about/districts/dallas-district.html
+Runnels,48399,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Rusk,48401,10,Tyler,903-510-9100,"2709 W. Front St. Tyler, TX 75702",https://www.txdot.gov/about/districts/tyler-district.html
+Sabine,48403,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+San Augustine,48405,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+San Jacinto,48407,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+San Patricio,48409,16,Corpus Christi,361-808-2660,"1701 S. Padre Island Drive Corpus Christi, TX 78416",https://www.txdot.gov/about/districts/corpus-christi-district.html
+San Saba,48411,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+Schleicher,48413,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Scurry,48415,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Shackelford,48417,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Shelby,48419,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+Sherman,48421,4,Amarillo,806-356-3200,"5715 Canyon Drive Amarillo, TX 79110",https://www.txdot.gov/about/districts/amarillo-district.html
+Smith,48423,10,Tyler,903-510-9100,"2709 W. Front St. Tyler, TX 75702",https://www.txdot.gov/about/districts/tyler-district.html
+Somervell,48425,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Starr,48427,21,Pharr,956-702-6101,"600 W. Interstate 2 Pharr, TX 78577",https://www.txdot.gov/about/districts/pharr-district.html
+Stephens,48429,23,Brownwood,325-646-2591,"2495 Highway 183 North Brownwood, TX 76802",https://www.txdot.gov/about/districts/brownwood-district.html
+Sterling,48431,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Stonewall,48433,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Sutton,48435,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Swisher,48437,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Tarrant,48439,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Taylor,48441,8,Abilene,325-676-6800,"4250 N. Clack Abilene, TX 79601",https://www.txdot.gov/about/districts/abilene-district.html
+Terrell,48443,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Terry,48445,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Throckmorton,48447,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Titus,48449,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Tom Green,48451,7,San Angelo,325-944-1501,"4502 Knickerbocker Road San Angelo, TX 76904",https://www.txdot.gov/about/districts/san-angelo-district.html
+Travis,48453,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Trinity,48455,11,Lufkin,936-634-4433,"1805 N. Timberland Drive Lufkin, TX 75901",https://www.txdot.gov/about/districts/lufkin-district.html
+Tyler,48457,20,Beaumont,409-892-7311,"8350 Eastex Freeway Beaumont, TX 77708",https://www.txdot.gov/about/districts/beaumont-district.html
+Upshur,48459,19,Atlanta,903-796-2851,"701 E Main Street Atlanta, TX 75551",https://www.txdot.gov/about/districts/atlanta-district.html
+Upton,48461,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Uvalde,48463,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Val Verde,48465,22,Laredo,956-712-7400,"1817 Bob Bullock Loop Laredo, TX 78043",https://www.txdot.gov/about/districts/laredo-district.html
+Van Zandt,48467,10,Tyler,903-510-9100,"2709 W. Front St. Tyler, TX 75702",https://www.txdot.gov/about/districts/tyler-district.html
+Victoria,48469,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Walker,48471,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Waller,48473,12,Houston,713-802-5000,"7600 Washington Avenue Houston, TX 77007",https://www.txdot.gov/about/districts/houston-district.html
+Ward,48475,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Washington,48477,17,Bryan,979-778-9764,"2591 N. Earl Rudder Freeway Bryan, TX 77803",https://www.txdot.gov/about/districts/bryan-district.html
+Webb,48479,22,Laredo,956-712-7400,"1817 Bob Bullock Loop Laredo, TX 78043",https://www.txdot.gov/about/districts/laredo-district.html
+Wharton,48481,13,Yoakum,361-293-4300,"403 Huck St. Yoakum, TX 77995",https://www.txdot.gov/about/districts/yoakum-district.html
+Wheeler,48483,25,Childress,940-937-2571,"7599 US 287 Childress, TX 79201",https://www.txdot.gov/about/districts/childress-district.html
+Wichita,48485,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Wilbarger,48487,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Willacy,48489,21,Pharr,956-702-6101,"600 W. Interstate 2 Pharr, TX 78577",https://www.txdot.gov/about/districts/pharr-district.html
+Williamson,48491,14,Austin,512-832-7000,"7901 N. I-35 Austin, TX 78753",https://www.txdot.gov/about/districts/austin-district.html
+Wilson,48493,15,San Antonio,210-615-1110,"4615 NW Loop 410 San Antonio, TX 78229",https://www.txdot.gov/about/districts/san-antonio-district.html
+Winkler,48495,6,Odessa,432-498-4697,"3901 E. Highway 80 Odessa, TX 79761",https://www.txdot.gov/about/districts/odessa-district.html
+Wise,48497,2,Fort Worth,817-370-6744,"2501 S W Loop 820 Fort Worth, TX 76133",https://www.txdot.gov/about/districts/fort-worth-district.html
+Wood,48499,10,Tyler,903-510-9100,"2709 W. Front St. Tyler, TX 75702",https://www.txdot.gov/about/districts/tyler-district.html
+Yoakum,48501,5,Lubbock,806-745-4411,"135 Slaton Road Lubbock, TX 79404",https://www.txdot.gov/about/districts/lubbock-district.html
+Young,48503,3,Wichita Falls,940-720-7700,"1601 Southwest Parkway Wichita Falls, TX 76302",https://www.txdot.gov/about/districts/wichita-falls-district.html
+Zapata,48505,21,Pharr,956-702-6101,"600 W. Interstate 2 Pharr, TX 78577",https://www.txdot.gov/about/districts/pharr-district.html
+Zavala,48507,22,Laredo,956-712-7400,"1817 Bob Bullock Loop Laredo, TX 78043",https://www.txdot.gov/about/districts/laredo-district.html

@@ -1,0 +1,11 @@
+{
+  "built": "2026-12-13",
+  "sources": [
+    "https://services.arcgis.com/KTcxiTD9dsQw4r7Z/ArcGIS/rest/services/Texas_County_Boundaries/FeatureServer/0/query",
+    "https://www.txdot.gov/about/districts/{}-district.html"
+  ],
+  "counties": 254,
+  "districts": 25,
+  "with_phone": 254,
+  "problems": []
+}
