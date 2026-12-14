@@ -298,9 +298,12 @@ def water_source_answer(facts, R):
     elif dry_high:
         # Passed the statistical test (see dry_more_common): say it in the
         # verdict's risk list, not only in the card's details.
-        a["risk_text"] = (f"Dry holes run about {facts['dry_rate']:.1%} "
-                          "nearby, against "
-                          f"{facts['state_dry_rate']:.1%} statewide")
+        one_in = round(1 / facts["dry_rate"]) if facts["dry_rate"] else None
+        a["risk_text"] = (
+            f"Dry holes run about {facts['dry_rate']:.1%} nearby"
+            + (f" (about 1 well in {one_in})" if one_in and one_in > 1
+               else "")
+            + f", against {facts['state_dry_rate']:.1%} statewide")
     return a
 
 
@@ -368,8 +371,15 @@ def water_future_answer(facts):
     if trend["kind"] == "mixed" or facts.get("new_well_note"):
         details.append("Ask the groundwater district how levels are moving "
                        "in the aquifer your well would tap.")
-    return _answer(q, trend["status"], trend["headline"], details,
-                   tab="Water")
+    a = _answer(q, trend["status"], trend["headline"], details, tab="Water")
+    if trend["kind"] == "falling":
+        # The verdict list should say how far, not repeat "falling".
+        a["risk_text"] = (
+            f"Water levels are falling: nearby monitored wells are typically "
+            f"{abs(trend['change_ft']):,.0f} ft deeper than in 2001–2010 "
+            f"({trend['declined_share']:.0%} of {trend['wells']} declined), "
+            "so a well here may need to go deeper over time")
+    return a
 
 
 def septic_answer(R):
@@ -424,7 +434,7 @@ def septic_answer(R):
     unrated_line = (f"{unrated:.0%} of the tract has no septic rating, so "
                     "that part is unknown." if unrated >= 0.1 else None)
     if very >= 0.5:
-        return _answer(
+        a = _answer(
             q, "check",
             ("Ask the city whether sewer serves this lot; if not, "
              "probably an engineered septic system." if city else
@@ -435,6 +445,12 @@ def septic_answer(R):
              "typically cost more to install and need a maintenance "
              "contract.", unrated_line, lot_text, agent_text],
             tab="Septic & soils")
+        if not city:
+            a["risk_text"] = (
+                f"Probably an engineered septic system: {very:.0%} of the "
+                "soil is rated poor for a basic drain field, which usually "
+                "costs more to install and needs a maintenance contract")
+        return a
     if ok < cfg["min_ok_share"]["value"]:
         return _answer(
             q, "check", "The septic outlook is unclear: little of the soil "

@@ -546,6 +546,7 @@ def test_statistically_high_dry_rate_reaches_the_verdict_risk_text():
     card = lc.water_source_answer(facts, {"utility": {}, "county": "X"})
     assert "Dry holes run about 20.0%" in card["risk_text"]
     assert "2.0% statewide" in card["risk_text"]
+    assert "about 1 well in 5" in card["risk_text"]
 
 
 def test_dry_rate_that_fails_the_interval_test_is_not_a_risk():

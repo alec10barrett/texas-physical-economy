@@ -113,3 +113,16 @@ def test_tax_record_step_has_the_appraisal_district_contact():
     assert "tax record" in task
     assert "Burnet County appraisal district" in who
     assert "512-756-8291" in who
+
+
+def test_falling_water_levels_say_how_far_in_the_risk_line():
+    import land_check
+    trend = {"kind": "falling", "status": "check", "headline":
+             "Water levels are falling here.", "detail": "d",
+             "change_ft": 5.2, "declined_share": 0.89, "wells": 9}
+    a = land_check.water_future_answer({"trend": trend, "margin_years": None})
+    assert "5 ft deeper than in 2001–2010" in a["risk_text"]
+    assert "89% of 9 declined" in a["risk_text"]
+    steady = dict(trend, kind="steady")
+    assert "risk_text" not in land_check.water_future_answer(
+        {"trend": steady, "margin_years": None})
