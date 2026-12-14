@@ -179,3 +179,21 @@ def test_well_cards_untouched_without_a_service_area_or_when_failed():
     b = dict(a, failed=True)
     land_check.demote_well_cards([b], {"regulation": {"systems": ["X"]}}, {})
     assert b["status"] == "unknown"
+
+
+def _start_app():
+    import sys
+    sys.path[:0] = ["src", "src/visualization"]
+    import land_check
+    land_check.render_start()
+
+
+def test_start_page_offers_three_real_examples_and_each_loads_its_tract():
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_function(_start_app, default_timeout=30).run()
+    assert not at.exception, [e.value for e in at.exception]
+    labels = [b.label for b in at.button]
+    assert len(labels) == 3 and "Hill Country" in labels[0]
+    at.button(key="lc_example_1").click().run()
+    assert at.session_state["gw_lat"] == 32.3
+    assert at.session_state["gw_lon"] == -101.5

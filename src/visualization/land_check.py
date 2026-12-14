@@ -3273,23 +3273,45 @@ def render_details(wells, lith, facts, R, N, lat, lon, radius, year_range):
 
 # Raw land (no buildings on the appraisal roll), fronting a county road,
 # with the district's well rules loaded: the report tells its whole story.
-EXAMPLE_TRACT = (30.76, -98.27,
-                 "53-acre tract near Burnet, TX (example)")
+# Real tracts (verified against the parcel service) that show different
+# outcomes: Hill Country wells and engineered septic; West Texas pipelines
+# and hard water; East Texas on a rural water co-op.
+EXAMPLES = (
+    (30.76, -98.27, "53-acre tract near Burnet, TX (example)",
+     "Hill Country: 53 acres, Burnet County"),
+    (32.3, -101.5, "145-acre tract near Big Spring, TX (example)",
+     "West Texas: 145 acres, Howard County"),
+    (31.5, -94.9, "72-acre tract near Lufkin, TX (example)",
+     "East Texas: 72 acres, Angelina County"),
+)
+EXAMPLE_TRACT = EXAMPLES[0][:3]
 
 
-def _use_example():
-    gw._set_site(*EXAMPLE_TRACT)
+def _use_example(index=0):
+    gw._set_site(*EXAMPLES[index][:3])
 
 
 def render_start():
-    """Fresh visit: nothing is checked until the user picks a place."""
+    """Fresh visit: nothing is checked until the user picks a place. Says
+    what comes back, and offers real example tracts."""
     with st.container(border=True):
         st.markdown(
             "**Search an address above** (or paste coordinates) to screen a "
             "specific rural tract for one home. A county search gives "
             "area-wide context, not a property-specific answer.")
-        st.button("Try an example: a 53-acre tract in Burnet County",
-                  on_click=_use_example, key="lc_example")
+        a, b, c = st.columns(3)
+        a.markdown("**A verdict**  \nWhether anything looks like a "
+                   "deal-killer, and what to look into first.")
+        b.markdown("**What it costs**  \nA range to make the tract "
+                   "buildable: well or water line, septic, power, driveway.")
+        c.markdown("**Who to call**  \nA checklist of due-diligence steps "
+                   "with the office, phone and website for each.")
+        st.caption("Try a real example tract:")
+        for column, (_, _, _, label), index in zip(
+                st.columns(len(EXAMPLES)), EXAMPLES, range(len(EXAMPLES))):
+            column.button(label, on_click=_use_example, args=(index,),
+                          key=f"lc_example_{index}",
+                          use_container_width=True)
 
 
 @st.cache_data(show_spinner=False)
