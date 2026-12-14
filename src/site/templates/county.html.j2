@@ -62,7 +62,7 @@
 {% endfor %}{% endif %}{% endfor %}
 {% else %}
 <p>We have not yet verified this district’s well rules against its official documents, so we don’t summarize them here.
-{% set c = contacts.get(d.name) %}{% if c %}Contact the district directly{% if c.Website %} (<a href="{{ c.Website }}" rel="nofollow">{{ c.Website }}</a>){% endif %}{% if c.Phone %}, {{ c.Phone }}{% endif %}, before you drill.{% else %}Contact the district before you drill.{% endif %}</p>
+{% set c = contacts.get(d.name) %}{% if c %}Contact the district directly{% if c.Website %} (<a href="{{ c.Website if c.Website.startswith('http') else 'https://' ~ c.Website }}" rel="nofollow">{{ c.Website }}</a>){% endif %}{% if c.Phone %}, {{ c.Phone }}{% endif %}, before you drill.{% else %}Contact the district before you drill.{% endif %}</p>
 {% endif %}
 </div>
 {% endfor %}

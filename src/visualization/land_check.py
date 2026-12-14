@@ -17,7 +17,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from wording import and_list, plural, word
+from wording import and_list, link_urls, plural, word
 
 import area_summary
 import buyer_checks
@@ -1844,9 +1844,10 @@ TALLY_WORDS = {"problem": ("likely problem", "likely problems"),
 
 
 def _md_inline(text):
-    """Escape for HTML, keeping **bold**."""
+    """Escape for HTML, keeping **bold**; websites become links."""
     escaped = html.escape(text, quote=False)
-    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped)
+    return link_urls(re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", escaped),
+                     html=True)
 
 
 def pill_html(status):
@@ -2801,10 +2802,10 @@ def render_checklist(items, lat, lon):
                    "kept for this tract during this session; download the "
                    "list to save or share it.")
         for n, (task, why, who) in enumerate(items, 1):
-            st.checkbox(f"**{n}. {md_safe(task)}**",
+            st.checkbox(f"**{n}. {link_urls(md_safe(task))}**",
                         key=todo_key(lat, lon, n, task))
-            st.markdown(f"**Who to call:** {md_safe(who)}")
-            st.caption(md_safe(why))
+            st.markdown(f"**Who to call:** {link_urls(md_safe(who))}")
+            st.caption(link_urls(md_safe(why)))
         progress = [
             bool(st.session_state.get(todo_key(lat, lon, n, task)))
             for n, (task, _, _) in enumerate(items, 1)]

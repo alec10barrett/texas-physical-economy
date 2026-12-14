@@ -47,3 +47,16 @@ def test_render_noindex_and_sitemap(tmp_path):
         html = (tmp_path / "texas" / slug / "index.html").read_text()
         assert ("noindex" in html) == (not f["indexable"])
         assert (f"/texas/{slug}/" in sm) == f["indexable"]
+
+
+def test_outbound_links_are_absolute(tmp_path):
+    """A district website saved without https:// must not become a
+    relative (broken) link on the county pages."""
+    import re
+    subprocess.run([sys.executable, str(ROOT / "src/site/build_site.py"), "--out", str(tmp_path)], check=True)
+    bad = []
+    for page in (tmp_path / "texas").glob("*/index.html"):
+        for href in re.findall(r'href="([^"]*)" rel="nofollow"', page.read_text()):
+            if not href.startswith(("http://", "https://")):
+                bad.append((page.parent.name, href))
+    assert not bad, bad[:5]
