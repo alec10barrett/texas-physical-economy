@@ -780,8 +780,14 @@ def frontage_line(f, acreage_lots=None):
     return text + "."
 
 
+LOT_COUNT_CAP = 100
+
+
 def lot_count_text(low, high):
-    """'about 3–4' or 'up to 4'."""
+    """'about 3–4', 'up to 4', or 'more than 100' on very large tracts,
+    where an exact ceiling reads as false precision."""
+    if high > LOT_COUNT_CAP:
+        return f"more than {LOT_COUNT_CAP:,}"
     if low < high:
         return f"about {low:,}–{high:,}"
     return f"up to {high:,}"
@@ -998,11 +1004,15 @@ def lots_answer(R, checks=None):
     cite = (f" ({private['binding_cite']})" if private.get("binding_cite")
             else "")
     if private["max_lots"]:
+        if private["max_lots"] > LOT_COUNT_CAP:
+            size = (f"{word(private['max_lots'], 'lot')}, each at least "
+                    f"{private['lot_acres']:,.1f} acres. ")
+        else:
+            size = (f"{word(private['max_lots'], 'lot')}. At most "
+                    f"{plural(private['max_lots'], 'lot')} of "
+                    f"{private['lot_acres']:,.1f} acres. ")
         lines = [
-            f"On private wells and septic: **{count}** "
-            f"{word(private['max_lots'], 'lot')}. At most "
-            f"{plural(private['max_lots'], 'lot')} of "
-            f"{private['lot_acres']:,.1f} acres. "
+            f"On private wells and septic: **{count}** " + size
             + private["binding_text"] + cite,
             lot_assumptions_text(private, low)]
     else:
@@ -1027,6 +1037,10 @@ def lots_answer(R, checks=None):
     if R["district_name"] and not R["district"]:
         lines.append(f"{R['district_name']}'s well rules aren't in our "
                      "dataset yet, so district limits aren't applied.")
+    if private["max_lots"] > LOT_COUNT_CAP:
+        lines.append("At this size the count only matters if you plan to "
+                     "subdivide. For one ranch or home, the questions "
+                     "that decide the tract are water, access and septic.")
     if private["max_lots"] >= 2:
         lines.append("This is a ceiling, not a plan for one home: it applies "
                      "the lot size from the groundwater district and septic "

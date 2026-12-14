@@ -79,3 +79,9 @@ def test_assumptions_name_spray_lot_only_when_it_binds():
     assert "uses 1.25-acre lots" in text and "Table X" in text
     text = land_check.lot_assumptions_text(private, _low(1.0, False))
     assert "spray" not in text
+
+
+def test_lot_count_capped_on_large_tracts():
+    from src.visualization import land_check
+    assert land_check.lot_count_text(1258, 1781) == "more than 100"
+    assert land_check.lot_count_text(99, 100) == "about 99–100"
