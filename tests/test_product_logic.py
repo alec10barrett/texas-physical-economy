@@ -56,6 +56,7 @@ def test_ag_valuation_warns_about_rollback():
         {"land_use_code": "D1", "appraisal_district": "BURNET CAD"}, A)
     assert card["status"] == "check"
     assert any("§23.55" in d for d in card["details"])
+    assert "rollback" in card["risk_text"]
 
 
 def test_etj_reach_by_population():

@@ -596,6 +596,11 @@ def city_tax_answer(checks, parcel, answer, parcel_failed=False):
     elif (parcel or {}).get("match") == "nearest":
         a["risk_text"] = ("No parcel contains the exact point; the record "
                           "is for the nearest parcel.")
+    elif ((parcel or {}).get("land_use_code") or "").upper().startswith(
+            "D1") or ((parcel or {}).get("land_use_code") or "").upper() == "D":
+        a["risk_text"] = ("taxed as ag land: ending the ag use (stopping, "
+                          "or building homes) triggers a rollback bill for "
+                          "the prior 3 years of tax savings.")
     if geo_failed:
         what, service = WHAT["geo"]
         text = ("the Census geocoder didn't respond, so the city limits, the "

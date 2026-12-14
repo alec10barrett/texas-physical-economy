@@ -2229,6 +2229,51 @@ def radius_note(radius):
             "wells.")
 
 
+def rules_coverage_line(R):
+    """One line on which local rules the report applied for this tract:
+    the groundwater district's well rules and the county's septic order.
+    Says plainly where a rule set isn't in our data."""
+    parts = []
+    name, rules = R.get("district_name"), R.get("district")
+    if name and rules:
+        parts.append(f"✓ {name} well rules (quoted from the district's rules)")
+    elif name:
+        parts.append(f"– {name} well rules aren't in our data yet (the "
+                     "district's contact is listed below)")
+    elif R.get("regulation"):
+        # Only when the boundary lookup ran; an empty result means it didn't.
+        parts.append("✓ Not in a groundwater district, so no district well "
+                     "limits apply")
+    county = R.get("county")
+    local = (R.get("septic_rules") or {}).get("local")
+    if county and local:
+        parts.append(f"✓ {county} County septic order")
+    elif county:
+        parts.append(f"– {county} County's own septic order isn't in our "
+                     "data (state minimums applied)")
+    return "Rules applied here: " + "  ·  ".join(parts)
+
+
+def coverage_counts():
+    """(groundwater districts with verified rules, county septic orders)
+    from the data files; None where a file isn't there."""
+    districts = orders = None
+    try:
+        summary = json.loads((ROOT / "data/processed/gcd_rules/"
+                              "coverage_summary.json").read_text())
+        districts = summary["covered"], summary["districts"], \
+            summary["well_share"]
+    except (OSError, ValueError, KeyError):
+        pass
+    try:
+        orders = len(json.loads((ROOT / "data/curated/"
+                                 "ossf_local_params.json").read_text())
+                     ["counties"])
+    except (OSError, ValueError, KeyError):
+        pass
+    return districts, orders
+
+
 def render_verdict(v, facts, R, answers):
     status, text = v["rating"]
     if status == "unknown" and v.get("failed"):
@@ -2270,6 +2315,8 @@ def render_verdict(v, facts, R, answers):
         f"<div class='lc-stats'>{stats}</div>"
         + (f"<div class='lc-cols'>{cols}</div>" if cols else "")
         + "</div>", unsafe_allow_html=True)
+    if R.get("county") or R.get("district_name"):
+        st.caption(rules_coverage_line(R))
 
 
 def render_uncertainty(answers, plan):
@@ -3338,6 +3385,18 @@ def render_start():
                    "buildable: well or water line, septic, power, driveway.")
         c.markdown("**Who to call**  \nA checklist of due-diligence steps "
                    "with the office, phone and website for each.")
+        districts, orders = coverage_counts()
+        if districts or orders:
+            bits = []
+            if districts:
+                bits.append(f"**{districts[0]} groundwater districts**"
+                            f" (about {districts[2]:.0%} of recent well "
+                            "drilling inside districts)")
+            if orders:
+                bits.append(f"**{orders} county septic orders**")
+            st.caption("Local rules checked against the source text for "
+                       + " and ".join(bits) + ". Elsewhere the state's "
+                       "rules apply and the report says what we're missing.")
         st.caption("Try a real example tract:")
         for column, (_, _, _, label), index in zip(
                 st.columns(len(EXAMPLES)), EXAMPLES, range(len(EXAMPLES))):

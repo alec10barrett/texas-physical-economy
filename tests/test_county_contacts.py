@@ -261,3 +261,24 @@ def test_public_text_hides_internals():
     method = public_method_text(open("docs/METHODOLOGY_COSTS.md").read())
     assert "steep side share of it" not in method
     assert "improvement value min" not in method
+
+
+def test_rules_coverage_line_and_counts():
+    from visualization import land_check
+    ok = land_check.rules_coverage_line({
+        "district_name": "Hill Country UWCD", "district": {"x": 1},
+        "county": "Burnet", "septic_rules": {"local": {"params": {}}}})
+    assert "✓ Hill Country UWCD well rules" in ok
+    assert "✓ Burnet County septic order" in ok
+    miss = land_check.rules_coverage_line({
+        "district_name": "Some GCD", "district": None, "county": "Loving",
+        "septic_rules": {"local": None}})
+    assert "aren't in our data yet" in miss and "state minimums" in miss
+    none = land_check.rules_coverage_line({
+        "county": "Loving", "septic_rules": {}, "regulation": {"gcds": []}})
+    assert "Not in a groundwater district" in none
+    unknown = land_check.rules_coverage_line({"county": "Loving",
+                                              "septic_rules": {}})
+    assert "groundwater district" not in unknown
+    districts, orders = land_check.coverage_counts()
+    assert orders == 26
