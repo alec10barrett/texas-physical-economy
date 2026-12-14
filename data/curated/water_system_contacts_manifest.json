@@ -1,0 +1,7 @@
+{
+  "built": "2026-12-13",
+  "source": "EPA Envirofacts WATER_SYSTEM (SDWIS), Texas community water systems, active",
+  "systems_in_source": 4757,
+  "systems_with_phone": 4071,
+  "kept_rule": "owner is government/tribal/mixed, or the system's own name reads like an organization; phone only, no names or emails stored"
+}

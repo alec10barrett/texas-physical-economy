@@ -211,3 +211,33 @@ def test_counties_to_watch_links_into_land_check_and_marks_confirmed():
     assert "[Bell](?page=Land+check&county=Bell) +12 ft" in text
     assert "Rusk" not in text                     # not deepening
     assert gw.counties_to_watch(change.iloc[0:0]) == ""
+
+
+def test_water_utility_step_carries_the_phone_by_id_or_name():
+    import land_check
+    facts = {"regulation": {"pws_service_areas": [
+        {"name": "WEST CEDAR CREEK MUD", "id": "TX1070190"}]}}
+    assert land_check.water_utility_who(facts, "WEST CEDAR CREEK MUD") == \
+        "West Cedar Creek MUD, 903-432-3704"
+    # no ID in the facts: falls back to a unique name match
+    assert land_check.water_utility_who({}, "CITY OF BURNET") == \
+        "City of Burnet, 512-756-2402"
+    # unknown system: just the name, as before
+    assert land_check.water_utility_who({}, "NO SUCH WATER CO") == \
+        "No Such Water Co"
+
+
+def test_water_contacts_hold_phones_only():
+    import csv
+    with open(county_contacts.WATER_PATH, newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    assert len(rows) > 3000
+    assert set(rows[0]) == {"pwsid", "pws_name", "owner_type",
+                            "population_served", "phone", "phone_ext",
+                            "source_url"}
+    assert all(r["pwsid"].startswith("TX") and r["phone"] for r in rows)
+
+
+def test_water_name_match_ignores_punctuation():
+    assert county_contacts.water_system_phone(name="Pollok Redtown WSC") == \
+        "936-853-2611"

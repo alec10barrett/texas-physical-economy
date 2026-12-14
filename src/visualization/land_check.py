@@ -1349,6 +1349,24 @@ def tax_record_step(R):
             _appraisal_who(R, f"{county}appraisal district"))
 
 
+def water_utility_who(facts, system):
+    """'West Cedar Creek MUD, 903-432-3704': the utility's phone from EPA's
+    drinking-water records, matched by the service-area layer's PWS ID or by
+    name. The name alone when no phone is on record."""
+    name = utility_name(system)
+    wanted = (system or "").strip().upper()
+    ids = [a.get("id") for a in
+           ((facts.get("regulation") or {}).get("pws_service_areas") or [])
+           if (a.get("name") or "").strip().upper() == wanted]
+    phone = ""
+    for pwsid in ids:
+        phone = county_contacts.water_system_phone(pwsid=pwsid)
+        if phone:
+            break
+    phone = phone or county_contacts.water_system_phone(name=system)
+    return f"{name}, {phone}" if phone else name
+
+
 def electric_step(checks):
     """"Ask the electric provider for a line-extension quote", with the
     provider's phone and website from the PUC service-area layers, or None
@@ -1414,7 +1432,7 @@ def checklist(facts, R, N, checks=None, plan=plans.DEFAULT_PLAN):
             "Confirm a line can reach the tract, the tap and impact fees, and "
             "the wait. Inside a service area, the utility may also limit "
             "private wells.",
-            utility_name(systems[0])))
+            water_utility_who(facts, systems[0])))
     else:
         drillers = active_drillers(N["supply_near"])
         items.append((

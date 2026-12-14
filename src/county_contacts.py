@@ -89,3 +89,41 @@ def directory(county):
                      "website": _site(d.get("district_url")),
                      "updated": "", "source": d.get("district_url", "")})
     return rows
+
+
+WATER_PATH = Path(__file__).resolve().parents[1] / \
+    "data/curated/water_system_contacts.csv"
+
+
+def _norm(name):
+    import re
+    return " ".join(re.sub(r"[^A-Z0-9]+", " ", (name or "").upper()).split())
+
+
+@lru_cache(maxsize=1)
+def _water_rows():
+    try:
+        with open(WATER_PATH, newline="") as handle:
+            rows = list(csv.DictReader(handle))
+    except FileNotFoundError:
+        return {}, {}
+    by_id = {r["pwsid"]: r for r in rows}
+    by_name = {}
+    for r in rows:
+        by_name.setdefault(_norm(r["pws_name"]), []).append(r)
+    return by_id, by_name
+
+
+def water_system_phone(pwsid=None, name=None):
+    """Phone for a community water system, from EPA's drinking-water
+    records (organizational phones only). By PWS ID first; by name only when
+    exactly one system has that name. '' when unknown."""
+    by_id, by_name = _water_rows()
+    rec = by_id.get((pwsid or "").strip())
+    if not rec and name:
+        matches = by_name.get(_norm(name), [])
+        rec = matches[0] if len(matches) == 1 else None
+    if not rec:
+        return ""
+    ext = f" ext. {rec['phone_ext']}" if rec.get("phone_ext") else ""
+    return rec["phone"] + ext
