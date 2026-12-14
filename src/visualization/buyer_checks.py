@@ -199,6 +199,11 @@ SAVED_MAX_DAYS = {"wildfire": 730, "habitat": 365, "road": 45, "city": 90,
                   "geo": 90, "electric": 90, "block": 365, "water": 365}
 
 
+# Longest the checks wait for the services (all run at once); a slower one
+# counts as timed out and uses its saved answer if there is one.
+LOOKUP_DEADLINE_S = 45
+
+
 def run_all(lat, lon, rings_key):
     """{name: result or {"error": reason}} for every lookup, in parallel.
     A lookup that fails but has a saved answer for this exact place uses it;
@@ -232,12 +237,19 @@ def run_all(lat, lon, rings_key):
         # (is it a lake?). A parcel with an outline is land, so don't wait
         # on a slow service (10-25 s) or report its failure.
         names.remove("water")
-    results = run_in_threads({name: job(name) for name in names})
+    results = run_in_threads({name: job(name) for name in names},
+                             deadline=LOOKUP_DEADLINE_S)
     out = {}
     for name, result in results.items():
         if isinstance(result, lc.RoadMapIncomplete):
             out[name] = {"error": str(result), "failed": True,
                          "kind": "incomplete"}
+        elif isinstance(result, TimeoutError) and (saved := lookup_cache.load(
+                name, (lat, lon, rings_key if LOOKUPS[name][2] else None),
+                SAVED_MAX_DAYS.get(name, 30))) and not (
+                isinstance(saved[0], dict) and saved[0].get("error")):
+            out[name] = saved[0]
+            saved_from[name] = saved[1]
         elif isinstance(result, Exception):
             label = LOOKUPS[name][0]
             text = str(result).lower()

@@ -173,14 +173,14 @@ listed as "not priced" rather than guessed. Ask the provider for a quote.
 - **Slope data didn't load:** the range covers both, at Low confidence.
 
 The land card says which side of the tract the steep ground is on only when
-at least `steep_side_share` of it lies in that half of the tract (split at
+at least 70% of it lies in that half of the tract (split at
 the tract's center). This is our assumption, not a published rule;
 otherwise the card says the steep ground is spread across the tract.
 
 ## Existing buildings {#existing-buildings}
 
 The appraisal roll splits market value into land and improvements. When
-the improvement value is at least `improvement_value_min`, we assume a house
+the improvement value is at least $50,000 (see the table above), we assume a house
 is probably already there (our assumption; barns and sheds usually appraise
 lower) and label the estimate as the cost of building a new home. We never
 infer buildings from market value alone.

@@ -241,3 +241,23 @@ def test_water_contacts_hold_phones_only():
 def test_water_name_match_ignores_punctuation():
     assert county_contacts.water_system_phone(name="Pollok Redtown WSC") == \
         "936-853-2611"
+
+
+def test_run_in_threads_deadline_returns_timeout():
+    import time
+    from visualization.common import run_in_threads
+    out = run_in_threads({"fast": lambda: 1,
+                          "slow": lambda: time.sleep(3) or 2}, deadline=0.5)
+    assert out["fast"] == 1
+    assert isinstance(out["slow"], TimeoutError)
+
+
+def test_public_text_hides_internals():
+    from costs.config import public_sources_text, public_method_text
+    raw = open("docs/DATA_SOURCES.md").read()
+    pub = public_sources_text(raw)
+    assert "src/" not in pub and "data/processed" not in pub
+    assert "before redistribution or commercial use" not in pub
+    method = public_method_text(open("docs/METHODOLOGY_COSTS.md").read())
+    assert "steep side share of it" not in method
+    assert "improvement value min" not in method

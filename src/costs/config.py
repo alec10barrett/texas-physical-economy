@@ -121,3 +121,19 @@ def public_method_text(text):
     text = re.sub(r"\s*\{#[a-z-]+\}", "", text)  # section anchors
     return re.sub(r"`([a-z_]+)`", lambda m: m.group(1).replace("_", " "),
                   text)
+
+
+def public_sources_text(text):
+    """The data-sources doc for the public page: repo paths, build-script
+    names and internal-review notes are dropped, keeping what each dataset
+    is, where it comes from and its limits."""
+    import re
+    lines = [ln for ln in text.splitlines()
+             if "before redistribution or commercial use" not in ln]
+    text = "\n".join(lines)
+    text = re.sub(r"built by `[^`\n]*` into `[^`\n]*`", "processed by us", text)
+    path = r"`[^`\n]*(?:/|\.py\b|\.csv\b|\.json\b)[^`\n]*`"
+    # a parenthetical that only points at a file or script: drop it
+    text = re.sub(r"\s*\(" + path + r"[^)\n]*\)", "", text)
+    text = re.sub(path, "our data files", text)
+    return text

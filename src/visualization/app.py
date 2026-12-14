@@ -16,7 +16,7 @@ import groundwater_page  # noqa: E402
 import land_check  # noqa: E402
 import methodology_page  # noqa: E402
 from costs.config import (assumptions_table, checks_table,  # noqa: E402
-                          public_method_text)
+                          public_method_text, public_sources_text)
 import batch_page  # noqa: E402
 import consent  # noqa: E402
 import features  # noqa: E402
@@ -2340,7 +2340,7 @@ elif page == "Terms & sources":
                     else "Terms not found.")
     with sources_tab:
         methodology_page.render_data_freshness()
-        st.markdown(sources_path.read_text() if sources_path.exists()
-                    else "Data sources not found.")
+        st.markdown(public_sources_text(sources_path.read_text())
+                    if sources_path.exists() else "Data sources not found.")
     sync_url(page=page)
 

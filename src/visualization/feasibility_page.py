@@ -429,6 +429,12 @@ def acres_key(lat, lon):
     return f"fz_acres_{round(lat, 4)}_{round(lon, 4)}"
 
 
+# Longest the check waits for the tract services (all run at once). A source
+# that misses it counts as unavailable, so the range widens and confidence
+# drops, instead of the page spinning; it still finishes in the background.
+TRACT_DEADLINE_S = 45
+
+
 def compute(wells, lat, lon, radius, within_radius):
     """Everything about the tract, using the current settings (or their
     defaults before the settings widgets are drawn)."""
@@ -459,7 +465,8 @@ def compute(wells, lat, lon, radius, within_radius):
         results = run_in_threads({"flood": lambda: flood_for(key),
                                   "constraints": lambda: constraints_for(key),
                                   "soils": lambda: soils_for(key),
-                                  "terrain": lambda: terrain_for(key)})
+                                  "terrain": lambda: terrain_for(key)},
+                                 deadline=TRACT_DEADLINE_S)
         for name, result in results.items():
             if not isinstance(result, Exception):
                 R[name] = result

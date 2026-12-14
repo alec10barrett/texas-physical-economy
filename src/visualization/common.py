@@ -653,12 +653,17 @@ def selected_point_lat_lon(point):
     return None, None
 
 
-def run_in_threads(jobs, max_workers=None):
+def run_in_threads(jobs, max_workers=None, deadline=None):
     """Run {name: zero-arg callable} in parallel and return {name: result or
     the exception raised}. Each worker gets this session's Streamlit
-    context, so cached functions work without context warnings."""
+    context, so cached functions work without context warnings.
+
+    deadline: seconds to wait in all. A job still running then comes back
+    as a TimeoutError so one slow service can't hold the whole check; it
+    keeps running in the background and fills its cache, so a reload
+    finds the answer."""
     import threading
-    from concurrent.futures import ThreadPoolExecutor
+    from concurrent.futures import ThreadPoolExecutor, wait
 
     from streamlit.runtime.scriptrunner import (add_script_run_ctx,
                                                 get_script_run_ctx)
@@ -673,6 +678,10 @@ def run_in_threads(jobs, max_workers=None):
         except Exception as exc:  # returned, not raised: callers decide
             return exc
 
-    with ThreadPoolExecutor(max_workers=max_workers or len(jobs) or 1) as pool:
-        futures = {name: pool.submit(call, fn) for name, fn in jobs.items()}
-    return {name: future.result() for name, future in futures.items()}
+    pool = ThreadPoolExecutor(max_workers=max_workers or len(jobs) or 1)
+    futures = {name: pool.submit(call, fn) for name, fn in jobs.items()}
+    wait(list(futures.values()), timeout=deadline)
+    pool.shutdown(wait=False)
+    return {name: (future.result() if future.done() else
+                   TimeoutError("timed out waiting for the service"))
+            for name, future in futures.items()}
