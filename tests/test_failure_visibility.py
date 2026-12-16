@@ -474,3 +474,23 @@ def test_hifld_fallback_failure_is_a_failure(mode, monkeypatch):
         with pytest.raises(Exception):
             land_context.electric_provider(30.76, -98.27, timeout=5)
 
+
+
+def test_wildfire_timeout_fails_fast_without_per_point_fanout(monkeypatch):
+    import requests
+    from matching import land_context as lc
+    calls = {"point": 0}
+
+    def slow(points, timeout):
+        raise requests.Timeout("slow")
+
+    def point(*a, **k):
+        calls["point"] += 1
+        return 3
+    monkeypatch.setattr(lc, "_wildfire_samples", slow)
+    monkeypatch.setattr(lc, "_wildfire_point", point)
+    monkeypatch.setattr(lc.time, "sleep", lambda s: None)
+    import pytest
+    with pytest.raises(requests.Timeout):
+        lc.wildfire_hazard(30.0, -98.0, None)
+    assert calls["point"] == 0

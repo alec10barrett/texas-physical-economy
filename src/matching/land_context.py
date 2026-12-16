@@ -632,6 +632,10 @@ def wildfire_hazard(lat, lon, rings=None, timeout=20):
     points = (sample_points(rings) if rings else [(lat, lon)])
     try:
         codes = _retry(lambda: _wildfire_samples(points, timeout))
+    except requests.Timeout:
+        # A service this slow won't answer a dozen single-point requests
+        # any faster; fail now so the check isn't held up for minutes.
+        raise
     except Exception:  # noqa: BLE001 - fall back to one request per point
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=min(len(points), 6)) as pool:

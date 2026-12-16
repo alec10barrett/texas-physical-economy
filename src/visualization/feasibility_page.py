@@ -432,7 +432,7 @@ def acres_key(lat, lon):
 # Longest the check waits for the tract services (all run at once). A source
 # that misses it counts as unavailable, so the range widens and confidence
 # drops, instead of the page spinning; it still finishes in the background.
-TRACT_DEADLINE_S = 45
+TRACT_DEADLINE_S = 40
 
 
 def compute(wells, lat, lon, radius, within_radius):

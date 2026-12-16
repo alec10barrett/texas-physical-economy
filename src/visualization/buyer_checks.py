@@ -201,7 +201,7 @@ SAVED_MAX_DAYS = {"wildfire": 730, "habitat": 365, "road": 45, "city": 90,
 
 # Longest the checks wait for the services (all run at once); a slower one
 # counts as timed out and uses its saved answer if there is one.
-LOOKUP_DEADLINE_S = 45
+LOOKUP_DEADLINE_S = 25
 
 
 def run_all(lat, lon, rings_key):
