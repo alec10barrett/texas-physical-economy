@@ -2034,12 +2034,31 @@ def _tile_cost(facts, R, v):
         return ("Cost per lot (buyer's)" if split
                 else "Cost to make buildable", "Not shown",
                 "needs a tract: this point isn't a usable parcel record")
+    left_out = _not_priced_names(cost)
     return ("Cost per lot (buyer's)" if split else "Cost to make buildable",
-            f"~{_money(cost['typical'])}",
+            f"~{_money(cost['typical'])}" + ("+" if left_out else ""),
             f"likely {_range(cost['p10'], cost['p90'])}, "
             + ("to build one home on a lot" if split else
                "if you build a new home (buildings already on record)"
-               if existing else "one homesite"))
+               if existing else "one homesite")
+            + (f"; not included: {left_out}" if left_out else ""))
+
+
+def _not_priced_names(cost):
+    """Short names of what the cost left out, for the headline tile: the
+    part of each 'not priced' sentence before its colon ("Power line
+    extension"), lower-cased; sentences without one are skipped."""
+    names = []
+    for text in cost.get("not_priced") or []:
+        head = text.split(":")[0].strip()
+        if ":" in text and len(head) <= 40:
+            name = head[0].lower() + head[1:]
+            if name not in names:
+                names.append(name)
+    if not names:
+        return ""
+    return names[0] if len(names) == 1 else (
+        ", ".join(names[:-1]) + " and " + names[-1])
 
 
 def _tile_water(facts, R, v):
@@ -3405,6 +3424,9 @@ def render_start():
                           use_container_width=True)
 
 
+MIN_DISTRICT_SHARE = 0.10
+
+
 @st.cache_data(show_spinner=False)
 def county_districts(county, points):
     """Groundwater districts covering a county, from a sample of its well
@@ -3419,7 +3441,12 @@ def county_districts(county, points):
             name = feature.get("DistrictName")
             counts[name] = counts.get(name, 0) + 1
     total = max(len(points), 1)
-    return sorted(((n, c / total) for n, c in counts.items()),
+    # A county's driller reports include a few with the right county but
+    # coordinates in a neighbouring one. A district counts for the county
+    # only above this share of its wells (the same rule the static county
+    # pages use), so one stray well can't put a district on the card.
+    return sorted(((n, c / total) for n, c in counts.items()
+                   if c / total >= MIN_DISTRICT_SHARE),
                   key=lambda kv: -kv[1])
 
 

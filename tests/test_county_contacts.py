@@ -282,3 +282,36 @@ def test_rules_coverage_line_and_counts():
     assert "groundwater district" not in unknown
     districts, orders = land_check.coverage_counts()
     assert orders == 26
+
+
+def test_county_districts_ignores_stray_wells():
+    """Williamson County has ~0.5% of its wells (mislocated in the driller
+    reports) inside Central Texas GCD, which lies in Burnet County. The
+    county view must not list it; Burnet's own wells still do."""
+    import pytest
+    from visualization import land_check
+    try:
+        land_check.water_context.load_boundaries()
+    except FileNotFoundError:
+        pytest.skip("boundaries not built")
+    stray = (30.679, -98.031)          # inside Central Texas GCD
+    outside = (30.66, -97.9)           # Liberty Hill area: no district
+    mostly_outside = tuple([stray] + [outside] * 149)
+    assert land_check.county_districts("Williamson", mostly_outside) == []
+    inside = tuple([stray] * 150)
+    got = land_check.county_districts("Burnet", inside)
+    assert got and got[0][0] == "Central Texas GCD"
+
+
+def test_cost_tile_names_what_is_not_priced():
+    from visualization import land_check
+    cost = {"typical": 12000, "p10": 9000, "p90": 16000,
+            "not_priced": [
+                "Sewer or septic: inside Liberty Hill's city limits ...",
+                "Power line extension: if the provider has to extend ...",
+                "Couldn't check the wildfire map, so ..."]}
+    title, value, note = land_check._tile_cost({}, {}, {"cost": cost})
+    assert value.endswith("+")
+    assert "sewer or septic and power line extension" in note
+    cost["not_priced"] = []
+    assert not land_check._tile_cost({}, {}, {"cost": cost})[1].endswith("+")
