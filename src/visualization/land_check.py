@@ -20,6 +20,7 @@ import streamlit as st
 from wording import and_list, link_contacts, plural, word
 
 import area_summary
+import example_snapshots
 import buyer_checks
 import county_contacts
 import edwards
@@ -3639,6 +3640,12 @@ def render(advanced=None):
     placeholder.empty()
     site_label = gw.site_label_for(lat, lon)
     log_site(R, answers, facts)
+    saved_on = example_snapshots.info((round(lat, 4), round(lon, 4)))
+    if saved_on:
+        st.caption(f"Saved example: the map lookups for this tract (parcel, "
+                   f"flood, soils, slopes, pipelines, roads and others) were "
+                   f"saved on {saved_on} so it loads instantly. Search your "
+                   "own tract for live results.")
     render_overview(facts, R, N, answers, items, site_label, R["checks"],
                     plan)
     render_report_download(facts, R, answers, items, site_label, plan)

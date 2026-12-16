@@ -16,6 +16,7 @@ import lot_range
 import geo
 import water_context
 import buyer_checks
+import example_snapshots as snapshots
 from utilities import split_systems
 from common import CHART_CONFIG, basemap, map_line_color, run_in_threads
 from matching.floodplain import flood_zones
@@ -31,26 +32,31 @@ YIELD_SEARCH_MI = 5
 
 @st.cache_data(ttl=24 * 3600, show_spinner="Looking up the tract…")
 def parcel_with_outline(lat, lon):
-    return identify_parcel(lat, lon, timeout=15, with_geometry=True)
+    return snapshots.cached(
+        "parcel", (lat, lon),
+        lambda: identify_parcel(lat, lon, timeout=15, with_geometry=True))
 
 
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner="Reading the soil survey…")
 def soils_for(rings_key):
     rings = [[list(pt) for pt in ring] for ring in rings_key]
-    return septic_suitability(rings, timeout=45)
+    return snapshots.cached("soils", rings_key,
+                            lambda: septic_suitability(rings, timeout=45))
 
 
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner="Checking FEMA flood maps…")
 def flood_for(rings_key):
     rings = [[list(pt) for pt in ring] for ring in rings_key]
-    return flood_zones(rings, timeout=45)
+    return snapshots.cached("flood", rings_key,
+                            lambda: flood_zones(rings, timeout=45))
 
 
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner="Checking pipelines and "
                "horizontal wells…")
 def constraints_for(rings_key):
     rings = [[list(pt) for pt in ring] for ring in rings_key]
-    return surface_constraints(rings, timeout=30)
+    return snapshots.cached("constraints", rings_key,
+                            lambda: surface_constraints(rings, timeout=30))
 
 
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
@@ -58,7 +64,8 @@ def terrain_for(rings_key):
     """Runs with every tract check (in parallel with flood, pipelines and
     soils). Failures raise and aren't cached, so a reload retries."""
     rings = [[list(pt) for pt in ring] for ring in rings_key]
-    return terrain(rings, timeout=30, retries=2)
+    return snapshots.cached("terrain", rings_key,
+                            lambda: terrain(rings, timeout=30, retries=2))
 
 
 def rings_key(parcel):

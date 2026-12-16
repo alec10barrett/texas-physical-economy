@@ -126,8 +126,9 @@ def summarize(attributes):
         "appraisal_district": attrs.get("source"),
         "county": (attrs.get("county") or "").strip().title() or None,
         "tax_year": attrs.get("tax_year"),
+        # Some appraisal rolls use 0 as a placeholder for "no ID".
         "parcel_id": (attrs.get("prop_id")
-                      if attrs.get("prop_id") not in (None, "Null", "")
+                      if attrs.get("prop_id") not in (None, "Null", "", "0", 0)
                       else None),
     }
 

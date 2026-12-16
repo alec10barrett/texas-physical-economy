@@ -11,6 +11,7 @@ import streamlit as st
 from common import CORE_START_YEAR
 from wording import and_list, plural, sentence_list
 
+import example_snapshots as snapshots
 import water_context
 import water_rules
 from costs.config import load_config
@@ -80,7 +81,9 @@ def ordinal(p):
 
 @st.cache_data(ttl=24 * 3600, show_spinner=False)
 def oil_gas_at(lat, lon, miles=OIL_GAS_MILES):
-    return oil_gas_nearby(lat, lon, miles=miles, timeout=15)
+    return snapshots.cached(
+        "oil_gas", (lat, lon, miles),
+        lambda: oil_gas_nearby(lat, lon, miles=miles, timeout=15))
 
 
 def _year_range(wells, year_range=None):

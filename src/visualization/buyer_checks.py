@@ -16,6 +16,7 @@ from datetime import date
 
 import streamlit as st
 
+import example_snapshots as snapshots
 import lookup_cache
 from broadband import describe
 from common import run_in_threads
@@ -50,7 +51,9 @@ def _city(lat, lon):
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
 def _geo(lat, lon):
     near = load_config(CHECKS_CFG)["county"]["near_line_m"]["value"]
-    return lc.census_geo(lat, lon, near, timeout=TIMEOUT)
+    return snapshots.cached(
+        "census_geo", (lat, lon),
+        lambda: lc.census_geo(lat, lon, near, timeout=TIMEOUT))
 
 
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
@@ -203,7 +206,7 @@ def run_all(lat, lon, rings_key):
 
         def run():
             try:
-                result = fn(*args)
+                result = snapshots.cached(name, key, lambda: fn(*args))
             except Exception:
                 saved = lookup_cache.load(name, key, SAVED_MAX_DAYS.get(
                     name, 30))
