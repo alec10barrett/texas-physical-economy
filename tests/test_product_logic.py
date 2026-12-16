@@ -88,13 +88,6 @@ def test_city_lots_defer_to_the_city_without_asserting_zoning():
     assert "land-use and development rules" in card["headline"]
 
 
-def test_wildfire_high_is_flagged():
-    card = buyer_checks.nature_answer(
-        {"wildfire": {"class": 5, "label": "very high"},
-         "habitat": {"on_tract": [], "nearby": [], "miles": 1}}, False, A)
-    assert card["status"] == "check"
-
-
 def test_feature_tiers(monkeypatch):
     monkeypatch.setenv("TPEO_PAYWALL", "0")
     assert features.allowed("pdf_report")
@@ -251,7 +244,7 @@ def test_road_map_reload_says_so_on_the_card(monkeypatch):
     monkeypatch.setitem(buyer_checks.LOOKUPS, "road",
                         ("TxDOT road map", reloading, True))
     monkeypatch.setattr(buyer_checks, "broadband_tables", lambda: None)
-    for name in ("city", "electric", "habitat", "wildfire"):
+    for name in ("city", "electric"):
         monkeypatch.setitem(buyer_checks.LOOKUPS, name,
                             (name, lambda *a: {}, False))
     checks = buyer_checks.run_all(31.0, -97.0, None)
@@ -296,82 +289,6 @@ def test_state_highway_frontage_mentions_the_driveway_permit():
     assert not any("driveway permit" in d for d in county["details"])
 
 
-def test_wildfire_samples_the_whole_tract_not_one_road_cell(monkeypatch):
-    # A 53-acre tract whose frontage point lands on a highway cell
-    # ("non-burnable", 6) but whose woods are moderate/high.
-    from matching import land_context
-    pattern = [6, 3, 3, 4, 3, 3, 6, 3, 4, 3, 3, 3]
-    monkeypatch.setattr(land_context, "_wildfire_samples",
-                        lambda points, timeout: pattern[:len(points)])
-    ring = [[-98.28, 30.75], [-98.26, 30.75], [-98.26, 30.77],
-            [-98.28, 30.77], [-98.28, 30.75]]
-    out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
-    assert out["samples"] > 1 and out["label"] != "non-burnable"
-    assert out["class"] == 4  # high covers >= 20% of burnable samples
-    assert out["shares"]["non-burnable"] < 0.5
-    card = buyer_checks.nature_answer(
-        {"wildfire": out, "habitat": {"on_tract": [], "nearby": [],
-                                      "miles": 1}}, False, A)
-    assert any("across the tract" in d for d in card["details"])
-
-
-def test_one_stray_high_cell_does_not_set_the_rating(monkeypatch):
-    from matching import land_context
-    pattern = [3] * 11 + [4]
-    monkeypatch.setattr(land_context, "_wildfire_samples",
-                        lambda points, timeout: pattern[:len(points)])
-    ring = [[-98.28, 30.75], [-98.26, 30.75], [-98.26, 30.77],
-            [-98.28, 30.77], [-98.28, 30.75]]
-    out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
-    assert out["samples"] == 12 and out["class"] == 3
-
-
-NO_HABITAT = {"on_tract": [], "nearby": [], "miles": 1}
-LOW_FIRE = {"class": 2, "label": "low"}
-
-
-def test_warbler_county_is_flagged_even_without_critical_habitat():
-    # Burnet County (FIPS 48053) is on the USFWS list.
-    card = buyer_checks.nature_answer(
-        {"wildfire": LOW_FIRE, "habitat": NO_HABITAT,
-         "geo": {"county": "Burnet", "county_fips": "48053"}}, False, A)
-    assert card["status"] == "check"
-    assert any("golden-cheeked warbler" in d for d in card["details"])
-    assert "No wildfire flags or designated critical habitat" not in \
-        card["headline"]
-    assert any("ecos.fws.gov" in name for name, _ in card["sources"])
-
-
-def test_county_outside_warbler_range_is_unchanged():
-    card = buyer_checks.nature_answer(
-        {"wildfire": LOW_FIRE, "habitat": NO_HABITAT,
-         "geo": {"county": "Lubbock", "county_fips": "48303"}}, False, A)
-    assert card["status"] == "good"
-    assert not any("warbler" in d for d in card["details"])
-
-
-def test_warbler_county_falls_back_to_the_name_when_geo_is_missing():
-    assert buyer_checks.in_warbler_range(None, "Burnet")
-    assert buyer_checks.in_warbler_range({"error": "x"}, "Burnet County")
-    assert not buyer_checks.in_warbler_range(None, "Lubbock")
-    assert not buyer_checks.in_warbler_range(None, None)
-
-
-def test_wildfire_card_explains_non_burnable_share():
-    fire = {"class": 2, "label": "low", "samples": 12,
-            "shares": {"low": 0.58, "non-burnable": 0.42}}
-    card = buyer_checks.nature_answer(
-        {"wildfire": fire, "habitat": NO_HABITAT}, False, A)
-    line = next(d for d in card["details"] if d.startswith("Wildfire"))
-    assert "58% low, 42% non-burnable" in line
-    assert "roads, buildings" in line and line.count("(") == line.count(")")
-    # No spread, no explanation to add.
-    solo = buyer_checks.nature_answer(
-        {"wildfire": {"class": 2, "label": "low"}, "habitat": NO_HABITAT},
-        False, A)
-    assert any(d == "Wildfire hazard: low." for d in solo["details"])
-
-
 def test_internet_line_mentions_satellite_when_service_is_shown(monkeypatch):
     summary = {"locations": 10, "served_share": 0.9, "underserved_share": 1,
                "fiber_share": 0, "providers": 2, "provider_names": ["A"],
@@ -400,55 +317,6 @@ def test_state_road_frontage_adds_a_driveway_permit_step():
         {"county": "Burnet"}, {"fronts_road": False,
                                "roads": ["State Highway 29"]}) is None
     assert land_check.driveway_step({"county": None}, None) is None
-
-
-def test_wildfire_retries_once_then_falls_back_to_single_points(monkeypatch):
-    from matching import land_context
-    monkeypatch.setattr(land_context.time, "sleep", lambda s: None)
-    calls = {"batch": 0, "single": 0}
-
-    def batch(points, timeout):
-        calls["batch"] += 1
-        raise TimeoutError("slow")
-
-    def single(lat, lon, timeout):
-        calls["single"] += 1
-        return 3
-    monkeypatch.setattr(land_context, "_wildfire_samples", batch)
-    monkeypatch.setattr(land_context, "_wildfire_point", single)
-    ring = [[-98.28, 30.75], [-98.26, 30.75], [-98.26, 30.77],
-            [-98.28, 30.77], [-98.28, 30.75]]
-    out = land_context.wildfire_hazard(30.76, -98.27, rings=[ring])
-    assert calls["batch"] == 2 and calls["single"] > 0
-    assert out["class"] == 3
-
-
-def test_wildfire_succeeds_when_the_second_try_answers(monkeypatch):
-    from matching import land_context
-    monkeypatch.setattr(land_context.time, "sleep", lambda s: None)
-    tries = []
-
-    def batch(points, timeout):
-        tries.append(1)
-        if len(tries) == 1:
-            raise TimeoutError("slow")
-        return [2] * len(points)
-    monkeypatch.setattr(land_context, "_wildfire_samples", batch)
-    out = land_context.wildfire_hazard(30.76, -98.27)
-    assert len(tries) == 2 and out["class"] == 2
-
-
-def test_wildfire_fails_only_when_every_attempt_fails(monkeypatch):
-    import pytest
-    from matching import land_context
-    monkeypatch.setattr(land_context.time, "sleep", lambda s: None)
-
-    def down(*a, **k):
-        raise TimeoutError("down")
-    monkeypatch.setattr(land_context, "_wildfire_samples", down)
-    monkeypatch.setattr(land_context, "_wildfire_point", down)
-    with pytest.raises(TimeoutError):
-        land_context.wildfire_hazard(30.76, -98.27)
 
 
 def test_confidence_note_names_what_sets_the_total_and_what_is_high():
@@ -484,3 +352,15 @@ def test_water_paths_label_says_the_answer_on_one_line():
     unchecked = land_check.water_paths_label(
         {"system": None, "service_area_checked": False, "well_cost": well})
     assert "not fully checked" in unchecked
+
+
+def test_warbler_county_lookup():
+    # Burnet County (FIPS 48053) is on the USFWS list.
+    assert buyer_checks.in_warbler_range(
+        {"county": "Burnet", "county_fips": "48053"})
+    assert not buyer_checks.in_warbler_range(
+        {"county": "Lubbock", "county_fips": "48303"})
+    assert buyer_checks.in_warbler_range(None, "Burnet")
+    assert buyer_checks.in_warbler_range({"error": "x"}, "Burnet County")
+    assert not buyer_checks.in_warbler_range(None, "Lubbock")
+    assert not buyer_checks.in_warbler_range(None, None)

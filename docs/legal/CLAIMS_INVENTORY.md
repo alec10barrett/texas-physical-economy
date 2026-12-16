@@ -19,7 +19,7 @@ unsupported.
 
 | Claim | Where | Support | Risk |
 |---|---|---|---|
-| "Looks good" (status pill on any card) | `land_check.py:53`; `pdf_report.py:48` ("LOOKS GOOD") | Plausible at best. Flood, soils, pipelines, wildfire, habitat, minerals and wells had no second source in the audit. A partly broken service can return a valid-looking empty reply that reads as good (FAILURE_VISIBILITY "Limits that remain"). | **High.** The words are a conclusion about a specific property. A buyer who skips a survey because of a green pill is the DTPA / negligent-misrepresentation fact pattern. Weak. |
+| "Looks good" (status pill on any card) | `land_check.py:53`; `pdf_report.py:48` ("LOOKS GOOD") | Plausible at best. Flood, soils, pipelines, minerals and wells had no second source in the audit. A partly broken service can return a valid-looking empty reply that reads as good (FAILURE_VISIBILITY "Limits that remain"). | **High.** The words are a conclusion about a specific property. A buyer who skips a survey because of a green pill is the DTPA / negligent-misrepresentation fact pattern. Weak. |
 | "No red flags found in public records." (overall, all cards good) | `verdict.py:116` | The audit found no false all-clear (none of the 50 tracts got it), so it is **untested in practice**. Scoped to "public records", which helps. | Medium-high. Still reads as an all-clear. Consider removing the "good" overall tier. |
 | "No deal-killers found, but N items to look into" | `verdict.py:106-108` | Audit: verdict "barely discriminates"; 29 of 50 tracts were "possible deal-killer" and 21 "some items", often from missing map data. Fixed to mention unknown/failed checks, not re-audited. | **High.** "No deal-killers" is the phrase most likely to be quoted back. Weak. |
 | "N possible deal-killers - look closely before you buy" | `verdict.py:99-101` | Several earlier "deal-killers" came from missing map data (road absent from TxDOT map) rather than the land. Rules were tightened afterward. | Medium. False alarms cost sellers and agents deals (disparagement of a listing if shared). |
@@ -101,6 +101,6 @@ no Terms shown; (7) the "in 30 seconds" speed claim if used. The product
 has strong **failure** wording ("Couldn't check") but its **success**
 wording ("Looks good", "No deal-killers") is stronger than the evidence:
 the audit says most green results are plausible but unverified, and no
-second source exists for flood, soils, pipelines, wildfire, habitat,
+second source exists for flood, soils, pipelines,
 minerals, wells and water quality. Cost ranges and the ETJ call were checked
 only for internal consistency or for two cities.

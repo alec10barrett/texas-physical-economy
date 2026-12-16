@@ -34,8 +34,6 @@ wording. "Before" is the code at the start of this work.
 | USGS 3DEP | "Not enough data", not flagged | all 7 pass |
 | TxDOT roads | "Lots on the road" tile read "—"; checklist lost "confirm legal access" | all 7 pass |
 | TxDOT cities | `{}`/empty replies read "Outside city limits" (green), not in failed_lookups | all 7 pass |
-| USFWS habitat | `{}`/empty read "No designated critical habitat" (green) | all 7 pass |
-| Wildfire (geoplatform) | an HTTP 200 error body read as "no hazard" (green) | all 7 pass |
 | PUC electric (services6) | `{}`/empty read as nothing mapped / green | all 7 pass |
 | HIFLD (eedgis.pnnl.gov) | `{}` reply read as no provider | tested offline only (see limits) |
 | TxGIO parcel | land, septic, lots cards "Not enough data"; tiles "?"/"—"/"no appraisal record"; batch fields blank; `{}`/error body read as "no parcel" | all 7 pass |
@@ -48,8 +46,7 @@ wording. "Before" is the code at the start of this work.
   stays for data that is genuinely absent (no monitored wells, no parcel).
 - Headline: "Couldn't check flood zones: FEMA's flood map didn't respond. Try
   again in a minute." Same pattern for soils, pipelines, slopes, oil and gas
-  wells, road access, city limits, the electric provider, protected habitat,
-  wildfire hazard, property taxes (parcel), homesites (parcel).
+  wells, road access, city limits, the electric provider, property taxes (parcel), homesites (parcel).
 - A card that found something but couldn't finish keeps its finding and puts
   "Couldn't check ..." first.
 - Verdict: never "Nothing flagged"; says "N checks couldn't run - reload to
@@ -60,7 +57,7 @@ wording. "Before" is the code at the start of this work.
 - Checklist: a first "Re-run the checks that couldn't run" item plus an
   ask-the-agency item per failed lookup.
 - Cost box: lines for failed flood/soils/slopes/road stay Low confidence;
-  failed pipelines, oil/gas, habitat, wildfire, city and parcel lookups are
+  failed pipelines, oil/gas, city and parcel lookups are
   listed under "Not priced". No $0 line.
 - Batch CSV: `status_*` columns read `failed`; affected value columns read
   "not checked"; new `lookups_not_checked` column.
@@ -73,8 +70,8 @@ wording. "Before" is the code at the start of this work.
 A reply is now accepted only if it is JSON, has no ArcGIS error body, and has
 the expected field (`features`, `count`, `results`, `value`, `result`).
 An empty answer is believed only if the whole layer holds records (one cached
-count, asked only when a query came back empty): TxDOT cities, USFWS
-habitat, RRC wells and pipelines, PUC and HIFLD electric. TxDOT roads already
+count, asked only when a query came back empty): TxDOT cities,
+RRC wells and pipelines, PUC and HIFLD electric. TxDOT roads already
 had `road_layer_trusted`. FEMA: the availability layer (an empty flood answer
 reads "unmapped", never "no flood risk"). NRCS: a known-row query before
 saying "no soil map". TxGIO parcel: only the reply shape is checked.

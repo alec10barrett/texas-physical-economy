@@ -11,8 +11,8 @@ import verdict as vd
 
 def test_save_and_load_round_trip(tmp_path):
     key = (30.76, -98.27, None)
-    assert lookup_cache.save("wildfire", key, {"class": 2}, tmp_path)
-    result, saved_on = lookup_cache.load("wildfire", key, 30, tmp_path)
+    assert lookup_cache.save("road", key, {"class": 2}, tmp_path)
+    result, saved_on = lookup_cache.load("road", key, 30, tmp_path)
     assert result == {"class": 2} and saved_on == date.today().isoformat()
 
 
@@ -31,11 +31,11 @@ def test_unserializable_result_is_not_saved(tmp_path):
 
 def _run(monkeypatch, tmp_path, fn):
     monkeypatch.setattr(lookup_cache, "CACHE_DIR", tmp_path)
-    monkeypatch.setitem(buyer_checks.LOOKUPS, "wildfire",
-                        ("wildfire map", fn, True))
+    monkeypatch.setitem(buyer_checks.LOOKUPS, "road",
+                        ("road map", fn, True))
     monkeypatch.setattr(buyer_checks, "broadband_tables", lambda: None)
     for name in list(buyer_checks.LOOKUPS):
-        if name != "wildfire":
+        if name != "road":
             monkeypatch.setitem(buyer_checks.LOOKUPS, name,
                                 (name, lambda *a: {"ok": 1}, False))
     return buyer_checks.run_all(30.76, -98.27, None)
@@ -45,16 +45,16 @@ def test_a_failed_lookup_falls_back_to_its_saved_answer(monkeypatch,
                                                         tmp_path):
     state = {"down": False}
 
-    def wildfire(lat, lon, rings):
+    def road(lat, lon, rings):
         if state["down"]:
             raise TimeoutError("timed out")
         return {"class": 2, "label": "low"}
-    first = _run(monkeypatch, tmp_path, wildfire)
-    assert first["wildfire"]["class"] == 2 and "_saved" not in first
+    first = _run(monkeypatch, tmp_path, road)
+    assert first["road"]["class"] == 2 and "_saved" not in first
     state["down"] = True
     second = buyer_checks.run_all(30.76, -98.27, None)
-    assert second["wildfire"] == {"class": 2, "label": "low"}
-    assert second["_saved"] == {"wildfire": date.today().isoformat()}
+    assert second["road"] == {"class": 2, "label": "low"}
+    assert second["_saved"] == {"road": date.today().isoformat()}
 
 
 def test_a_failed_lookup_with_nothing_saved_still_fails(monkeypatch,
@@ -62,15 +62,15 @@ def test_a_failed_lookup_with_nothing_saved_still_fails(monkeypatch,
     def down(lat, lon, rings):
         raise TimeoutError("timed out")
     out = _run(monkeypatch, tmp_path, down)
-    assert out["wildfire"]["failed"] and "_saved" not in out
+    assert out["road"]["failed"] and "_saved" not in out
 
 
 def test_cards_say_when_they_rest_on_a_saved_answer():
-    answers = [{"question": "Wildfire and protected species?",
+    answers = [{"question": "Is there road access?",
                 "status": "good", "headline": "h", "details": []},
                {"question": "Oil, gas and mineral rights?",
                 "status": "good", "headline": "h", "details": []}]
-    lc.add_saved_notes(answers, {"wildfire": "2026-12-01"})
+    lc.add_saved_notes(answers, {"road": "2026-12-01"})
     assert "saved result from 2026-12-01" in answers[0]["details"][0]
     assert answers[1]["details"] == []
 
@@ -82,7 +82,7 @@ def card(status, failed=False, q="Flood, slopes, pipelines?"):
 
 def test_failed_checks_can_be_kept_out_of_the_flag_list():
     answers = [card("check", q="Will it take a septic system?"),
-               card("unknown", True, q="Wildfire and protected species?"),
+               card("unknown", True, q="Is there road access?"),
                card("check", q="Will the water last?")]
     with_failed = vd.top_risks(answers)
     without = vd.top_risks(answers, include_failed=False)

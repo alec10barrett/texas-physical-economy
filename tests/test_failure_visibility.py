@@ -49,15 +49,9 @@ LOOKUPS = {
                                                timeout=5)),
     "cities": ("services.arcgis.com", "/KTcxiTD9dsQw4r7Z/",
                lambda: land_context.city_status(30.76, -98.27, timeout=5)),
-    "habitat": ("services.arcgis.com", "/QVENGdaPbd4LUkLV/",
-                lambda: land_context.critical_habitat(30.76, -98.27, RING,
-                                                      timeout=5)),
     "puc": ("services6.arcgis.com", None,
             lambda: land_context.electric_provider(30.76, -98.27,
                                                    timeout=5)),
-    "wildfire": ("imagery.geoplatform.gov", None,
-                 lambda: land_context.wildfire_hazard(30.76, -98.27,
-                                                      timeout=5)),
     "parcel": ("feature.geographic.texas.gov", None,
                lambda: parcels.identify_parcel(30.76, -98.27, timeout=5)),
     "census": ("geocoding.geo.census.gov", None,
@@ -98,7 +92,7 @@ def test_broken_service_raises_never_returns_nothing(name, mode):
 def test_empty_answers_from_an_empty_layer_are_refused():
     """A valid-looking empty answer is believed only if the layer holds
     records at all (the whole-layer canary)."""
-    for name in ("rrc_wells", "cities", "habitat", "parcel_unused"):
+    for name in ("rrc_wells", "cities", "parcel_unused"):
         if name not in LOOKUPS:
             continue
         host, path, call = LOOKUPS[name]
@@ -241,26 +235,6 @@ def test_buyer_check_failure_cards():
     said_couldnt_check(buyer_checks.access_answer({"road": err}, True, A))
     said_couldnt_check(buyer_checks.city_tax_answer({"city": err}, None, A))
     said_couldnt_check(buyer_checks.utilities_answer({"electric": err}, A))
-    both = buyer_checks.nature_answer({"wildfire": err, "habitat": err},
-                                      False, A)
-    said_couldnt_check(both)
-    one = buyer_checks.nature_answer(
-        {"wildfire": err, "habitat": {"on_tract": [], "nearby": [],
-                                      "miles": 1.0}}, False, A)
-    said_couldnt_check(one)
-    assert "wildfire" in one["headline"]
-    # a real habitat finding stands when wildfire couldn't run
-    found = buyer_checks.nature_answer(
-        {"wildfire": err, "habitat": {"on_tract": ["Bird"], "nearby": [],
-                                      "miles": 1.0}}, False, A)
-    assert found["status"] == "problem" and found["failed"]
-
-
-def test_wildfire_no_rating_is_not_an_all_clear():
-    card = buyer_checks.nature_answer(
-        {"wildfire": None, "habitat": {"on_tract": [], "nearby": [],
-                                       "miles": 1.0}}, False, lc._answer)
-    assert card["status"] == "unknown"
 
 
 def test_internet_lookup_failure_is_not_reassuring(monkeypatch):
@@ -337,8 +311,7 @@ def test_every_live_lookup_is_in_failed_lookups():
                    buyer_checks.LOOKUPS}
     names = lc.failed_lookups(R, {"oil_gas_error": True})
     for expected in ("parcel", "flood", "pipelines", "soils", "slopes",
-                     "oil_gas", "road", "city", "electric", "habitat",
-                     "wildfire", "block"):
+                     "oil_gas", "road", "city", "electric", "block"):
         assert expected in names, expected
     assert set(names) <= set(lc.LOOKUP_WORDS)
 
@@ -456,9 +429,9 @@ def test_empty_answers_never_read_as_good(wells, healthy):
     """The documented limit: a valid empty reply from a service whose layer
     is otherwise intact can't be told from 'nothing here'. Where a
     whole-layer check exists it is caught; otherwise at least no card may
-    show an all-clear it didn't have, and the road/electric/city/habitat/
+    show an all-clear it didn't have, and the road/electric/city/
     wells layers (which have canaries) are refused."""
-    for name in ("txdot_roads", "txdot_cities", "habitat", "puc", "rrc"):
+    for name in ("txdot_roads", "txdot_cities", "puc", "rrc"):
         bad = probe.run_case(wells, name, "empty")
         reassuring = [b for b in bad if b.startswith("R:")]
         assert not reassuring, f"{name} / empty:\n" + "\n".join(reassuring)
@@ -473,24 +446,3 @@ def test_hifld_fallback_failure_is_a_failure(mode, monkeypatch):
     with faults.cut("eedgis.pnnl.gov", mode):
         with pytest.raises(Exception):
             land_context.electric_provider(30.76, -98.27, timeout=5)
-
-
-
-def test_wildfire_timeout_fails_fast_without_per_point_fanout(monkeypatch):
-    import requests
-    from matching import land_context as lc
-    calls = {"point": 0}
-
-    def slow(points, timeout):
-        raise requests.Timeout("slow")
-
-    def point(*a, **k):
-        calls["point"] += 1
-        return 3
-    monkeypatch.setattr(lc, "_wildfire_samples", slow)
-    monkeypatch.setattr(lc, "_wildfire_point", point)
-    monkeypatch.setattr(lc.time, "sleep", lambda s: None)
-    import pytest
-    with pytest.raises(requests.Timeout):
-        lc.wildfire_hazard(30.0, -98.0, None)
-    assert calls["point"] == 0

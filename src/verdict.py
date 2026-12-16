@@ -12,7 +12,6 @@ RISK_ORDER = ["Is there road access?", "Can I get water?",
               "Flood, slopes, pipelines?", "Will it take a septic system?",
               "Edwards Aquifer rules?", "Is the water safe to drink?",
               "Will the water last?", "City rules and property taxes?",
-              "Wildfire and protected species?",
               "Oil, gas and mineral rights?", "Power and internet?"]
 
 TOPIC = {"Is there road access?": "Access",
@@ -24,7 +23,6 @@ TOPIC = {"Is there road access?": "Access",
          "Is the water safe to drink?": "Water quality",
          "Will the water last?": "Water levels",
          "City rules and property taxes?": "City & taxes",
-         "Wildfire and protected species?": "Wildfire & habitat",
          "Oil, gas and mineral rights?": "Minerals",
          "Power and internet?": "Power"}
 

@@ -1,5 +1,5 @@
-"""Road access, city/ETJ and property tax, power and internet, wildfire and
-protected species: the checks land buyers ask about most.
+"""Road access, city/ETJ and property tax, power and internet: the checks
+land buyers ask about most.
 
 Lookups are cached for a week, run in parallel, time out quickly, and turn
 any failure into a specific "not checked" reason instead of breaking the
@@ -21,7 +21,6 @@ from broadband import describe
 from common import run_in_threads
 from costs.config import load_config
 from matching import land_context as lc
-from wording import and_list
 
 TODAY = f"checked live {date.today().isoformat()}"
 CHECKS_CFG = Path(__file__).resolve().parents[2] / "config/checks.yaml"
@@ -57,16 +56,6 @@ def _geo(lat, lon):
 @st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
 def _electric(lat, lon):
     return lc.electric_provider(lat, lon, timeout=TIMEOUT)
-
-
-@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
-def _habitat(lat, lon, rings_key):
-    return lc.critical_habitat(lat, lon, _rings(rings_key), timeout=TIMEOUT)
-
-
-@st.cache_data(ttl=7 * 24 * 3600, show_spinner=False)
-def _wildfire(lat, lon, rings_key):
-    return lc.wildfire_hazard(lat, lon, _rings(rings_key), timeout=TIMEOUT)
 
 
 @st.cache_data(ttl=30 * 24 * 3600, show_spinner=False)
@@ -142,8 +131,6 @@ LOOKUPS = {
     "city": ("TxDOT city limits", _city, False),
     "geo": ("Census county and city lookup", _geo, False),
     "electric": ("electric territory map", _electric, False),
-    "habitat": ("USFWS critical habitat map", _habitat, True),
-    "wildfire": ("USDA Forest Service wildfire map", _wildfire, True),
     "block": ("Census block lookup", _block, False),
 }
 
@@ -157,8 +144,6 @@ WHAT = {"road": ("road access", "TxDOT's road map"),
                 "the Census geocoder"),
         "electric": ("the electric provider", "the electric service-area "
                                               "map"),
-        "habitat": ("protected habitat", "the USFWS critical habitat map"),
-        "wildfire": ("wildfire hazard", "the Forest Service wildfire map"),
         "block": ("internet service", "the Census block lookup")}
 
 
@@ -195,7 +180,7 @@ def note_failed(a, text):
 # How old a saved answer may be before it isn't used as a fallback (days).
 # Maps that are fixed datasets can fall back far; maps that change monthly
 # can't.
-SAVED_MAX_DAYS = {"wildfire": 730, "habitat": 365, "road": 45, "city": 90,
+SAVED_MAX_DAYS = {"road": 45, "city": 90,
                   "geo": 90, "electric": 90, "block": 365, "water": 365}
 
 
@@ -276,9 +261,6 @@ SOURCES = {
                  TODAY),
     "electric_fallback": ("HIFLD Electric Retail Service Territories "
                           "(EIA-861; whole-county shapes in places)", TODAY),
-    "habitat": ("USFWS Final Critical Habitat", TODAY),
-    "wildfire": ("USDA Forest Service Wildfire Hazard Potential 2023",
-                 TODAY),
     "parcel": ("TxGIO StratMap Land Parcels (appraisal roll)", TODAY),
 }
 
@@ -721,107 +703,3 @@ def utilities_answer(checks, answer):
         a["shown"] = 2
         a["failed"] = True
     return a
-
-
-def nature_answer(checks, edwards_present, answer, county=None):
-    q = "Wildfire and protected species?"
-    fire, habitat = checks.get("wildfire"), checks.get("habitat")
-    lines, status = [], "good"
-    src = [SOURCES["wildfire"], SOURCES["habitat"]]
-    lost = []  # [(lookup, kind)] for lookups that couldn't run
-    if _err(fire):
-        lost.append(("wildfire", fire.get("kind")))
-        lines.append(fire["error"])
-    elif fire:
-        label = fire["label"] or "unknown"
-        shares = fire.get("shares") or {}
-        spread = ""
-        if fire.get("samples", 1) > 1 and len(shares) > 1:
-            ranked = sorted(shares.items(), key=lambda kv: -kv[1])
-            spread = (" (across the tract: "
-                      + ", ".join(f"{share:.0%} {name}"
-                                  for name, share in ranked))
-        if spread and "non-burnable" in shares:
-            spread += ("; non-burnable covers roads, buildings, bare ground "
-                       "and open water, which can't carry fire")
-        spread += ")" if spread else ""
-        if fire["class"] in (4, 5):
-            status = "check"
-            lines.append(f"Wildfire hazard: {label}{spread}. Expect higher "
-                         "insurance cost; clear brush around buildings "
-                         "(Texas A&M Forest Service TxWRAP has local "
-                         "detail).")
-        else:
-            lines.append(f"Wildfire hazard: {label}{spread}.")
-    else:
-        # The map answered but has no rating at this point.
-        lines.append("Wildfire hazard: the Forest Service map has no rating "
-                     "at this point, so it wasn't checked. Ask your "
-                     "insurer.")
-        status = "unknown"
-    if _err(habitat):
-        lost.append(("habitat", habitat.get("kind")))
-        lines.append(habitat["error"])
-    elif habitat:
-        if habitat["on_tract"]:
-            status = "problem"
-            lines.append("Designated critical habitat on the tract for: "
-                         + ", ".join(habitat["on_tract"]) + ". Projects "
-                         "with federal permits or funding need USFWS "
-                         "consultation.")
-        elif habitat["nearby"]:
-            status = "check" if status in ("good", "unknown") else status
-            lines.append(f"Critical habitat within {habitat['miles']:g} mi "
-                         "for: " + ", ".join(habitat["nearby"]) + ".")
-        else:
-            lines.append(f"No designated critical habitat within "
-                         f"{habitat['miles']:g} mi.")
-    warbler = in_warbler_range(
-        checks.get("geo") if isinstance(checks.get("geo"), dict) else None,
-        county)
-    if warbler:
-        src.append(WARBLER_SOURCE)
-        if status in ("good", "unknown") and not lost:
-            status = "check"
-        lines.append(
-            "USFWS lists the golden-cheeked warbler (federally endangered) "
-            "in this county. The species has no designated critical habitat, "
-            "so the critical habitat map can't show it, and this is a county "
-            "list, not a map of habitat on this tract. Clearing mature "
-            "oak–juniper woodland can still need review: ask a qualified "
-            "biologist or the US Fish and Wildlife Service before "
-            "clearing." + (" Caves in this area can also hold protected "
-                           "karst invertebrates." if edwards_present
-                           else ""))
-    elif edwards_present:
-        lines.append("In this part of Central Texas, clearing oak–juniper "
-                     "woodland can affect golden-cheeked warbler habitat "
-                     "(endangered, no mapped critical habitat), and caves "
-                     "can hold protected karst invertebrates. A biologist's "
-                     "survey before clearing is common.")
-    lines = [t for t in lines if t]
-    if lost:
-        names = and_list([WHAT[n][0] for n, _ in lost])
-        services = and_list([WHAT[n][1] for n, _ in lost])
-        kinds = {k for _, k in lost}
-        kind = kinds.pop() if len(kinds) == 1 else None
-        if status in ("check", "problem"):
-            # A real finding stands; what couldn't run is said first.
-            a = answer(q, status,
-                       {"check": "Some wildfire or habitat items to look "
-                                 "into.",
-                        "problem": "Protected habitat on the tract."}[status],
-                       lines, sources=src)
-            a["details"].insert(
-                0, f"**Couldn't check** {names}: "
-                   f"{failure_sentence(services, kind)}")
-            a["shown"] = 2
-            a["failed"] = True
-            return a
-        return failed_answer(answer, q, names, services, kind, lines,
-                             sources=src)
-    headline = {"good": "No wildfire flags or designated critical habitat.",
-                "check": "Some wildfire or habitat items to look into.",
-                "problem": "Protected habitat on the tract.",
-                "unknown": "Wildfire hazard has no rating here."}[status]
-    return answer(q, status, headline, lines, sources=src)

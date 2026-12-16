@@ -285,6 +285,7 @@ def _set_site(lat, lon, label=None, mode="tract", area=None):
     summary only, no parcel answers until the user picks a tract."""
     st.session_state["gw_site_mode"] = mode
     st.session_state["gw_area"] = area if mode == "area" else None
+    st.session_state.pop("gw_town", None)
     st.session_state["gw_lat"] = round(float(lat), 4)
     st.session_state["gw_lon"] = round(float(lon), 4)
     # The label is stored with the coordinates it describes, so it can
@@ -386,6 +387,25 @@ def lookup_city(name):
     return _txdot_city(name)
 
 
+def town_county(lat, lon, centers):
+    """The county a town's center is in: the Census geocoder, else the
+    county whose well center is nearest (a guess, fine for opening that
+    county's view). None when neither works."""
+    try:
+        geos = land_context._census_geographies(lat, lon, 8, retries=0)
+        name = geos["Counties"][0].get("BASENAME")
+        if name and (centers["county"] == name).any():
+            return name
+    except Exception:  # noqa: BLE001 - fall back to the nearest center
+        pass
+    if centers.empty:
+        return None
+    dist = ((centers["latitude"] - lat) ** 2
+            + ((centers["longitude"] - lon)
+               * np.cos(np.radians(lat))) ** 2)
+    return str(centers.loc[dist.idxmin(), "county"])
+
+
 def _on_search(centers):
     query = (st.session_state.get("gw_search") or "").strip()
     st.session_state["gw_search_error"] = None
@@ -449,6 +469,18 @@ def _on_search(centers):
         except (requests.RequestException, ValueError, KeyError):
             city = None  # fall through to the address search
         if city and _in_texas(city["lat"], city["lon"]):
+            # A town is a place, not a tract: checking its center would
+            # run a full report on whatever parcel sits there. Open the
+            # county view centered on the town and ask for the tract.
+            county = town_county(city["lat"], city["lon"], centers)
+            if county:
+                _set_site(city["lat"], city["lon"], f"{city['name']}, TX",
+                          mode="area", area=county)
+                st.session_state["gw_town"] = {
+                    "name": city["name"], "lat": float(city["lat"]),
+                    "lon": float(city["lon"])}
+                usage.log("search", kind="city", ok=True)
+                return
             _set_site(city["lat"], city["lon"],
                       f"Center of {city['name']}, TX")
             usage.log("search", kind="city", ok=True)
@@ -551,7 +583,7 @@ def render_candidate_prompt(key_suffix):
                       key=f"gw_cancel_{key_suffix}", width="stretch")
 
 
-def render_area_map(points, center):
+def render_area_map(points, center, town=None):
     """County mode: the county's water wells as clickable dots; a click
     proposes that spot, "Use this point" opens the tract report."""
     fig = go.Figure(go.Scattermap(
@@ -562,7 +594,17 @@ def render_area_map(points, center):
     fig.update_layout(map=dict(style=basemap("open-street-map"),
                                center=dict(lat=center[0], lon=center[1]),
                                zoom=8.5),
-                      height=420, margin=dict(r=0, t=0, l=0, b=0))
+                      height=420, margin=dict(r=0, t=0, l=0, b=0),
+                      showlegend=False)
+    if town:
+        fig.add_trace(go.Scattermap(
+            lat=[town["lat"]], lon=[town["lon"]], mode="markers+text",
+            text=[town["name"]], textposition="top right",
+            marker=dict(size=14, color="#d9480f"), hoverinfo="skip",
+            showlegend=False))
+        fig.update_layout(map=dict(
+            style=basemap("open-street-map"),
+            center=dict(lat=town["lat"], lon=town["lon"]), zoom=11))
     _clickable_chart(fig, "gw_area_map")
     st.caption("Dots are water wells drillers reported in the county. Click "
                "the one nearest your land, or search its address above.")
@@ -610,9 +652,9 @@ def render_search_box(wells):
         placeholder="Address, town, county or 30.05, -99.14",
         on_change=_on_search,
         args=(centers,),
-        help="A town name goes to the middle of that town; for land outside "
-             "town, click the map or paste the tract's coordinates from a "
-             "map app. Town names are looked up in TxDOT's city list and "
+        help="A town name opens that town's county so you can pick your "
+             "tract on the map; for land outside town, click the map or "
+             "paste the tract's coordinates from a map app. Town names are looked up in TxDOT's city list and "
              "street addresses with the US Census Bureau geocoder, which "
              "receive the text you enter. Parcel IDs work too, e.g. "
              "\"parcel 849736 Anderson\".",

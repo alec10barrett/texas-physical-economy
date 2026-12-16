@@ -168,8 +168,6 @@ def evaluate(wells, lat, lon, plan="build"):
             "road": road_small,
             "city": (R.get("checks") or {}).get("city"),
             "electric": (R.get("checks") or {}).get("electric"),
-            "habitat": (R.get("checks") or {}).get("habitat"),
-            "wildfire": (R.get("checks") or {}).get("wildfire"),
         }),
         "facts": jsonable({k: v2 for k, v2 in facts.items()
                            if k not in ("quality",)}),

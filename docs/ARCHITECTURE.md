@@ -63,7 +63,7 @@ render()
                                        acreage, septic rules, Edwards zones, lot yield, water options
     site_report.collect()              water facts: depth/level/yield quantiles, quality,
                                        monitored-level trend, district rules, oil & gas
-    buyer_checks.run_all()             road, city/ETJ, electric, habitat, wildfire (parallel)
+    buyer_checks.run_all()             road, city/ETJ, electric (parallel)
     all_answers()                      12 question cards (status, headline, details, sources)
     checklist()                        "Before you buy" items with contacts
   render_overview()                    title, tract summary, map + verdict card, cards, checklist
@@ -128,8 +128,6 @@ render()
 - TxDOT roads and city limits
 - PUC of Texas electric service areas (co-op, investor-owned, municipal;
   "unofficial" GIS), with HIFLD territories (PNNL host) as a fallback
-- USFWS critical habitat
-- USFS wildfire hazard
 - USGS imagery (PDF map)
 
 ## Tests (`tests/`)

@@ -24,13 +24,11 @@ Q_QUALITY = "Is the water safe to drink?"
 Q_LAST = "Will the water last?"
 Q_CITY = "City rules and property taxes?"
 Q_POWER = "Power and internet?"
-Q_WILD = "Wildfire and protected species?"
 Q_MIN = "Oil, gas and mineral rights?"
 
 FAILED_TO_CARD = {"flood": Q_FLOOD, "pipelines": Q_FLOOD, "slopes": Q_FLOOD,
                   "soils": Q_SEPTIC, "road": Q_ROAD, "city": Q_CITY,
-                  "electric": Q_POWER, "habitat": Q_WILD,
-                  "wildfire": Q_WILD, "parcel": "ALL"}
+                  "electric": Q_POWER, "parcel": "ALL"}
 
 DOUBT = re.compile(r"not enough|no data|couldn.t|could not|failed|"
                    r"unavailable|not checked|aren.t in our dataset|"

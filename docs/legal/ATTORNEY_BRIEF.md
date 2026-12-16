@@ -11,8 +11,8 @@ be enforceable. Details: `PRODUCT_FACTS.md`, `CLAIMS_INVENTORY.md`,
 Texas Land Check is a web tool for people buying rural Texas land (and the
 agents who advise them). The user enters an address or coordinates; the
 tool queries public records and returns an automated screening report:
-12 yes/no-style cards (water, septic, flood and pipelines, access, power,
-city rules, minerals, habitat and wildfire, homesite count), an overall
+11 yes/no-style cards (water, septic, flood and pipelines, access, power,
+city rules, minerals, homesite count), an overall
 verdict, a cost-to-make-buildable range, an asking-price calculation, a
 checklist of who to call, and a PDF. Planned paid features: PDF, batch (25
 tracts), compare, and agent branding ("Prepared by" and logo). Nothing is
@@ -160,8 +160,7 @@ means I found no terms, not that none exist.
 | PUC (CCN electric and water) | Could not fetch (HTTP 402). A city mirror calls the data the "official CCN service areas" - the opposite of our "unofficial" label. Terms: not found. | www.puc.texas.gov (unreadable) | Low |
 | Census Geocoder | Data API terms require "This product uses the Census Bureau Data API but is not endorsed or certified by the Census Bureau" and bar identifying individuals; unclear that they cover the Geocoder, whose page has no terms. | https://www.census.gov/data/developers/terms-of-service.html | Medium |
 | TCEQ GIS (Edwards zones) | Pages returned 404; viewer has an "I agree" disclaimer (snippet). Terms: not found. | tceq.texas.gov/gis (unreadable) | Low |
-| USFS Wildfire Hazard Potential | Catalog lists CC BY 4.0: attribution required. | data.gov catalog record | Low-medium |
-| USFWS habitat, HIFLD electric territories | No official terms read. USFWS file says not the legal source for boundaries. HIFLD Open was deactivated in Aug 2025 and copies are archived. | data.gov mirrors | Low |
+| HIFLD electric territories | No official terms read. HIFLD Open was deactivated in Aug 2025 and copies are archived. | data.gov mirrors | Low |
 | FCC broadband | Public data: no license found. Address-level Location Fabric has a separate CostQuest license (not read). Not loaded in this build. | help.bdc.fcc.gov | Low |
 | State agency web content generally | DIR policy: identify the source and keep the agency's copyright notices; do not frame content as your own. | https://www.texas.gov/about/site-policies | Medium |
 

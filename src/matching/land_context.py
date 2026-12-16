@@ -1,5 +1,5 @@
 """Live lookups for the land-buyer checks: road frontage, city limits and
-ETJ, electric provider, critical habitat, and wildfire hazard.
+ETJ and electric provider.
 
 Every function takes a point (and the tract outline when there is one),
 calls one public ArcGIS service with a timeout, and returns plain dicts.
@@ -23,12 +23,6 @@ Sources (all public, no key):
   counties.
     https://eedgis.pnnl.gov/arcgis/rest/services/Hosted/
       Electric_Service_Territories/FeatureServer/0
-  USFWS Final Critical Habitat
-    https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/services/
-      USFWS_Critical_Habitat/FeatureServer/0
-  USDA Forest Service Wildfire Hazard Potential 2023 (classified, 270 m)
-    https://imagery.geoplatform.gov/iipp/rest/services/Fire_Aviation/
-      USFS_EDW_RMRS_WildfireHazardPotentialClassified/ImageServer
 """
 
 import json
@@ -39,7 +33,7 @@ from pathlib import Path
 
 import requests
 
-from matching.parcels import distance_to_rings_m, sample_points
+from matching.parcels import distance_to_rings_m
 from matching.service_guard import (BadServiceReply, checked_json,
                                     require_layer_nonempty)
 
@@ -76,11 +70,6 @@ OSM_ROAD_KINDS = ("motorway|trunk|primary|secondary|tertiary|unclassified|"
                   "tertiary_link")
 ELECTRIC = ("https://eedgis.pnnl.gov/arcgis/rest/services/Hosted/"
             "Electric_Service_Territories/FeatureServer/0")
-HABITAT = ("https://services.arcgis.com/QVENGdaPbd4LUkLV/arcgis/rest/"
-           "services/USFWS_Critical_Habitat/FeatureServer/0")
-WILDFIRE = ("https://imagery.geoplatform.gov/iipp/rest/services/"
-            "Fire_Aviation/USFS_EDW_RMRS_WildfireHazardPotentialClassified/"
-            "ImageServer")
 
 # A parcel line usually sits at the edge of the road right-of-way, so the
 # road centerline is 10-30 m away for county roads and streets.
@@ -104,8 +93,6 @@ ROAD_SEARCH_M = 1500
 # Tex. Loc. Gov't Code §42.021: ETJ reach by city population.
 ETJ_MILES = [(100_000, 5.0), (50_000, 3.5), (25_000, 2.0), (5_000, 1.0),
              (0, 0.5)]
-WHP_CLASSES = {1: "very low", 2: "low", 3: "moderate", 4: "high",
-               5: "very high", 6: "non-burnable", 7: "water"}
 
 
 def _query(url, params, timeout, retries=2):
@@ -537,133 +524,6 @@ def electric_provider(lat, lon, timeout=20):
         require_layer_nonempty(ELECTRIC, "the HIFLD electric layer",
                                timeout)
     return providers
-
-
-def critical_habitat(lat, lon, rings=None, miles=1.0, timeout=20):
-    base = {**_geometry(lat, lon, rings),
-            "spatialRel": "esriSpatialRelIntersects",
-            "outFields": "comname,sciname,listing_status,unitname",
-            "returnGeometry": "false"}
-    on = _query(HABITAT, base, timeout)
-    near = _query(HABITAT, {**base, "distance": miles,
-                            "units": "esriSRUnit_StatuteMile"}, timeout)
-
-    def names(data):
-        return sorted({f["attributes"].get("comname")
-                       for f in data.get("features", [])
-                       if f["attributes"].get("comname")})
-    if not on.get("features") and not near.get("features"):
-        require_layer_nonempty(HABITAT, "the critical habitat layer",
-                               timeout)
-    on_names = names(on)
-    return {"on_tract": on_names,
-            "nearby": [n for n in names(near) if n not in on_names],
-            "miles": miles}
-
-
-def _wildfire_point(lat, lon, timeout):
-    """The hazard class code at one point, or None where the map has no
-    value."""
-    response = requests.get(f"{WILDFIRE}/identify", params={
-        "geometry": json.dumps({"x": lon, "y": lat,
-                                "spatialReference": {"wkid": 4326}}),
-        "geometryType": "esriGeometryPoint", "returnGeometry": "false",
-        "returnCatalogItems": "false", "f": "json"},
-        timeout=timeout, headers={"User-Agent": USER_AGENT})
-    response.raise_for_status()
-    # An error body or a reply with no "value" is a failure; a "value" of
-    # NoData is the map saying it has no rating here.
-    data = checked_json(response, ("value",))
-    try:
-        return int(float(data["value"]))
-    except (TypeError, ValueError):
-        return None
-
-
-def _retry(fn, tries=2, delay=1.0):
-    """Call fn(); on any failure wait and try again, so one slow answer
-    from a public service isn't shown to a buyer as a failed check."""
-    for attempt in range(tries):
-        try:
-            return fn()
-        except Exception:  # noqa: BLE001 - the last failure is re-raised
-            if attempt == tries - 1:
-                raise
-            time.sleep(delay * (attempt + 1))
-
-
-def _wildfire_samples(points, timeout):
-    """Hazard class codes for many (lat, lon) points in one request to the
-    map's getSamples call (None where it has no value). The map's cells are
-    270 m, so one request for the whole tract replaces a request per point."""
-    response = requests.get(f"{WILDFIRE}/getSamples", params={
-        "geometry": json.dumps({"points": [[x, y] for y, x in points],
-                                "spatialReference": {"wkid": 4326}}),
-        "geometryType": "esriGeometryMultipoint",
-        "returnFirstValueOnly": "true", "f": "json"},
-        timeout=timeout, headers={"User-Agent": USER_AGENT})
-    response.raise_for_status()
-    data = checked_json(response, ("samples",))
-    codes = []
-    for sample in data["samples"]:
-        try:
-            codes.append(int(float(sample["value"])))
-        except (TypeError, ValueError, KeyError):
-            codes.append(None)
-    return codes
-
-
-# A hazard class counts for the tract when at least this share of the
-# mapped burnable sample points fall in it (assumption, not a published
-# figure): one stray cell doesn't set the rating, but a real patch does.
-WILDFIRE_MIN_SHARE = 0.2
-
-
-def wildfire_hazard(lat, lon, rings=None, timeout=20):
-    """Wildfire hazard for a tract: the map is sampled at points spread
-    across the tract (just the point without an outline), so a road cell
-    ("non-burnable") at the frontage can't stand for 50 acres of woodland.
-    Returns {"class", "label", "shares", "samples"}: class is the highest
-    burnable class covering at least WILDFIRE_MIN_SHARE of the burnable
-    sample points; shares maps each class label to its share of all
-    sample points. None when the map has no value anywhere. One request
-    for all points, retried once; if that still fails, each point is asked
-    for separately."""
-    points = (sample_points(rings) if rings else [(lat, lon)])
-    try:
-        codes = _retry(lambda: _wildfire_samples(points, timeout))
-    except requests.Timeout:
-        # A service this slow won't answer a dozen single-point requests
-        # any faster; fail now so the check isn't held up for minutes.
-        raise
-    except Exception:  # noqa: BLE001 - fall back to one request per point
-        from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(max_workers=min(len(points), 6)) as pool:
-            futures = [pool.submit(_retry, lambda y=y, x=x: _wildfire_point(
-                y, x, timeout)) for y, x in points]
-            codes, errors = [], []
-            for future in futures:
-                try:
-                    codes.append(future.result())
-                except Exception as error:  # noqa: BLE001
-                    errors.append(error)
-        if not codes:
-            raise errors[0]  # every sample failed: the lookup failed
-    codes = [c for c in codes if c is not None]
-    if not codes:
-        return None
-    shares = {}
-    for code in codes:
-        label = WHP_CLASSES.get(code, "unknown")
-        shares[label] = shares.get(label, 0) + 1 / len(codes)
-    burnable = [c for c in codes if 1 <= c <= 5]
-    if burnable:
-        code = max(c for c in set(burnable)
-                   if burnable.count(c) / len(burnable) >= WILDFIRE_MIN_SHARE)
-    else:
-        code = max(set(codes), key=codes.count)
-    return {"class": code, "label": WHP_CLASSES.get(code),
-            "shares": shares, "samples": len(codes)}
 
 
 CENSUS_GEOGRAPHIES = ("https://geocoding.geo.census.gov/geocoder/geographies/"

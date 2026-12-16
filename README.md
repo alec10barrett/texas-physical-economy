@@ -131,7 +131,7 @@ cost per homesite (`src/asking_price.py`).
 
 The one-home screen covers water, legal access, septic, flood/slopes and
 pipelines, Edwards Aquifer, water quality, water levels, city/ETJ and taxes,
-power, wildfire and habitat, and minerals. **Batch & compare** remains an
+power, and minerals. **Batch & compare** remains an
 advanced workflow: it runs up to 25 tracts from a CSV, supports planned uses
 including subdivision and investment, and compares 2-5 side by side.
 
@@ -145,8 +145,7 @@ including subdivision and investment, and compares 2-5 side by side.
     `python src/visualization/build_water_context.py --service-areas-only`.
     A mapped service area does not confirm a line, connection or fee quote.
   - Live lookups in `src/matching/land_context.py`: TxDOT roads and city
-    limits, PUC electric service areas (HIFLD territories as a fallback),
-    USFWS critical habitat, and USFS wildfire hazard.
+    limits, PUC electric service areas (HIFLD territories as a fallback).
   - Broadband isn't loaded until you run the FCC import (see
     `src/ingestion/fetch_fcc_broadband.py`; download the Texas files from
     broadbandmap.fcc.gov/data-download; the page may ask for a free FCC

@@ -21,7 +21,6 @@ Q_POWER = "Power and internet?"
 Q_LAND = "Flood, slopes, pipelines?"
 Q_CITY = "City rules and property taxes?"
 Q_MINERALS = "Oil, gas and mineral rights?"
-Q_NATURE = "Wildfire and protected species?"
 
 DEFAULT_PLAN = "build"
 
@@ -32,13 +31,12 @@ PLANS = {
                   "costs to make the site buildable."),
         # Most important first; used to rank "Look into first".
         "risk_order": [Q_ACCESS, Q_WATER, Q_SEPTIC, Q_LAND, Q_QUALITY,
-                       Q_LAST, Q_POWER, Q_EDWARDS, Q_CITY, Q_NATURE,
+                       Q_LAST, Q_POWER, Q_EDWARDS, Q_CITY,
                        Q_MINERALS, Q_LOTS],
         "sections": [
             ("Water", [Q_WATER, Q_QUALITY, Q_LAST, Q_EDWARDS]),
             ("Building a home", [Q_SEPTIC, Q_ACCESS, Q_POWER, Q_LAND]),
-            ("Land, law and rights", [Q_CITY, Q_MINERALS, Q_NATURE,
-                                      Q_LOTS]),
+            ("Land, law and rights", [Q_CITY, Q_MINERALS, Q_LOTS]),
         ],
         "tiles": ["water", "septic", "access", "cost"],
         "cost_title": "Cost to make it buildable (one homesite)",
@@ -61,12 +59,12 @@ PLANS = {
                   "road, the district's well rules and platting."),
         "risk_order": [Q_LOTS, Q_ACCESS, Q_CITY, Q_EDWARDS, Q_WATER,
                        Q_SEPTIC, Q_LAND, Q_QUALITY, Q_LAST, Q_MINERALS,
-                       Q_NATURE, Q_POWER],
+                       Q_POWER],
         "sections": [
             ("Lots and rules", [Q_LOTS, Q_ACCESS, Q_CITY, Q_EDWARDS]),
             ("Water", [Q_WATER, Q_QUALITY, Q_LAST]),
             ("The land underneath", [Q_SEPTIC, Q_LAND, Q_MINERALS,
-                                     Q_NATURE, Q_POWER]),
+                                     Q_POWER]),
         ],
         "tiles": ["lots", "frontage", "district", "cost"],
         "cost_title": ("What each lot's buyer would spend to build (one "
@@ -91,10 +89,10 @@ PLANS = {
                   "access. Building costs show what a future buyer would "
                   "spend."),
         "risk_order": [Q_ACCESS, Q_LAND, Q_MINERALS, Q_CITY, Q_EDWARDS,
-                       Q_NATURE, Q_WATER, Q_LOTS, Q_SEPTIC, Q_LAST,
+                       Q_WATER, Q_LOTS, Q_SEPTIC, Q_LAST,
                        Q_QUALITY, Q_POWER],
         "sections": [
-            ("The land", [Q_LAND, Q_MINERALS, Q_NATURE, Q_ACCESS]),
+            ("The land", [Q_LAND, Q_MINERALS, Q_ACCESS]),
             ("Taxes and rules", [Q_CITY, Q_EDWARDS, Q_LOTS]),
             ("Water and services", [Q_WATER, Q_QUALITY, Q_LAST, Q_SEPTIC,
                                     Q_POWER]),

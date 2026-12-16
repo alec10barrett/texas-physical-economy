@@ -309,7 +309,7 @@ def test_cost_tile_names_what_is_not_priced():
             "not_priced": [
                 "Sewer or septic: inside Liberty Hill's city limits ...",
                 "Power line extension: if the provider has to extend ...",
-                "Couldn't check the wildfire map, so ..."]}
+                "Couldn't check the road map, so ..."]}
     title, value, note = land_check._tile_cost({}, {}, {"cost": cost})
     assert value.endswith("+")
     assert "sewer or septic and power line extension" in note

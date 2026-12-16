@@ -1198,8 +1198,6 @@ def all_answers(facts, R, checks=None):
             checks, R["parcel"], _answer,
             parcel_failed=bool(R.get("parcel_error"))),
         buyer_checks.utilities_answer(checks, _answer),
-        buyer_checks.nature_answer(checks, bool(R.get("edwards_shares")),
-                                   _answer, county=R.get("county")),
         minerals_answer(facts, R),
     ] if checks else [
         water_source_answer(facts, R), water_quality_answer(facts, R),
@@ -1219,8 +1217,7 @@ def all_answers(facts, R, checks=None):
 # a saved answer instead of a live one.
 CARD_LOOKUPS = {"Is there road access?": ("road",),
                 "City rules and property taxes?": ("city", "geo"),
-                "Power and internet?": ("electric", "block"),
-                "Wildfire and protected species?": ("wildfire", "habitat")}
+                "Power and internet?": ("electric", "block")}
 
 
 def add_saved_notes(answers, saved):
@@ -1306,14 +1303,6 @@ FAILED_TODOS = {
         "Check the Railroad Commission map for nearby wells",
         "Nearby oil and gas wells couldn't be checked.",
         "Railroad Commission of Texas (public GIS viewer)"),
-    "habitat": lambda R: (
-        "Ask USFWS about protected species",
-        "The critical habitat map couldn't be checked.",
-        "US Fish and Wildlife Service field office"),
-    "wildfire": lambda R: (
-        "Ask an insurer about wildfire risk",
-        "The wildfire hazard map couldn't be checked.",
-        "A property insurance agent"),
     "electric": lambda R: (
         "Ask which utility serves the tract",
         "The electric service-area map couldn't be checked, and a line "
@@ -1690,8 +1679,7 @@ def card_sources(question):
 
 # Lookups whose result the cost estimate has no line for: a failure there is
 # listed as "not priced" rather than silently left out.
-UNPRICED_WHEN_FAILED = {"pipelines", "oil_gas", "habitat", "wildfire",
-                        "city", "parcel"}
+UNPRICED_WHEN_FAILED = {"pipelines", "oil_gas", "city", "parcel"}
 
 
 def homesite_costs(facts, R, checks):
@@ -1711,7 +1699,6 @@ LOOKUP_WORDS = {
     "city": "city limits", "electric": "the electric provider",
     "water": "whether the point is open water",
     "geo": "the county and city cross-check",
-    "habitat": "protected habitat", "wildfire": "wildfire hazard",
     "block": "internet service"}
 
 
@@ -1719,7 +1706,7 @@ def failed_lookups(R, facts=None):
     """Every live lookup that couldn't run (service down, timed out, or sent
     garbage) for this site, by name. Covers the parcel, flood, pipelines,
     soils, slopes, oil and gas wells, and every buyer check (road, city,
-    electric, habitat, wildfire, census block)."""
+    electric, census block)."""
     failed = [name for name, result in (R.get("checks") or {}).items()
               if isinstance(result, dict) and result.get("error")]
     if R.get("parcel_error"):
@@ -3478,6 +3465,18 @@ def render_area(wells, county):
     """A county was picked: county-wide figures only, then pick a tract."""
     summary = area_summary.county_summary(
         wells, county, site_report.state_distributions_range(wells))
+    town = st.session_state.get("gw_town")
+    if town and town.get("name"):
+        st.info(
+            f"**{html.escape(town['name'])} is a town, not a tract.** Pick "
+            "your tract on the map below, or search its street address, "
+            "coordinates or appraisal-district ID (for example, "
+            "\"parcel 849736 Anderson\"). Below the map: what land buyers "
+            f"should know about {html.escape(county)} County.")
+        gw.render_candidate_prompt("town")
+        pts = area_summary.county_wells(wells, county)
+        gw.render_area_map(pts.sample(min(len(pts), 3000), random_state=0),
+                           (town["lat"], town["lon"]), town=town)
     st.markdown(f"#### {html.escape(county)} County: what land buyers should "
                 "know")
     if summary is None:
@@ -3549,8 +3548,9 @@ def render_area(wells, county):
                    "and the groundwater districts. Offices change; confirm "
                    "before you rely on a number.")
     st.markdown("##### Pick a tract")
-    gw.render_candidate_prompt("area")
-    gw.render_area_map(sample, summary["center"])
+    if not town:
+        gw.render_candidate_prompt("area")
+        gw.render_area_map(sample, summary["center"])
 
 
 def _save_plan():

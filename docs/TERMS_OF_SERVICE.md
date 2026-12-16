@@ -21,7 +21,7 @@ text be shown there?]
 1.1 **Automated screening estimates.** The Service looks up public records
 for a place you choose and produces an automated screening report: answer
 cards (water, septic, flood, pipelines, access, power, city rules, minerals,
-habitat and wildfire, homesite counts), an overall summary, a cost range, an
+homesite counts), an overall summary, a cost range, an
 asking-price calculation, and a checklist. Software produces every output;
 no person reviews it. The outputs are estimates for early-stage evaluation,
 not findings about any specific property.

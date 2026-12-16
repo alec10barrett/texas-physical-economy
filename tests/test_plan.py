@@ -10,7 +10,7 @@ def _card(q, status="check", **extra):
 
 ALL = [plans.Q_WATER, plans.Q_QUALITY, plans.Q_LAST, plans.Q_EDWARDS,
        plans.Q_SEPTIC, plans.Q_LOTS, plans.Q_ACCESS, plans.Q_POWER,
-       plans.Q_LAND, plans.Q_CITY, plans.Q_MINERALS, plans.Q_NATURE]
+       plans.Q_LAND, plans.Q_CITY, plans.Q_MINERALS]
 
 
 def test_every_plan_places_every_card_once_and_names_valid_tiles():

@@ -458,7 +458,7 @@ def _render_limits(res):
         "- **Wells cluster where people drill.** New wells often sit near wells "
         "drilled a few years earlier, so the test flatters the tool compared with "
         "a first well in an undeveloped area.\n"
-        "- **Flood, soils, pipelines, wildfire, habitat, minerals and water quality** "
+        "- **Flood, soils, pipelines, minerals and water quality** "
         "have no second source for us to check against; the audit could only look "
         "for contradictions.\n"
         "- **Cost ranges** were checked for consistency only, not against real quotes.\n"

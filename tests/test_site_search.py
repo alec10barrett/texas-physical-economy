@@ -112,7 +112,8 @@ DRIPPING = {"name": "Dripping Springs", "lat": 30.1954, "lon": -98.0986,
 
 @pytest.mark.parametrize("query", ["Dripping Springs", "Dripping Springs, TX",
                                    "near dripping springs"])
-def test_town_name_goes_to_town_center(offline, monkeypatch, query):
+def test_town_name_opens_county_view_not_a_tract_check(
+        offline, monkeypatch, query):
     asked = []
 
     def fake_city(name):
@@ -120,16 +121,41 @@ def test_town_name_goes_to_town_center(offline, monkeypatch, query):
         return DRIPPING if name.lower() == "dripping springs" else None
 
     monkeypatch.setattr(gw, "lookup_city", fake_city)
+    monkeypatch.setattr(gw, "town_county", lambda lat, lon, centers: "Hays")
     at = _site_with_custom_settings()
     at.text_input(key="gw_search").input(query).run()
     assert not at.error
+    # A town isn't a tract: the county view opens, centered on the town,
+    # and no parcel report runs until a tract is picked.
+    assert at.session_state["gw_site_mode"] == "area"
+    assert at.session_state["gw_area"] == "Hays"
+    assert at.session_state["gw_town"]["name"] == "Dripping Springs"
     assert (at.session_state["gw_lat"], at.session_state["gw_lon"]) == (
         30.1954, -98.0986)
+    assert at.slider(key="gw_radius").value == 9
+    assert asked and asked[0].lower() == "dripping springs"
+
+
+def test_town_without_a_county_still_checks_the_center(offline, monkeypatch):
+    monkeypatch.setattr(gw, "lookup_city", lambda name: DRIPPING)
+    monkeypatch.setattr(gw, "town_county", lambda lat, lon, centers: None)
+    at = _site_with_custom_settings()
+    at.text_input(key="gw_search").input("Dripping Springs").run()
     assert at.session_state["gw_site_mode"] == "tract"
     assert at.session_state["gw_site_label"][2] == (
         "Center of Dripping Springs, TX")
-    assert at.slider(key="gw_radius").value == 9
-    assert asked and asked[0].lower() == "dripping springs"
+
+
+def test_picking_a_point_after_a_town_clears_the_town(offline, monkeypatch):
+    monkeypatch.setattr(gw, "lookup_city", lambda name: DRIPPING)
+    monkeypatch.setattr(gw, "town_county", lambda lat, lon, centers: "Hays")
+    at = AppTest.from_function(_app, default_timeout=30)
+    at.run()
+    at.text_input(key="gw_search").input("Dripping Springs").run()
+    assert "gw_town" in at.session_state
+    at.text_input(key="gw_search").input("30.2, -98.1").run()
+    assert at.session_state["gw_site_mode"] == "tract"
+    assert "gw_town" not in at.session_state
 
 
 def test_county_with_state_suffix_is_a_county(offline):

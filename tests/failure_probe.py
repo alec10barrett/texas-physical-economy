@@ -28,7 +28,6 @@ Q_SEPTIC = "Will it take a septic system?"
 Q_MINERALS = "Oil, gas and mineral rights?"
 Q_ROAD = "Is there road access?"
 Q_CITY = "City rules and property taxes?"
-Q_NATURE = "Wildfire and protected species?"
 Q_POWER = "Power and internet?"
 Q_LOTS = "How many homesites could it hold?"
 
@@ -64,12 +63,6 @@ SERVICES = {
                                     "TxDOT_City_Boundaries")],
                          cards=[Q_CITY], tiles=[], failed=["city"], cost=[],
                          fields=[], todo=None),
-    "habitat": dict(cut=[(ARC, "/QVENGdaPbd4LUkLV/")], cards=[Q_NATURE],
-                    tiles=[], failed=["habitat"], cost=[], fields=[],
-                    todo=None),
-    "wildfire": dict(cut=[("imagery.geoplatform.gov", None)],
-                     cards=[Q_NATURE], tiles=[], failed=["wildfire"],
-                     cost=[], fields=[], todo=None),
     "puc": dict(cut=[("services6.arcgis.com", None)], cards=[Q_POWER],
                 tiles=[], failed=["electric"], cost=[], fields=[],
                 todo=None),
